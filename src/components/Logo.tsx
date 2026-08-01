@@ -1,20 +1,24 @@
 import React from 'react';
-import logoImg from '../assets/images/epsus_marketplace_logo_1784798294043.jpg';
+import logoImg from '../assets/images/eus_nexus_new_logo_1785014889342.jpg';
 
 interface LogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
   showSlogan?: boolean;
+  showSubtitle?: boolean;
   className?: string;
   isDayMode?: boolean;
   useImage?: boolean;
+  accentColor?: string;
 }
 
 export const Logo: React.FC<LogoProps> = ({
   size = 'md',
   showSlogan = false,
+  showSubtitle = false,
   className = '',
   isDayMode = false,
-  useImage = false,
+  useImage = true,
+  accentColor = '#FBBF24', // Default amber-400
 }) => {
   // Height sizing
   const heightMap = {
@@ -33,12 +37,35 @@ export const Logo: React.FC<LogoProps> = ({
 
   if (useImage) {
     return (
-      <div className={`flex flex-col items-center ${className}`}>
+      <div className={`flex items-center gap-3 ${className}`}>
         <img
           src={logoImg}
-          alt="EPSUS MARKETPLACE — Where smart students trade."
-          className={`${heightMap[size]} object-contain rounded-xl shadow-lg border border-zinc-800`}
+          alt="EUS NEXUS — Where Smart Students Connect & Thrive."
+          className={`${heightMap[size]} aspect-square object-cover rounded-xl shadow-lg border border-emerald-500/30 ring-2 ring-emerald-500/10`}
         />
+        {/* Brand Text Header */}
+        <div className="flex flex-col justify-center leading-none">
+          <div className={`font-display font-black tracking-tight ${textSizes[size].title} flex items-center`}>
+            <span className={isDayMode ? 'text-zinc-900' : 'text-white'}>
+              EU<span style={{ color: accentColor }}>S</span>
+            </span>
+            <span className="text-emerald-400 ml-2">NEXUS</span>
+          </div>
+
+          {showSubtitle && (
+            <div className="text-[10px] md:text-[11px] font-semibold text-emerald-300 tracking-wide mt-1">
+              The Nexus for Ethiopian University Students
+            </div>
+          )}
+
+          {showSlogan && (
+            <div className={`text-zinc-300 font-medium ${textSizes[size].slogan} mt-1.5 tracking-tight flex items-center gap-1.5`}>
+              <span>Where</span>
+              <span style={{ color: accentColor }} className="font-bold">Smart Students</span>
+              <span>Connect & Thrive.</span>
+            </div>
+          )}
+        </div>
       </div>
     );
   }
@@ -125,21 +152,24 @@ export const Logo: React.FC<LogoProps> = ({
 
       {/* Brand Text Header */}
       <div className="flex flex-col justify-center leading-none">
-        <div className={`font-black tracking-tight ${textSizes[size].title} flex items-center`}>
-          <span className={isDayMode ? 'text-zinc-900' : 'text-white'}>EPSU</span>
-          <span className="text-amber-400">S</span>
+        <div className={`font-display font-black tracking-tight ${textSizes[size].title} flex items-center`}>
+          <span className={isDayMode ? 'text-zinc-900' : 'text-white'}>
+            EU<span style={{ color: accentColor }}>S</span>
+          </span>
+          <span className="text-emerald-400 ml-2">NEXUS</span>
         </div>
 
-        <div className={`font-extrabold ${textSizes[size].subtitle} text-sky-400 flex items-center gap-1.5 uppercase mt-1`}>
-          <span className="h-[2px] w-2.5 bg-gradient-to-r from-sky-400 to-amber-400 rounded-full inline-block" />
-          <span>MARKETPLACE</span>
-        </div>
+        {showSubtitle && (
+          <div className="text-[10px] md:text-[11px] font-semibold text-emerald-300 tracking-wide mt-1">
+            The Nexus for Ethiopian University Students
+          </div>
+        )}
 
         {showSlogan && (
           <div className={`text-zinc-300 font-medium ${textSizes[size].slogan} mt-1.5 tracking-tight flex items-center gap-1.5`}>
             <span>Where</span>
-            <span className="text-amber-400 font-bold italic underline decoration-amber-500/40 underline-offset-2">smart</span>
-            <span>students trade.</span>
+            <span style={{ color: accentColor }} className="font-bold">Smart Students</span>
+            <span>Connect & Thrive.</span>
           </div>
         )}
       </div>

@@ -1,0 +1,81 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and account information",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "seller", "buyer", "employee"] },
+        "avatar": { "type": "string" },
+        "reputation": { "type": "number" },
+        "balance": { "type": "number" }
+      },
+      "required": ["id", "name", "email", "role"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Marketplace product listing",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "description": { "type": "string" },
+        "sellerId": { "type": "string" },
+        "category": { "type": "string" }
+      }
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Messaging thread between users",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "participants": { "type": "array" },
+        "lastMessage": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "users": {
+      "schema": "User",
+      "description": "User accounts"
+    },
+    "products": {
+      "schema": "Product",
+      "description": "Product listings"
+    },
+    "chats": {
+      "schema": "ChatThread",
+      "description": "Chat conversations"
+    },
+    "messages": {
+      "schema": "ChatMessage",
+      "description": "Individual chat messages"
+    },
+    "orders": {
+      "schema": "Order",
+      "description": "Sales transactions"
+    },
+    "communities": {
+      "schema": "CommunityGroup",
+      "description": "Community groups"
+    },
+    "posts": {
+      "schema": "CommunityPost",
+      "description": "Community posts"
+    },
+    "notifications": {
+      "schema": "NotificationItem",
+      "description": "User notifications"
+    },
+    "reviews": {
+      "schema": "Review",
+      "description": "Product and seller reviews"
+    }
+  }
+}

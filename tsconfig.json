@@ -15,19 +15,9 @@
     "moduleDetection": "force",
     "allowJs": true,
     "jsx": "react-jsx",
-    "baseUrl": ".",
     "paths": {
       "@/*": [
         "./*"
-      ],
-      "@/types": [
-        "./src/types.ts"
-      ],
-      "@/components/*": [
-        "./src/components/*"
-      ],
-      "@/views/*": [
-        "./src/views/*"
       ]
     },
     "allowImportingTsExtensions": true,

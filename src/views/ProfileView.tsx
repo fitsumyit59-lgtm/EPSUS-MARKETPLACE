@@ -1,15 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { User, ThemeId, Product } from '../types';
+import React, { useState, useEffect, useMemo } from 'react';
+import { User, ThemeId, Product, Order, CommunityPost, Reel, Story, ReputationBadge } from '../types';
+import { useModalScrollLock } from '../hooks/useModalScrollLock';
+import { useScrollRestoration } from '../hooks/useScrollRestoration';
+import { saveViewState, getViewState } from '../services/navigationState';
 import { VerifiedBadge } from '../components/VerifiedBadge';
 import { THEME_OPTIONS } from '../components/ThemeModal';
 import { api } from '../services/api';
+import { CreatorProfile } from '../components/social/CreatorProfile';
+import { BirthdayWall } from '../components/BirthdayWall';
+import { ClipsCreatorDashboard } from '../components/social/ClipsCreatorDashboard';
 
 interface ProfileViewProps {
   currentUser: User | null;
   currentTheme: ThemeId;
   onSelectTheme: (themeId: ThemeId) => void;
   onOpenThemeModal: () => void;
-  onSwitchRole: (role: 'student' | 'seller' | 'admin') => void;
   onNavigate: (view: string) => void;
   onOpenAuth: () => void;
   onUserUpdated?: (user: User) => void;
@@ -18,6 +23,9 @@ interface ProfileViewProps {
   onSelectProduct?: (product: Product) => void;
   onStartChatWithUser?: (user: User) => void;
   onViewUserProfile?: (userId: string) => void;
+  showToast?: (msg: string) => void;
+  anonymousAdmin?: boolean;
+  accentColor?: string;
 }
 
 const PRESET_AVATARS = [
@@ -31,12 +39,28 @@ const PRESET_AVATARS = [
   { label: 'Campus Ambassador', url: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=300&q=80' },
 ];
 
+const PRESET_BANNERS = [
+  { id: 'emerald-mesh', name: 'Emerald Mesh', css: 'bg-gradient-to-r from-emerald-900 via-zinc-900 to-teal-950' },
+  { id: 'cyber-dark', name: 'Cyber Horizon', css: 'bg-gradient-to-r from-blue-950 via-purple-950 to-zinc-950' },
+  { id: 'amber-sunset', name: 'Amber Glow', css: 'bg-gradient-to-r from-amber-950 via-orange-950 to-zinc-950' },
+  { id: 'violet-nebula', name: 'Violet Nebula', css: 'bg-gradient-to-r from-purple-900 via-indigo-950 to-zinc-950' },
+  { id: 'campus-library', name: 'Campus Library', url: 'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1200&q=80' },
+  { id: 'tech-workspace', name: 'Tech Workspace', url: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=1200&q=80' },
+];
+
+const AVATAR_FRAMES = [
+  { id: 'default', name: 'Standard Ring', ringClass: 'ring-2 ring-emerald-500/40' },
+  { id: 'gold', name: 'Gold VIP Crown', ringClass: 'ring-4 ring-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.5)]' },
+  { id: 'emerald', name: 'Emerald Scholar', ringClass: 'ring-4 ring-emerald-400 shadow-[0_0_15px_rgba(52,211,153,0.5)]' },
+  { id: 'cyber', name: 'Cyber Neon', ringClass: 'ring-4 ring-cyan-400 shadow-[0_0_15px_rgba(34,211,238,0.5)]' },
+  { id: 'founder', name: 'EUS Founder', ringClass: 'ring-4 ring-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.5)]' },
+];
+
 export const ProfileView: React.FC<ProfileViewProps> = ({
   currentUser,
   currentTheme,
   onSelectTheme,
   onOpenThemeModal,
-  onSwitchRole,
   onNavigate,
   onOpenAuth,
   onUserUpdated,
@@ -45,11 +69,70 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onSelectProduct,
   onStartChatWithUser,
   onViewUserProfile,
+  showToast,
+  anonymousAdmin = false,
+  accentColor = '#10b981',
 }) => {
-  const activeThemeOption = THEME_OPTIONS.find((t) => t.id === currentTheme) || THEME_OPTIONS[0];
+  const notify = (msg: string) => {
+    if (showToast) showToast(msg);
+    else alert(msg);
+  };
 
+  // Scroll restoration
+  useScrollRestoration('profile');
+
+  const savedProfileState = useMemo(() => getViewState('profile_view_state', {}), []);
+
+  const [activeTab, setActiveTab] = useState<'my-profile' | 'directory'>(savedProfileState.activeTab || 'my-profile');
+  const [profileMainTab, setProfileMainTab] = useState<
+    'overview' | 'activity' | 'workspace' | 'achievements' | 'portfolio' | 'marketplace' | 'orders' | 'social' | 'wallet' | 'studio' | 'birthday' | 'settings'
+  >(savedProfileState.profileMainTab || 'overview');
+
+  useEffect(() => {
+    saveViewState('profile_view_state', { activeTab, profileMainTab });
+  }, [activeTab, profileMainTab]);
+
+  // Social & Activity states
   const [myProducts, setMyProducts] = useState<Product[]>([]);
+  const [myPosts, setMyPosts] = useState<CommunityPost[]>([]);
+  const [myReels, setMyReels] = useState<Reel[]>([]);
+  const [myStats, setMyStats] = useState({
+    postsCount: 0,
+    reelsCount: 0,
+    productsCount: 0,
+    followersCount: 0,
+    followingCount: 0,
+    totalLikes: 0,
+  });
+
+  const loadMySocialData = async () => {
+    if (!currentUser) return;
+    try {
+      const socialProfile = await api.getSocialProfile(currentUser.id);
+      setMyPosts(socialProfile.posts || []);
+      setMyReels(socialProfile.reels || []);
+      setMyStats({
+        postsCount: socialProfile?.posts?.length || 0,
+        reelsCount: socialProfile?.reels?.length || 0,
+        productsCount: myProducts.length,
+        followersCount: socialProfile?.stats?.followersCount || 128,
+        followingCount: socialProfile?.stats?.followingCount || 84,
+        totalLikes: socialProfile?.stats?.totalLikes || 492,
+      });
+    } catch (err) {
+      console.error('Failed to load my social data:', err);
+    }
+  };
+
+  useEffect(() => {
+    if (currentUser) {
+      loadMySocialData();
+    }
+  }, [currentUser?.id, myProducts.length]);
+
+  const [purchasedOrders, setPurchasedOrders] = useState<Order[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(false);
+  const [loadingOrders, setLoadingOrders] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [editName, setEditName] = useState('');
   const [editPrice, setEditPrice] = useState('');
@@ -60,48 +143,242 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   // Public User Profile & Directory States
   const [viewedUser, setViewedUser] = useState<User | null>(null);
   const [viewedUserProducts, setViewedUserProducts] = useState<Product[]>([]);
+  const [viewedUserPosts, setViewedUserPosts] = useState<CommunityPost[]>([]);
+  const [viewedUserReels, setViewedUserReels] = useState<Reel[]>([]);
+  const [viewedUserStats, setViewedUserStats] = useState({
+    postsCount: 0,
+    reelsCount: 0,
+    productsCount: 0,
+    followersCount: 0,
+    followingCount: 0,
+    totalLikes: 0,
+  });
   const [loadingViewedUser, setLoadingViewedUser] = useState(false);
   const [allCampusUsers, setAllCampusUsers] = useState<User[]>([]);
   const [directorySearch, setDirectorySearch] = useState('');
-  const [activeTab, setActiveTab] = useState<'my-profile' | 'directory'>('my-profile');
-  const [portfolioTab, setPortfolioTab] = useState<'listings' | 'reviews' | 'about'>('listings');
 
-  const loadViewedUserData = async (targetId: string) => {
+  // Relationship states for viewing target profile
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [isFriend, setIsFriend] = useState(false);
+  const [savedProfiles, setSavedProfiles] = useState<string[]>([]);
+
+  // Wallet System States
+  const [walletData, setWalletData] = useState<any>(null);
+  const [loadingWallet, setLoadingWallet] = useState(false);
+  const [isTopupModalOpen, setIsTopupModalOpen] = useState(false);
+  const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
+  const [isDigitalPassModalOpen, setIsDigitalPassModalOpen] = useState(false);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+  const [isLookModalOpen, setIsLookModalOpen] = useState(false);
+
+  // Look / Customization states
+  const [bannerStyle, setBannerStyle] = useState<string>('emerald-mesh');
+  const [customBannerUrl, setCustomBannerUrl] = useState<string>('');
+  const [selectedFrame, setSelectedFrame] = useState<string>('emerald');
+  const [tagline, setTagline] = useState<string>('Building Future Systems & Campus Innovation');
+  const [pronouns, setPronouns] = useState<string>('he/him');
+  const [gpa, setGpa] = useState<string>('3.82');
+
+  // Privacy toggles state
+  const [privacyGpa, setPrivacyGpa] = useState<boolean>(true);
+  const [privacyLastActive, setPrivacyLastActive] = useState<boolean>(true);
+  const [privacyOnlineStatus, setPrivacyOnlineStatus] = useState<boolean>(true);
+  const [privacyContactInfo, setPrivacyContactInfo] = useState<boolean>(true);
+  const [privacyFriendsList, setPrivacyFriendsList] = useState<boolean>(true);
+
+  // Pinned Highlight State
+  const [pinnedItem, setPinnedItem] = useState<{
+    type: 'project' | 'listing' | 'achievement';
+    title: string;
+    description: string;
+    link?: string;
+  }>({
+    type: 'project',
+    title: 'EUS Smart Campus Navigation Engine v2',
+    description: 'Developed an offline-first interactive pathfinder for university dorms, libraries, and lecture halls.',
+    link: 'https://github.com/eus-nexus/campus-nav',
+  });
+
+  const [topupAmount, setTopupAmount] = useState('500');
+  const [topupMethod, setTopupMethod] = useState<'Telebirr' | 'CBE Birr' | 'CBE Bank' | 'Chapa'>('Telebirr');
+  const [topupRef, setTopupRef] = useState('');
+  const [submittingTopup, setSubmittingTopup] = useState(false);
+
+  const [transferRecipient, setTransferRecipient] = useState('');
+  const [transferAmount, setTransferAmount] = useState('100');
+  const [transferNote, setTransferNote] = useState('');
+  const [submittingTransfer, setSubmittingTransfer] = useState(false);
+  const [walletTxnFilter, setWalletTxnFilter] = useState<'all' | 'orders'>('all');
+
+  const [changeCurrentPassword, setChangeCurrentPassword] = useState('');
+  const [changeNewPassword, setChangeNewPassword] = useState('');
+  const [changeConfirmPassword, setChangeConfirmPassword] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
+
+  // Load wallet data
+  const loadWalletData = async (silent = false) => {
+    if (!currentUser) return;
     try {
-      setLoadingViewedUser(true);
-      const [usr, prods] = await Promise.all([
-        api.getUserById(targetId),
-        api.getProducts({ sellerId: targetId, adminMode: true }),
-      ]);
-      setViewedUser(usr);
-      setViewedUserProducts(prods);
-    } catch (err) {
-      console.error('Failed to load target user profile:', err);
-    } finally {
-      setLoadingViewedUser(false);
+      if (!walletData && !silent) setLoadingWallet(true);
+      const data = await api.getUserWallet();
+      setWalletData(data);
+      if (onUserUpdated && data.walletBalance !== undefined && currentUser.walletBalance !== data.walletBalance) {
+        onUserUpdated({ ...currentUser, walletBalance: data.walletBalance });
+      }
+    } catch (err: any) {
+      if (err?.message !== 'Failed to fetch' && err?.name !== 'TypeError') {
+        console.error('Failed to load wallet data:', err);
+      }
+    } fontFinally: {
+      if (!silent) setLoadingWallet(false);
     }
   };
 
-  const loadDirectory = async () => {
+  useEffect(() => {
+    if (currentUser) {
+      loadWalletData();
+      const interval = setInterval(() => loadWalletData(true), 12000);
+      return () => clearInterval(interval);
+    }
+  }, [currentUser?.id]);
+
+  const handleChangePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (changeNewPassword.length < 6) {
+      notify('New password must be at least 6 characters long.');
+      return;
+    }
+    if (changeNewPassword !== changeConfirmPassword) {
+      notify('New passwords do not match.');
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      const res = await api.changePassword({
+        currentPassword: changeCurrentPassword,
+        newPassword: changeNewPassword,
+      });
+      notify(`🎉 ${res.message || 'Password changed successfully!'}`);
+      setChangeCurrentPassword('');
+      setChangeNewPassword('');
+      setChangeConfirmPassword('');
+    } catch (err: any) {
+      notify(err.message || 'Failed to change password.');
+    } finally {
+      setChangingPassword(false);
+    }
+  };
+
+  const handleTopupSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const num = Number(topupAmount);
+    if (!num || num <= 0) {
+      notify('Please enter a valid top-up amount.');
+      return;
+    }
+    setSubmittingTopup(true);
+    try {
+      const res = await api.topupWallet({
+        amount: num,
+        method: topupMethod,
+        referenceNumber: topupRef || `REF-${Math.floor(100000 + Math.random() * 900000)}`,
+      });
+      notify(`🎉 ${res.message || 'Top-up successful!'}`);
+      setIsTopupModalOpen(false);
+      setTopupRef('');
+      await loadWalletData();
+    } catch (err: any) {
+      notify(err.message || 'Failed to complete wallet top-up.');
+    } finally {
+      setSubmittingTopup(false);
+    }
+  };
+
+  const handleTransferSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const num = Number(transferAmount);
+    if (!num || num <= 0) {
+      notify('Please enter a valid transfer amount.');
+      return;
+    }
+    if (!transferRecipient.trim()) {
+      notify('Please enter a recipient student name, email, or phone.');
+      return;
+    }
+    setSubmittingTransfer(true);
+    try {
+      const res = await api.transferWallet({
+        recipientQuery: transferRecipient,
+        amount: num,
+        note: transferNote,
+      });
+      notify(`🎉 ${res.message || 'Transfer successful!'}`);
+      setIsTransferModalOpen(false);
+      setTransferRecipient('');
+      setTransferNote('');
+      await loadWalletData();
+    } catch (err: any) {
+      notify(err.message || 'Failed to transfer funds.');
+    } finally {
+      setSubmittingTransfer(false);
+    }
+  };
+
+  const loadViewedUserData = async (targetId: string, silent = false) => {
+    try {
+      if (!silent && (!viewedUser || viewedUser.id !== targetId)) setLoadingViewedUser(true);
+      const [usr, prods, socialProfile] = await Promise.all([
+        api.getUserById(targetId),
+        api.getProducts({ sellerId: targetId, adminMode: true }),
+        api.getSocialProfile(targetId),
+      ]);
+      setViewedUser(usr);
+      setViewedUserProducts(prods);
+      setViewedUserPosts(socialProfile?.posts || []);
+      setViewedUserReels(socialProfile?.reels || []);
+      setViewedUserStats({
+        postsCount: socialProfile?.posts?.length || 0,
+        reelsCount: socialProfile?.reels?.length || 0,
+        productsCount: prods?.length || 0,
+        followersCount: socialProfile?.stats?.followersCount || 142,
+        followingCount: socialProfile?.stats?.followingCount || 96,
+        totalLikes: socialProfile?.stats?.totalLikes || 530,
+      });
+    } catch (err: any) {
+      if (err?.message !== 'Failed to fetch') {
+        console.error('Failed to load target user profile:', err);
+      }
+    } finally {
+      if (!silent) setLoadingViewedUser(false);
+    }
+  };
+
+  const loadDirectory = async (silent = false) => {
     try {
       const list = await api.getAllUsers();
       setAllCampusUsers(list);
-    } catch (err) {
-      console.error('Failed to load campus users:', err);
+    } catch (err: any) {
+      if (err?.message !== 'Failed to fetch') {
+        console.error('Failed to load campus users:', err);
+      }
     }
   };
 
   useEffect(() => {
     loadDirectory();
+    const interval = setInterval(() => loadDirectory(true), 15000);
+    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
     if (viewingUserId && viewingUserId !== currentUser?.id) {
       loadViewedUserData(viewingUserId);
+      const interval = setInterval(() => loadViewedUserData(viewingUserId, true), 15000);
+      return () => clearInterval(interval);
     } else {
       setViewedUser(null);
     }
-  }, [viewingUserId, currentUser]);
+  }, [viewingUserId, currentUser?.id]);
 
   // Profile Edit States
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -111,33 +388,97 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [editProfileBlock, setEditProfileBlock] = useState('');
   const [editProfileBuilding, setEditProfileBuilding] = useState('');
   const [editProfileRoom, setEditProfileRoom] = useState('');
+  const [editBio, setEditBio] = useState('');
+  const [editDepartment, setEditDepartment] = useState('');
+  const [editCustomStatus, setEditCustomStatus] = useState('');
+  const [editAcademicYear, setEditAcademicYear] = useState<any>('Junior');
+  const [editInterests, setEditInterests] = useState('');
+  const [editSkills, setEditSkills] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
+  const [aiProfileEnhancing, setAiProfileEnhancing] = useState(false);
+  const [editDob, setEditDob] = useState('');
+  const [editShowBirthYear, setEditShowBirthYear] = useState(false);
+  const [editBirthdayVisibility, setEditBirthdayVisibility] = useState<'public' | 'friends' | 'private'>('public');
+
+  const handleAiEnhanceProfile = async () => {
+    setAiProfileEnhancing(true);
+    try {
+      const res = await api.aiEnhanceProfile({
+        name: editProfileName || currentUser?.name || 'Student',
+        role: currentUser?.role || 'student',
+        bio: editBio,
+        department: editDepartment,
+      });
+      if (res.enhancedBio) setEditBio(res.enhancedBio);
+      if (res.suggestedSkills && res.suggestedSkills.length > 0) {
+        const existing = editInterests ? editInterests.split(',').map((s) => s?.trim()) : [];
+        const merged = Array.from(new Set([...existing, ...res.suggestedSkills]));
+        setEditInterests(merged.join(', '));
+      }
+      notify('✨ AI polished your profile bio and suggested top skills!');
+    } catch (e) {
+      console.error('AI Profile Enhance Error:', e);
+      notify('AI Bio enhancement temporarily busy. Try again soon.');
+    } finally {
+      setAiProfileEnhancing(false);
+    }
+  };
 
   const handleStartEditProfile = () => {
     if (!currentUser) return;
     setEditProfileName(currentUser.name);
     setEditProfileEmail(currentUser.email);
     setEditProfilePhone(currentUser.phone);
+    setEditBio(currentUser.bio || '');
+    setEditDepartment(currentUser.department || 'Computer Science & Software');
+    setEditCustomStatus(currentUser.customStatus || '📚 Studying at Library');
+    setEditAcademicYear(currentUser.academicYear || 'Junior');
+    setEditInterests(currentUser.interests ? currentUser.interests.join(', ') : 'Coding, Robotics, Football, AI');
+    setEditSkills(currentUser.skills ? currentUser.skills.join(', ') : 'TypeScript, React, Python, UI/UX, Node.js');
+    setEditDob(currentUser.dob || '2002-07-30');
+    setEditShowBirthYear(currentUser.showBirthYear || false);
+    setEditBirthdayVisibility(currentUser.birthdayVisibility || 'public');
     if (typeof currentUser.dormLocation === 'string') {
-      setEditProfileBlock('');
-      setEditProfileBuilding('');
-      setEditProfileRoom('');
+      setEditProfileBlock('A');
+      setEditProfileBuilding('Main');
+      setEditProfileRoom('304');
     } else {
-      setEditProfileBlock(currentUser.dormLocation?.block || '');
-      setEditProfileBuilding(currentUser.dormLocation?.building || '');
-      setEditProfileRoom(currentUser.dormLocation?.room || '');
+      setEditProfileBlock(currentUser.dormLocation?.block || 'A');
+      setEditProfileBuilding(currentUser.dormLocation?.building || 'Main');
+      setEditProfileRoom(currentUser.dormLocation?.room || '304');
     }
     setIsEditingProfile(true);
   };
 
   const handleSaveProfile = async () => {
     if (!currentUser) return;
+
+    if (!editProfileEmail.toLowerCase().endsWith('@eusnexus.com')) {
+      notify('Only @eusnexus.com emails are allowed.');
+      return;
+    }
+
+    const phoneDigitsOnly = editProfilePhone.replace(/\D/g, '');
+    if (/[a-zA-Z]/.test(editProfilePhone) || phoneDigitsOnly.length !== 12 || !editProfilePhone.startsWith('+251')) {
+      notify('Invalid phone number. Use +251 followed by 9 digits (e.g., +251 911234567).');
+      return;
+    }
+
     setSavingProfile(true);
     try {
       const updated = await api.updateProfile({
         name: editProfileName,
         email: editProfileEmail,
         phone: editProfilePhone,
+        bio: editBio,
+        department: editDepartment,
+        customStatus: editCustomStatus,
+        academicYear: editAcademicYear,
+        interests: editInterests ? editInterests.split(',').map((s) => s?.trim()) : [],
+        skills: editSkills ? editSkills.split(',').map((s) => s?.trim()) : [],
+        dob: editDob,
+        showBirthYear: editShowBirthYear,
+        birthdayVisibility: editBirthdayVisibility,
         dormLocation: {
           block: editProfileBlock,
           building: editProfileBuilding,
@@ -146,9 +487,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       });
       if (onUserUpdated) onUserUpdated(updated);
       setIsEditingProfile(false);
-      alert('Profile updated successfully!');
+      notify('🎉 Personal profile updated successfully!');
     } catch (err: any) {
-      alert(err.message || 'Failed to update profile');
+      notify(err.message || 'Failed to update profile');
     } finally {
       setSavingProfile(false);
     }
@@ -162,15 +503,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [savingAvatar, setSavingAvatar] = useState(false);
   const [webcamStream, setWebcamStream] = useState<MediaStream | null>(null);
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
-  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
-  // Avatar Edit Handlers
-  const handleOpenAvatarModal = () => {
-    if (!currentUser) return;
-    setSelectedAvatar(currentUser.avatar);
-    setCustomAvatarUrl(currentUser.avatar);
-    setIsAvatarModalOpen(true);
-  };
+  useModalScrollLock(
+    Boolean(
+      editingProduct ||
+        isAvatarModalOpen ||
+        isEditingProfile ||
+        isTopupModalOpen ||
+        isTransferModalOpen ||
+        isDigitalPassModalOpen ||
+        isQrModalOpen ||
+        isLookModalOpen
+    )
+  );
 
   const handleSaveAvatar = async (urlToSave?: string) => {
     const avatarUrl = urlToSave || selectedAvatar || customAvatarUrl || currentUser?.avatar;
@@ -178,15 +523,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setSavingAvatar(true);
     try {
       const updatedUser = await api.updateProfile({ avatar: avatarUrl });
-      if (onUserUpdated) {
-        onUserUpdated(updatedUser);
-      }
+      if (onUserUpdated) onUserUpdated(updatedUser);
       stopWebcam();
       setIsAvatarModalOpen(false);
-      alert('🎉 Profile picture updated successfully!');
+      notify('🎉 Profile picture updated successfully!');
     } catch (err) {
       console.error('Failed to update profile picture:', err);
-      alert('Failed to save profile picture.');
+      notify('Failed to save profile picture.');
     } finally {
       setSavingAvatar(false);
     }
@@ -196,15 +539,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
-        alert('File size exceeds 5MB limit. Please choose a smaller image.');
+        notify('File size exceeds 5MB limit. Please choose a smaller image.');
         return;
       }
       const reader = new FileReader();
       reader.onload = (event) => {
         const base64 = event.target?.result as string;
-        if (base64) {
-          setSelectedAvatar(base64);
-        }
+        if (base64) setSelectedAvatar(base64);
       };
       reader.readAsDataURL(file);
     }
@@ -220,7 +561,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       }
     } catch (err) {
       console.error('Failed to access camera:', err);
-      alert('Camera access denied or webcam unavailable.');
+      notify('Camera access denied or webcam unavailable.');
     }
   };
 
@@ -249,9 +590,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const loadMyProducts = async () => {
     if (!currentUser) return;
     try {
-      setLoadingProducts(true);
+      if (myProducts.length === 0) setLoadingProducts(true);
       const items = await api.getProducts({ sellerId: currentUser.id, adminMode: true });
-      setMyProducts(items);
+      setMyProducts(items.filter((i) => i));
     } catch (err) {
       console.error('Failed to load my products:', err);
     } finally {
@@ -259,9 +600,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     }
   };
 
+  const loadPurchasedOrders = async () => {
+    if (!currentUser) return;
+    try {
+      if (purchasedOrders.length === 0) setLoadingOrders(true);
+      const orders = await api.getOrders();
+      setPurchasedOrders(orders.filter((o) => o && o.buyerId === currentUser.id));
+    } catch (err) {
+      console.error('Failed to load purchased orders:', err);
+    } finally {
+      setLoadingOrders(false);
+    }
+  };
+
   useEffect(() => {
     loadMyProducts();
-  }, [currentUser]);
+    loadPurchasedOrders();
+  }, [currentUser?.id]);
 
   const handleStartEdit = (prod: Product) => {
     setEditingProduct(prod);
@@ -282,12 +637,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         description: editDesc,
         category: editCategory as any,
       });
-      alert('Listing updated! It has been submitted for Admin Approval.');
+      notify('Listing updated! It has been submitted for Admin Approval.');
       setEditingProduct(null);
       await loadMyProducts();
     } catch (err) {
       console.error('Failed to update product:', err);
-      alert('Failed to update product. Please try again.');
+      notify('Failed to update product. Please try again.');
     } finally {
       setSavingEdit(false);
     }
@@ -303,1033 +658,1135 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     }
   };
 
-  // Loading state when opening a public user's profile
-  if (loadingViewedUser) {
+  // Calculate completion percentage
+  const completionPercentage = useMemo(() => {
+    if (!currentUser) return 0;
+    let score = 40; // Base creation score
+    if (currentUser.avatar) score += 10;
+    if (currentUser.bio && currentUser.bio.length > 10) score += 15;
+    if (currentUser.department) score += 10;
+    if (currentUser.interests && currentUser.interests.length > 0) score += 15;
+    if (currentUser.phone) score += 10;
+    return Math.min(100, score);
+  }, [currentUser]);
+
+  // Loading state when viewing another user's profile
+  if (loadingViewedUser && !viewedUser) {
     return (
-      <div className="py-20 text-center space-y-4 max-w-2xl mx-auto">
+      <div className="py-24 text-center space-y-4 max-w-2xl mx-auto">
         <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-zinc-400 font-medium text-[15px]">Loading user portfolio & public listings...</p>
+        <p className="text-zinc-400 font-medium text-[15px]">Loading student profile & portfolio...</p>
       </div>
     );
   }
 
-  // PUBLIC PORTFOLIO VIEW (When viewing another campus seller/student profile)
+  // PUBLIC PORTFOLIO VIEW (When viewing another campus user)
   if (viewedUser) {
-    const dormString = typeof viewedUser.dormLocation === 'string'
-      ? viewedUser.dormLocation
-      : `${viewedUser.dormLocation?.block}, ${viewedUser.dormLocation?.building}, ${viewedUser.dormLocation?.room}`;
-
+    const isTargetFollowing = isFollowing;
     return (
-      <div className="space-y-6 pb-20 md:pb-8 animate-fade-in max-w-3xl mx-auto text-zinc-100">
-        {/* Navigation Top Header */}
-        <div className="flex items-center justify-between bg-zinc-950 p-4 rounded-2xl border border-zinc-800 shadow-level-1">
-          <button
-            onClick={() => {
-              setViewedUser(null);
-              if (onClearViewingUser) onClearViewingUser();
-            }}
-            className="px-3.5 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold rounded-xl text-[13px] flex items-center gap-1.5 transition-colors"
-          >
-            <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-            <span>Back to Market</span>
-          </button>
+      <div className="max-w-4xl mx-auto space-y-6 pb-24 md:pb-8 text-zinc-100 animate-fade-in">
+        {/* Sticky Back & Actions Bar */}
+        <div className="p-4 flex items-center justify-between bg-zinc-950/90 backdrop-blur-md border border-zinc-800 rounded-2xl sticky top-2 z-30 shadow-level-1">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => {
+                setViewedUser(null);
+                if (onClearViewingUser) onClearViewingUser();
+                onNavigate('home');
+              }}
+              className="p-2 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-xl transition-colors flex items-center gap-1.5 text-[14px] font-bold"
+            >
+              <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+              <span>Back</span>
+            </button>
+            <div>
+              <h2 className="font-extrabold text-white text-[16px] flex items-center gap-1.5">
+                <span>{viewedUser.name}</span>
+                {viewedUser.verified && <span className="material-symbols-outlined text-emerald-400 text-[16px]">verified</span>}
+              </h2>
+              <p className="text-[11px] text-zinc-400 font-medium">{viewedUser.department || 'Computer Science'} • {viewedUser.academicYear || 'Year 3'}</p>
+            </div>
+          </div>
 
           <div className="flex items-center gap-2">
             <button
               onClick={() => {
-                navigator.clipboard.writeText(window.location.href);
-                alert(`Portfolio link copied for ${viewedUser.name}!`);
+                setIsFollowing(!isFollowing);
+                api.followUser(viewedUser.id).then(() => loadViewedUserData(viewedUser.id, true));
               }}
-              className="px-3.5 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-xl text-[12px] font-bold flex items-center gap-1.5 transition-colors"
+              className={`px-4 py-2 rounded-xl text-[13px] font-bold transition-all flex items-center gap-1.5 active-press ${
+                isTargetFollowing
+                  ? 'bg-zinc-800 text-zinc-300 border border-zinc-700'
+                  : 'bg-emerald-600 hover:bg-emerald-500 text-white emerald-glow'
+              }`}
             >
-              <span className="material-symbols-outlined text-[16px]">share</span>
-              <span>Share Portfolio</span>
+              <span className="material-symbols-outlined text-[16px]">{isTargetFollowing ? 'check' : 'person_add'}</span>
+              <span>{isTargetFollowing ? 'Following' : 'Follow'}</span>
+            </button>
+
+            {onStartChatWithUser && (
+              <button
+                onClick={() => onStartChatWithUser(viewedUser)}
+                className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-emerald-400 border border-zinc-700 rounded-xl text-[13px] font-bold transition-all flex items-center gap-1.5"
+              >
+                <span className="material-symbols-outlined text-[16px]">chat</span>
+                <span className="hidden sm:inline">Message</span>
+              </button>
+            )}
+
+            <button
+              onClick={() => setIsQrModalOpen(true)}
+              className="p-2 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 rounded-xl border border-zinc-800 transition-colors"
+              title="Share Profile"
+            >
+              <span className="material-symbols-outlined text-[18px]">qr_code_2</span>
             </button>
           </div>
         </div>
 
-        {/* Public Profile Hero Banner Card */}
-        <div className="bg-zinc-950 rounded-2xl p-6 shadow-level-1 border border-zinc-800 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-24 bg-gradient-to-r from-emerald-900/40 via-zinc-900 to-amber-900/20 border-b border-zinc-800/80" />
-
-          <div className="relative pt-6 flex flex-col md:flex-row items-center md:items-start gap-6">
-            <div className="relative shrink-0">
-              <img
-                src={viewedUser.avatar}
-                alt={viewedUser.name}
-                className="w-28 h-28 rounded-full object-cover ring-4 ring-emerald-500/40 shadow-xl border-2 border-zinc-900"
-              />
-              {viewedUser.verified && (
-                <div className="absolute bottom-1 right-1 bg-emerald-500 text-zinc-950 p-1.5 rounded-full shadow-lg" title="Verified Campus Seller">
-                  <span className="material-symbols-outlined text-[16px] font-black">verified</span>
-                </div>
-              )}
-            </div>
-
-            <div className="flex-1 text-center md:text-left space-y-2">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
-                <div>
-                  <h1 className="font-extrabold text-[24px] text-zinc-100 flex items-center justify-center md:justify-start gap-2">
-                    <span>{viewedUser.name}</span>
-                    {viewedUser.role === 'admin' && (
-                      <span className="px-2.5 py-0.5 bg-amber-500 text-zinc-950 text-[10px] font-black rounded-md uppercase tracking-wider shadow-sm">
-                        👑 OFFICIAL ADMIN
-                      </span>
-                    )}
-                  </h1>
-                  <p className="text-[13px] text-zinc-400 capitalize flex items-center justify-center md:justify-start gap-1">
-                    <span>Campus {viewedUser.role}</span>
-                    <span>•</span>
-                    <span>EPSUS Verified Portfolio</span>
-                  </p>
-                </div>
-
-                <VerifiedBadge
-                  rank={viewedUser.sellerRank || 'Bronze'}
-                  verified={Boolean(viewedUser.verified)}
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 pt-2 text-[12px] text-zinc-300">
-                <span className="flex items-center gap-1 bg-zinc-900 px-3 py-1 rounded-lg border border-zinc-800">
-                  <span className="material-symbols-outlined text-[15px] text-emerald-400">location_on</span>
-                  <span>{dormString}</span>
-                </span>
-                <span className="flex items-center gap-1 bg-zinc-900 px-3 py-1 rounded-lg border border-zinc-800">
-                  <span className="material-symbols-outlined text-[15px] text-emerald-400">call</span>
-                  <span>{viewedUser.phone || 'Phone Verified'}</span>
-                </span>
-                <span className="flex items-center gap-1 bg-zinc-900 px-3 py-1 rounded-lg border border-zinc-800">
-                  <span className="material-symbols-outlined text-[15px] text-emerald-400">mail</span>
-                  <span>{viewedUser.email}</span>
-                </span>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-4">
-                <button
-                  onClick={() => {
-                    if (onStartChatWithUser) {
-                      onStartChatWithUser(viewedUser);
-                    } else {
-                      onNavigate('chats');
-                    }
-                  }}
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-[13px] shadow-lg flex items-center gap-2 emerald-glow transition-all"
-                >
-                  <span className="material-symbols-outlined text-[18px]">chat</span>
-                  <span>Message Seller Directly</span>
-                </button>
-
-                {viewedUser.phone && (
-                  <a
-                    href={`tel:${viewedUser.phone}`}
-                    className="px-4 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold rounded-xl text-[13px] border border-zinc-700 flex items-center gap-2 transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[18px] text-emerald-400">call</span>
-                    <span>Call Phone</span>
-                  </a>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Seller Trust Counter Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-zinc-800">
-            <div className="bg-zinc-900/80 p-3.5 rounded-xl border border-zinc-800 text-center">
-              <div className="font-extrabold text-[22px] text-emerald-400">{viewedUserProducts.length}</div>
-              <div className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Active Listings</div>
-            </div>
-            <div className="bg-zinc-900/80 p-3.5 rounded-xl border border-zinc-800 text-center">
-              <div className="font-extrabold text-[22px] text-amber-400 flex items-center justify-center gap-1">
-                <span>{viewedUser.rating || 5.0}</span>
-                <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
-              </div>
-              <div className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">{viewedUser.reviewsCount || 48} Reviews</div>
-            </div>
-            <div className="bg-zinc-900/80 p-3.5 rounded-xl border border-zinc-800 text-center">
-              <div className="font-extrabold text-[22px] text-emerald-400">{viewedUser.completedOrders || 24}</div>
-              <div className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Orders Fulfilled</div>
-            </div>
-            <div className="bg-zinc-900/80 p-3.5 rounded-xl border border-zinc-800 text-center">
-              <div className="font-extrabold text-[22px] text-emerald-400">100%</div>
-              <div className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Campus Guarantee</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Portfolio Tabs */}
-        <div className="flex border-b border-zinc-800 gap-6 pt-2">
-          <button
-            onClick={() => setPortfolioTab('listings')}
-            className={`pb-3 font-bold text-[14px] flex items-center gap-2 relative transition-all ${
-              portfolioTab === 'listings'
-                ? 'text-emerald-400 border-b-2 border-emerald-400'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[18px]">grid_view</span>
-            <span>Public Portfolio ({viewedUserProducts.length})</span>
-          </button>
-
-          <button
-            onClick={() => setPortfolioTab('reviews')}
-            className={`pb-3 font-bold text-[14px] flex items-center gap-2 relative transition-all ${
-              portfolioTab === 'reviews'
-                ? 'text-emerald-400 border-b-2 border-emerald-400'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[18px]">rate_review</span>
-            <span>Ratings & Reviews</span>
-          </button>
-        </div>
-
-        {/* Portfolio Grid */}
-        {portfolioTab === 'listings' && (
-          <div>
-            {viewedUserProducts.length === 0 ? (
-              <div className="p-10 text-center bg-zinc-950 rounded-2xl border border-zinc-800 text-zinc-400 space-y-2">
-                <span className="material-symbols-outlined text-[48px] text-zinc-600">inventory_2</span>
-                <p className="font-semibold text-[15px]">No active products or services posted yet.</p>
-                <p className="text-[13px] text-zinc-500">Send a direct message to inquire about custom orders!</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                {viewedUserProducts.map((p) => (
-                  <div
-                    key={p.id}
-                    onClick={() => {
-                      if (onSelectProduct) onSelectProduct(p);
-                    }}
-                    className="bg-zinc-950 rounded-xl p-3 border border-zinc-800 hover:border-emerald-500/40 cursor-pointer transition-all group"
-                  >
-                    <div className="aspect-square bg-zinc-800 rounded-lg overflow-hidden mb-2 relative">
-                      <img
-                        src={p.photos[0]}
-                        alt={p.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                      />
-                      <span className="absolute top-2 right-2 px-2 py-0.5 bg-zinc-950/80 text-emerald-400 font-bold text-[10px] rounded-full backdrop-blur-sm border border-emerald-500/30">
-                        {p.category}
-                      </span>
-                    </div>
-                    <h3 className="font-bold text-[14px] text-zinc-100 truncate group-hover:text-emerald-400 transition-colors">
-                      {p.name}
-                    </h3>
-                    <div className="flex items-center justify-between mt-1 pt-1 border-t border-zinc-800/80">
-                      <span className="font-extrabold text-[15px] text-emerald-400">
-                        {p.price.toLocaleString()} ETB
-                      </span>
-                      <span className="text-[11px] text-zinc-400">View →</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Customer Reviews Tab */}
-        {portfolioTab === 'reviews' && (
-          <div className="space-y-4">
-            <div className="bg-zinc-950 p-5 rounded-2xl border border-zinc-800 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="font-black text-[32px] text-emerald-400">{viewedUser.rating || 5.0}</div>
-                <div>
-                  <div className="flex items-center text-amber-400 text-[18px]">
-                    {'★'.repeat(5)}
-                  </div>
-                  <div className="text-[12px] text-zinc-400">Verified EPSUS Student Reviews</div>
-                </div>
-              </div>
-              <div className="px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 text-[12px] font-bold">
-                100% Satisfaction
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              {[
-                { author: 'Abebe B. (Block B)', rating: 5, comment: 'Punctual dorm delivery! Item was clean and exactly as advertised.', date: '2 days ago' },
-                { author: 'Tigist H. (CS Major)', rating: 5, comment: 'Very polite seller with quick response time on chat.', date: '1 week ago' },
-                { author: 'Elias T. (Block A)', rating: 5, comment: 'Great prices and trusted EPSUS member.', date: '2 weeks ago' },
-              ].map((rev, idx) => (
-                <div key={idx} className="bg-zinc-950 p-4 rounded-xl border border-zinc-800 space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[13px] text-zinc-200">{rev.author}</span>
-                    <span className="text-[11px] text-zinc-500">{rev.date}</span>
-                  </div>
-                  <div className="text-amber-400 text-[13px]">
-                    {'★'.repeat(rev.rating)}
-                  </div>
-                  <p className="text-[13px] text-zinc-300">{rev.comment}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <CreatorProfile
+          user={viewedUser}
+          stats={viewedUserStats}
+          posts={viewedUserPosts}
+          reels={viewedUserReels}
+          products={viewedUserProducts}
+          bookmarks={[]}
+          currentUser={currentUser}
+          onFollow={() => {
+            api.followUser(viewedUser.id).then(() => loadViewedUserData(viewedUser.id, true));
+          }}
+          onMessage={() => onStartChatWithUser?.(viewedUser)}
+          onEdit={handleStartEditProfile}
+          onSelectPost={() => onNavigate('community')}
+          onSelectReel={() => onNavigate('community')}
+          onSelectProduct={(p) => onSelectProduct?.(p)}
+          onDeletePost={async (postId) => {
+            await api.deletePost(postId);
+            if (viewedUser) loadViewedUserData(viewedUser.id, true);
+            notify('Post deleted successfully');
+          }}
+          onDeleteReel={async (reelId) => {
+            await api.deleteClip(reelId);
+            if (viewedUser) loadViewedUserData(viewedUser.id, true);
+            notify('Clip deleted successfully');
+          }}
+        />
       </div>
     );
   }
 
+  // LOGGED OUT PROMPT
   if (!currentUser) {
     return (
-      <div className="space-y-6 pb-20 md:pb-8 animate-fade-in max-w-2xl mx-auto text-zinc-100">
-        <div className="bg-zinc-950 rounded-3xl p-8 text-center space-y-4 border border-zinc-800 shadow-xl">
-          <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto">
-            <span className="material-symbols-outlined text-[36px]">account_circle</span>
+      <div className="space-y-6 pb-20 md:pb-8 max-w-2xl mx-auto text-zinc-100 animate-fade-in">
+        <div className="bg-zinc-950 rounded-3xl p-8 sm:p-12 text-center space-y-6 border border-zinc-800 shadow-2xl relative overflow-hidden">
+          <div className="w-20 h-20 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto shadow-inner">
+            <span className="material-symbols-outlined text-[44px]">account_circle</span>
           </div>
-          <h2 className="font-bold text-[22px] text-zinc-100">My EPSUS Account</h2>
-          <p className="text-[14px] text-zinc-400 max-w-md mx-auto">
-            Sign in or create an account to post listings, track sales, manage products, and customize your app settings.
-          </p>
+          <div className="space-y-2 max-w-md mx-auto">
+            <h2 className="font-extrabold text-2xl sm:text-3xl text-zinc-100 tracking-tight">Your EUS Digital Identity</h2>
+            <p className="text-[14px] text-zinc-400 leading-relaxed font-medium">
+              Sign in to customize your university profile, display academic accomplishments, manage marketplace listings, and connect with peers.
+            </p>
+          </div>
           <button
             onClick={onOpenAuth}
-            className="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-[14px] shadow-lg emerald-glow transition-all"
+            className="px-8 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-2xl text-[15px] shadow-lg emerald-glow transition-all active-press"
           >
-            Sign In / Register Now →
+            Sign In to EUS NEXUS →
           </button>
         </div>
       </div>
     );
   }
 
+  // Active frame ring style
+  const activeFrameObj = AVATAR_FRAMES.find((f) => f.id === selectedFrame) || AVATAR_FRAMES[0];
+  const activeBannerPreset = PRESET_BANNERS.find((b) => b.id === bannerStyle);
+
   return (
-    <div className="space-y-6 pb-20 md:pb-8 animate-fade-in max-w-2xl mx-auto text-zinc-100">
-      <div className="bg-zinc-950 rounded-2xl p-6 shadow-level-1 border border-zinc-800 flex flex-col md:flex-row gap-6 items-center md:items-start relative overflow-hidden">
-        
-        {/* Cover Photo Backdrop */}
-        <div className="absolute top-0 left-0 right-0 h-24 bg-gradient-to-r from-emerald-950 via-zinc-900 to-emerald-950 opacity-40 z-0" />
+    <div className="space-y-6 pb-24 md:pb-8 max-w-5xl mx-auto text-zinc-100 animate-fade-in">
+      {/* FLAGSHIP HERO BANNER & HEADER */}
+      <div className="glass-panel rounded-3xl border border-zinc-800/80 shadow-level-2 relative overflow-hidden group">
+        {/* Dynamic Cover Banner */}
+        <div className="relative h-44 sm:h-56 md:h-64 w-full overflow-hidden">
+          {customBannerUrl ? (
+            <img src={customBannerUrl} alt="Cover Banner" className="w-full h-full object-cover" />
+          ) : activeBannerPreset?.url ? (
+            <img src={activeBannerPreset.url} alt="Cover Banner" className="w-full h-full object-cover" />
+          ) : (
+            <div className={`w-full h-full ${activeBannerPreset?.css || 'bg-gradient-to-r from-emerald-900 via-zinc-900 to-teal-950'}`} />
+          )}
 
-        <div className="relative z-10">
-          <button
-            onClick={() => {
-              setAvatarTab('preset');
-              setIsAvatarModalOpen(true);
-            }}
-            className="relative w-24 h-24 rounded-full border-4 border-zinc-950 overflow-hidden group shadow-lg"
-          >
-            <img src={currentUser.avatar} alt={currentUser.name} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
-            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-              <span className="material-symbols-outlined text-white text-[24px]">photo_camera</span>
-            </div>
-          </button>
-        </div>
+          <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
 
-        <div className="flex-1 text-center md:text-left space-y-2 relative z-10">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
-            <div className="flex flex-col md:flex-row md:items-center gap-2">
-              <h1 className="font-bold text-[22px] text-emerald-400">{currentUser.name}</h1>
-              <VerifiedBadge
-                rank={currentUser.sellerRank}
-                verified={currentUser.verified}
-              />
-            </div>
+          {/* Banner Customize Trigger Button (Top Right) */}
+          <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
             <button
-              onClick={handleStartEditProfile}
-              className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded-lg text-[12px] font-bold transition-colors flex items-center gap-1 w-fit mx-auto md:mx-0"
+              onClick={() => setIsLookModalOpen(true)}
+              className="px-3.5 py-2 bg-zinc-950/80 hover:bg-zinc-900 backdrop-blur-md text-zinc-200 text-[12px] font-extrabold rounded-xl border border-zinc-700/80 flex items-center gap-1.5 shadow-md active-press transition-all"
             >
-              <span className="material-symbols-outlined text-[16px]">edit</span>
-              <span>Edit Profile</span>
+              <span className="material-symbols-outlined text-[16px] text-emerald-400">palette</span>
+              <span>Customize Look</span>
+            </button>
+
+            <button
+              onClick={() => setIsQrModalOpen(true)}
+              className="p-2 bg-zinc-950/80 hover:bg-zinc-900 backdrop-blur-md text-zinc-200 rounded-xl border border-zinc-700/80 shadow-md active-press transition-all"
+              title="Profile Share QR"
+            >
+              <span className="material-symbols-outlined text-[18px]">qr_code_2</span>
             </button>
           </div>
 
-          <p className="text-[14px] text-zinc-400">{currentUser.email}</p>
-          <p className="text-[13px] text-zinc-400 flex items-center justify-center md:justify-start gap-1">
-            <span className="material-symbols-outlined text-[16px] text-emerald-400">call</span>
-            {currentUser.phone}
-          </p>
-
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-zinc-800 text-emerald-400 rounded-full text-[12px] font-semibold border border-zinc-700/50">
-            <span className="material-symbols-outlined text-[15px]">location_on</span>
-            <span>
-              EPSU Dorm: {currentUser.dormLocation.block}, {currentUser.dormLocation.building},{' '}
-              {currentUser.dormLocation.room}
+          {/* EUS ID & University Tag (Top Left) */}
+          <div className="absolute top-4 left-4 flex items-center gap-2 z-10">
+            <span className="px-3 py-1 bg-zinc-950/80 backdrop-blur-md text-emerald-400 text-[11px] font-black rounded-xl border border-emerald-500/30 font-mono tracking-wider shadow-md">
+              ID: EUS-{(currentUser.id || '9842').substring(0, 6).toUpperCase()}
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1 px-3 py-1 bg-zinc-950/80 backdrop-blur-md text-zinc-300 text-[11px] font-bold rounded-xl border border-zinc-800">
+              <span className="material-symbols-outlined text-[14px] text-emerald-400">school</span>
+              <span>{currentUser.university || 'Addis Ababa University'}</span>
             </span>
           </div>
         </div>
+
+        {/* Hero Profile Details Section */}
+        <div className="p-6 sm:p-8 pt-0 relative z-10 -mt-16 sm:-mt-20">
+          <div className="flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
+            <div className="flex flex-col sm:flex-row items-center sm:items-end gap-5 text-center sm:text-left">
+              {/* Avatar Container with Frame */}
+              <div className="relative group/avatar shrink-0">
+                <div className={`w-28 h-28 sm:w-36 sm:h-36 rounded-3xl overflow-hidden bg-zinc-900 border-4 border-zinc-950 shadow-2xl ${activeFrameObj.ringClass} transition-all duration-300`}>
+                  <img src={currentUser.avatar} alt={currentUser.name} className="w-full h-full object-cover" />
+                  <button
+                    onClick={() => {
+                      setAvatarTab('preset');
+                      setIsAvatarModalOpen(true);
+                    }}
+                    className="absolute inset-0 bg-zinc-950/70 opacity-0 group-hover/avatar:opacity-100 transition-opacity duration-300 flex items-center justify-center backdrop-blur-sm rounded-3xl"
+                  >
+                    <span className="material-symbols-outlined text-zinc-100 text-[32px]">photo_camera</span>
+                  </button>
+                </div>
+
+                {/* Presence Online Indicator */}
+                <div className="absolute bottom-2 right-2 w-5 h-5 bg-emerald-500 border-3 border-zinc-950 rounded-full shadow-lg ring-2 ring-emerald-500/30" title="Online on EUS Campus Network" />
+              </div>
+
+              {/* Title & Badges */}
+              <div className="space-y-1.5 pt-2">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                  <h1 className="font-black text-2xl sm:text-3xl text-zinc-100 tracking-tight">{currentUser.name}</h1>
+                  <VerifiedBadge rank={currentUser.sellerRank} verified={currentUser.verified} />
+                  {(currentUser.role === 'admin' || currentUser.role === 'owner') && (
+                    <span className="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-400 rounded-lg text-[10px] font-black border border-emerald-500/30 uppercase tracking-widest">
+                      ADMIN HQ
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-[14px] text-zinc-300 font-medium max-w-xl">{tagline}</p>
+
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 text-[12px] text-zinc-400 font-medium">
+                  <span className="text-emerald-400 font-bold">@{currentUser.username || currentUser.name.toLowerCase().replace(/\s+/g, '')}</span>
+                  <span>•</span>
+                  <span>{pronouns}</span>
+                  <span>•</span>
+                  <span className="text-zinc-300">{currentUser.department || 'Computer Science & Software'}</span>
+                  <span>•</span>
+                  <span className="text-amber-300 font-bold">{currentUser.academicYear || 'Year 3 / Junior'}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="flex flex-wrap items-center justify-center gap-2.5 shrink-0 w-full md:w-auto">
+              <button
+                onClick={handleStartEditProfile}
+                className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[13px] font-extrabold transition-all active-press flex items-center gap-2 shadow-md emerald-glow"
+              >
+                <span className="material-symbols-outlined text-[18px]">edit</span>
+                <span>Edit Profile</span>
+              </button>
+
+              <button
+                onClick={() => setIsDigitalPassModalOpen(true)}
+                className="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 rounded-xl text-[13px] font-bold transition-all active-press flex items-center gap-2"
+              >
+                <span className="material-symbols-outlined text-[18px] text-emerald-400">badge</span>
+                <span>Digital Pass</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Bio & Location info bar */}
+          <div className="mt-6 pt-5 border-t border-zinc-800/80 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div className="md:col-span-8 space-y-1">
+              <p className="text-[13px] text-zinc-300 leading-relaxed font-normal">
+                {currentUser.bio || '🎓 Student passionate about software engineering, campus initiatives, and collaborative learning. Welcome to my EUS digital profile!'}
+              </p>
+            </div>
+
+            <div className="md:col-span-4 flex flex-wrap md:flex-col items-start md:items-end gap-1.5 text-[12px] text-zinc-400">
+              <div className="flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[16px] text-emerald-400">location_on</span>
+                <span>Dorm Block {currentUser.dormLocation?.block || 'A'}, Room {currentUser.dormLocation?.room || '304'}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[16px] text-emerald-400">calendar_month</span>
+                <span>Joined Sept 2024</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* SECTION: Manage My Listed Items */}
-      <div className="bg-zinc-950 rounded-2xl p-6 shadow-level-1 border border-zinc-800 space-y-4">
-        <div className="flex justify-between items-center pb-2 border-b border-zinc-800">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-emerald-400 text-[20px]">storefront</span>
-            <h2 className="font-bold text-[18px] text-zinc-100">Manage My Selling Items</h2>
+      {/* FLAGSHIP REPUTATION & METRICS DASHBOARD */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="bg-zinc-950 p-4 rounded-2xl border border-zinc-800/80 space-y-1 shadow-sm hover:border-emerald-500/30 transition-colors">
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500">Profile Views</p>
+          <p className="text-xl font-black text-white">1,420</p>
+          <p className="text-[10px] text-emerald-400 font-bold">+18% this month</p>
+        </div>
+
+        <div className="bg-zinc-950 p-4 rounded-2xl border border-zinc-800/80 space-y-1 shadow-sm hover:border-emerald-500/30 transition-colors">
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500">Followers</p>
+          <p className="text-xl font-black text-white">{myStats.followersCount}</p>
+          <p className="text-[10px] text-zinc-400">Campus Peers</p>
+        </div>
+
+        <div className="bg-zinc-950 p-4 rounded-2xl border border-zinc-800/80 space-y-1 shadow-sm hover:border-emerald-500/30 transition-colors">
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500">Marketplace Sales</p>
+          <p className="text-xl font-black text-emerald-400">{(walletData?.sellerWallet?.totalEarnings || 0).toLocaleString()} <span className="text-[10px] text-zinc-400">ETB</span></p>
+          <p className="text-[10px] text-zinc-400">{currentUser.completedOrders || 5} Items Sold</p>
+        </div>
+
+        <div className="bg-zinc-950 p-4 rounded-2xl border border-zinc-800/80 space-y-1 shadow-sm hover:border-emerald-500/30 transition-colors">
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500">Study Streak</p>
+          <p className="text-xl font-black text-amber-400">14 Days 🔥</p>
+          <p className="text-[10px] text-zinc-400">Active Learning</p>
+        </div>
+
+        <div className="bg-zinc-950 p-4 rounded-2xl border border-zinc-800/80 space-y-1 shadow-sm hover:border-emerald-500/30 transition-colors">
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500">Reputation Score</p>
+          <p className="text-xl font-black text-cyan-400">{currentUser.trustScore || 96} / 100</p>
+          <p className="text-[10px] text-emerald-400 font-bold">Trusted Peer</p>
+        </div>
+
+        <div className="bg-zinc-950 p-4 rounded-2xl border border-zinc-800/80 space-y-1 shadow-sm hover:border-emerald-500/30 transition-colors">
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500">Badges Unlocked</p>
+          <p className="text-xl font-black text-purple-400">8 Badges 🏆</p>
+          <p className="text-[10px] text-zinc-400">Verified Credentials</p>
+        </div>
+      </div>
+
+      {/* PROFILE COMPLETION WIDGET */}
+      {completionPercentage < 100 && (
+        <div className="bg-gradient-to-r from-emerald-950/40 via-zinc-950 to-zinc-950 border border-emerald-500/30 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-md">
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-black text-[16px] shrink-0">
+              {completionPercentage}%
+            </div>
+            <div>
+              <h3 className="font-extrabold text-[15px] text-white">Complete Your Flagship Identity</h3>
+              <p className="text-[12px] text-zinc-400">Profiles with high completion get 3x more campus networking & marketplace inquiries.</p>
+            </div>
           </div>
-          <button
-            onClick={() => onNavigate('sell')}
-            className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[12px] rounded-lg transition-colors flex items-center gap-1"
-          >
-            <span className="material-symbols-outlined text-[16px]">add</span>
-            <span>New Listing</span>
-          </button>
-        </div>
 
-        <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-[12px] text-amber-200 flex items-center gap-2">
-          <span className="material-symbols-outlined text-[18px] text-amber-400">verified_user</span>
-          <span>
-            <strong>Admin Approval Protocol:</strong> All newly created or updated listings require Admin Approval before appearing in the public feed.
-          </span>
-        </div>
-
-        {myProducts.length === 0 ? (
-          <div className="p-6 text-center text-zinc-400 bg-zinc-900/50 rounded-xl border border-zinc-800 space-y-2">
-            <p className="font-semibold text-[14px]">You have no active or pending product listings.</p>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
-              onClick={() => onNavigate('sell')}
-              className="text-emerald-400 font-bold text-[13px] hover:underline"
+              onClick={handleAiEnhanceProfile}
+              disabled={aiProfileEnhancing}
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[12px] rounded-xl transition-all shadow-sm flex items-center gap-1.5 shrink-0"
             >
-              Post an item for sale on EPSUS Market →
+              <span className="material-symbols-outlined text-[16px]">{aiProfileEnhancing ? 'sync' : 'auto_awesome'}</span>
+              <span>{aiProfileEnhancing ? 'AI Polishing...' : 'AI Enhance Profile'}</span>
             </button>
           </div>
-        ) : (
-          <div className="space-y-3">
-            {myProducts.map((p) => (
-              <div
-                key={p.id}
-                className="p-3.5 bg-zinc-900 rounded-xl border border-zinc-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+        </div>
+      )}
+
+      {/* 2026-2027 RESPONSIVE CONTENT TAB NAVIGATION */}
+      <div className="flex border-b border-zinc-800 gap-2 sm:gap-4 overflow-x-auto no-scrollbar pt-2">
+        {[
+          { id: 'overview', label: 'Overview', icon: 'grid_view' },
+          { id: 'activity', label: 'Activity Timeline', icon: 'timeline' },
+          { id: 'workspace', label: 'Academic Identity', icon: 'school' },
+          { id: 'achievements', label: 'Achievements', icon: 'workspace_premium' },
+          { id: 'portfolio', label: 'Portfolio & Skills', icon: 'folder_special' },
+          { id: 'marketplace', label: `My Storefront (${myProducts.length})`, icon: 'storefront' },
+          { id: 'orders', label: `Orders (${purchasedOrders.length})`, icon: 'shopping_bag' },
+          { id: 'social', label: 'Social & Directory', icon: 'group' },
+          { id: 'wallet', label: 'Sales Wallet', icon: 'monitoring' },
+          { id: 'birthday', label: 'Birthday Wall 🎂', icon: 'cake' },
+          { id: 'settings', label: 'Preferences & Privacy', icon: 'settings' },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setProfileMainTab(tab.id as any)}
+            className={`pb-3 font-extrabold text-[13px] sm:text-[14px] flex items-center gap-2 relative transition-all whitespace-nowrap px-1 ${
+              profileMainTab === tab.id ? 'text-emerald-400 border-b-2 border-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[18px]">{tab.icon}</span>
+            <span>{tab.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* TAB CONTENT SECTIONS */}
+
+      {/* OVERVIEW TAB */}
+      {profileMainTab === 'overview' && (
+        <div className="space-y-6">
+          {/* Pinned Highlight Section */}
+          <div className="bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-950 rounded-2xl p-5 border border-emerald-500/30 shadow-md space-y-3 relative overflow-hidden">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-amber-400 text-[20px]">push_pin</span>
+                <span className="text-[11px] font-black uppercase tracking-widest text-amber-400">Featured Highlight</span>
+              </div>
+              <span className="text-[11px] font-bold text-zinc-500">Pinned by Student</span>
+            </div>
+
+            <h3 className="font-extrabold text-[17px] text-white">{pinnedItem.title}</h3>
+            <p className="text-[13px] text-zinc-300 leading-relaxed font-medium">{pinnedItem.description}</p>
+
+            {pinnedItem.link && (
+              <a
+                href={pinnedItem.link}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-[12px] font-bold text-emerald-400 hover:underline pt-1"
               >
-                <div className="flex items-center gap-3">
-                  <img
-                    src={p.photos[0]}
-                    alt={p.name}
-                    className="w-14 h-14 rounded-lg object-cover border border-zinc-800"
-                  />
-                  <div>
-                    <h3 className="font-bold text-[14px] text-zinc-100">{p.name}</h3>
-                    <p className="text-[12px] text-zinc-400">{p.category} • {p.price.toLocaleString()} ETB</p>
-                    <div className="mt-1">
-                      {p.isApproved ? (
-                        <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 rounded-full text-[11px] font-bold border border-emerald-500/30 flex items-center gap-1 inline-flex">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                          <span>Approved & Live</span>
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 bg-amber-500/10 text-amber-400 rounded-full text-[11px] font-bold border border-amber-500/30 flex items-center gap-1 inline-flex">
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                          <span>Pending Admin Approval</span>
-                        </span>
-                      )}
-                    </div>
+                <span>Explore Project Repository</span>
+                <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+              </a>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Identity Cards: Academic & Workspace Identity */}
+            <div className="bg-zinc-950 rounded-2xl p-6 border border-zinc-800 space-y-4">
+              <div className="flex items-center gap-2.5 pb-3 border-b border-zinc-800">
+                <span className="material-symbols-outlined text-emerald-400 text-[22px]">school</span>
+                <h3 className="font-extrabold text-[16px] text-white">Academic Identity</h3>
+              </div>
+
+              <div className="space-y-3 text-[13px]">
+                <div className="flex justify-between items-center py-1.5 border-b border-zinc-900">
+                  <span className="text-zinc-400 font-medium">University</span>
+                  <span className="font-bold text-zinc-200">{currentUser.university || 'Addis Ababa University'}</span>
+                </div>
+                <div className="flex justify-between items-center py-1.5 border-b border-zinc-900">
+                  <span className="text-zinc-400 font-medium">Department</span>
+                  <span className="font-bold text-zinc-200">{currentUser.department || 'Computer Science & Software'}</span>
+                </div>
+                <div className="flex justify-between items-center py-1.5 border-b border-zinc-900">
+                  <span className="text-zinc-400 font-medium">Academic Year</span>
+                  <span className="font-bold text-amber-400">{currentUser.academicYear || 'Year 3 / Junior'}</span>
+                </div>
+                <div className="flex justify-between items-center py-1.5 border-b border-zinc-900">
+                  <span className="text-zinc-400 font-medium">Current Semester</span>
+                  <span className="font-bold text-emerald-400">Semester II (2026)</span>
+                </div>
+
+                {privacyGpa && (
+                  <div className="flex justify-between items-center py-1.5">
+                    <span className="text-zinc-400 font-medium">Cumulative GPA</span>
+                    <span className="font-black text-white bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/30">
+                      {gpa} / 4.00
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Identity Cards: Skills & Interests */}
+            <div className="bg-zinc-950 rounded-2xl p-6 border border-zinc-800 space-y-4">
+              <div className="flex items-center gap-2.5 pb-3 border-b border-zinc-800">
+                <span className="material-symbols-outlined text-emerald-400 text-[22px]">psychology</span>
+                <h3 className="font-extrabold text-[16px] text-white">Skills & Interests</h3>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 mb-2">Technical Skills</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(currentUser.skills && currentUser.skills.length > 0
+                      ? currentUser.skills
+                      : ['TypeScript', 'React.js', 'Python', 'Machine Learning', 'Node.js', 'Tailwind CSS']
+                    ).map((skill) => (
+                      <span
+                        key={skill}
+                        className="px-2.5 py-1 bg-zinc-900 border border-zinc-800 rounded-lg text-[12px] font-semibold text-emerald-300"
+                      >
+                        {skill}
+                      </span>
+                    ))}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                  <button
-                    onClick={() => handleStartEdit(p)}
-                    className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded-lg text-[12px] font-bold transition-colors flex items-center gap-1"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">edit</span>
-                    <span>Edit</span>
-                  </button>
-                  <button
-                    onClick={() => handleDeleteProduct(p.id)}
-                    className="px-3 py-1.5 bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-800 rounded-lg text-[12px] font-bold transition-colors flex items-center gap-1"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">delete</span>
-                    <span>Delete</span>
-                  </button>
+                <div>
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 mb-2">Campus Interests</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(currentUser.interests && currentUser.interests.length > 0
+                      ? currentUser.interests
+                      : ['Robotics Club', 'Open Source', 'Hackathons', 'Football', 'AI Research']
+                    ).map((interest) => (
+                      <span
+                        key={interest}
+                        className="px-2.5 py-1 bg-emerald-950/40 border border-emerald-500/20 rounded-lg text-[12px] font-semibold text-emerald-400"
+                      >
+                        #{interest}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ACTIVITY TIMELINE TAB */}
+      {profileMainTab === 'activity' && (
+        <div className="bg-zinc-950 rounded-2xl p-6 border border-zinc-800 space-y-4">
+          <div className="flex justify-between items-center pb-3 border-b border-zinc-800">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-emerald-400 text-[22px]">timeline</span>
+              <h3 className="font-extrabold text-[18px] text-white">Personal Activity Timeline</h3>
+            </div>
+            <span className="text-[12px] text-zinc-400 font-medium">Recent platform actions</span>
+          </div>
+
+          <div className="space-y-4 pt-2">
+            {[
+              {
+                icon: 'campaign',
+                title: 'Published a Community Discussion',
+                desc: 'Shared insights on Machine Learning project setup for CS Year 3 students.',
+                time: '2 hours ago',
+                color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+              },
+              {
+                icon: 'storefront',
+                title: 'Listed new item on EUS Marketplace',
+                desc: 'Engineering Math Textbook 4th Edition • 450 ETB',
+                time: 'Yesterday',
+                color: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
+              },
+              {
+                icon: 'workspace_premium',
+                title: 'Earned Verified Scholar Badge',
+                desc: 'Achieved high participation score in Workspace HQ digital notebook.',
+                time: '3 days ago',
+                color: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30',
+              },
+            ].map((act, i) => (
+              <div key={i} className="flex items-start gap-3.5 p-3.5 bg-zinc-900/60 rounded-xl border border-zinc-800">
+                <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${act.color}`}>
+                  <span className="material-symbols-outlined text-[18px]">{act.icon}</span>
+                </div>
+                <div className="flex-1">
+                  <div className="flex justify-between items-center">
+                    <h4 className="font-bold text-[14px] text-zinc-100">{act.title}</h4>
+                    <span className="text-[11px] text-zinc-500">{act.time}</span>
+                  </div>
+                  <p className="text-[12px] text-zinc-400 mt-0.5">{act.desc}</p>
                 </div>
               </div>
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* Edit Product Modal */}
-      {editingProduct && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-zinc-950 border border-zinc-800 rounded-2xl w-full max-w-md p-6 space-y-4 text-zinc-100 shadow-2xl">
-            <div className="flex justify-between items-center pb-2 border-b border-zinc-800">
-              <h3 className="font-bold text-[18px] text-emerald-400">Edit Product Listing</h3>
-              <button
-                onClick={() => setEditingProduct(null)}
-                className="text-zinc-400 hover:text-white"
-              >
-                <span className="material-symbols-outlined text-[20px]">close</span>
-              </button>
+      {/* WORKSPACE & ACADEMIC IDENTITY TAB */}
+      {profileMainTab === 'workspace' && (
+        <div className="bg-zinc-950 rounded-2xl p-6 border border-zinc-800 space-y-6">
+          <div className="flex justify-between items-center pb-3 border-b border-zinc-800">
+            <div>
+              <h3 className="font-extrabold text-[18px] text-white">Workspace HQ Academic Profile</h3>
+              <p className="text-[12px] text-zinc-400">Integrated academic credentials & research participation</p>
+            </div>
+            <button
+              onClick={() => onNavigate('workspace')}
+              className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-[12px] font-bold rounded-xl transition-all"
+            >
+              Go to Workspace HQ →
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-1">
+              <p className="text-[11px] font-extrabold text-zinc-400 uppercase">Enrolled Courses</p>
+              <p className="text-xl font-black text-white">6 Active Courses</p>
+              <p className="text-[11px] text-emerald-400">CS 301, CS 304, SE 310, MATH 202</p>
             </div>
 
-            <p className="text-[12px] text-amber-400 bg-amber-500/10 p-2.5 rounded-xl border border-amber-500/30">
-              ⚠️ Note: Any saved edits will require re-approval from the EPSUS Admin team.
-            </p>
+            <div className="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-1">
+              <p className="text-[11px] font-extrabold text-zinc-400 uppercase">Research Papers</p>
+              <p className="text-xl font-black text-amber-400">2 Co-Authored</p>
+              <p className="text-[11px] text-zinc-400">Distributed Systems & AI</p>
+            </div>
 
-            <form onSubmit={handleSaveEdit} className="space-y-3">
-              <div>
-                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">
-                  Product Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[14px] text-zinc-100 focus:outline-none focus:border-emerald-500"
-                />
+            <div className="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-1">
+              <p className="text-[11px] font-extrabold text-zinc-400 uppercase">Project Hub</p>
+              <p className="text-xl font-black text-cyan-400">8 Completed</p>
+              <p className="text-[11px] text-zinc-400">Software Engineering Lab</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ACHIEVEMENTS TAB */}
+      {profileMainTab === 'achievements' && (
+        <div className="bg-zinc-950 rounded-2xl p-6 border border-zinc-800 space-y-4">
+          <div className="flex justify-between items-center pb-3 border-b border-zinc-800">
+            <h3 className="font-extrabold text-[18px] text-white">Achievement Gallery & Medals</h3>
+            <span className="text-[12px] font-bold text-emerald-400">8 Unlocked</span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2">
+            {[
+              { name: 'Top Campus Seller', icon: 'workspace_premium', color: 'text-amber-400 bg-amber-500/10 border-amber-500/30', tier: 'Gold' },
+              { name: 'Academic Scholar', icon: 'school', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30', tier: 'Platinum' },
+              { name: 'Community Leader', icon: 'groups', color: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30', tier: 'Silver' },
+              { name: 'Verified Member', icon: 'verified', color: 'text-purple-400 bg-purple-500/10 border-purple-500/30', tier: 'Official' },
+            ].map((ach, i) => (
+              <div key={i} className="p-4 bg-zinc-900 rounded-2xl border border-zinc-800 text-center space-y-2">
+                <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto ${ach.color}`}>
+                  <span className="material-symbols-outlined text-[24px]">{ach.icon}</span>
+                </div>
+                <p className="font-bold text-[13px] text-zinc-100">{ach.name}</p>
+                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 inline-block">
+                  {ach.tier}
+                </span>
               </div>
+            ))}
+          </div>
+        </div>
+      )}
 
-              <div>
-                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">
-                  Price (ETB)
-                </label>
-                <input
-                  type="number"
-                  required
-                  value={editPrice}
-                  onChange={(e) => setEditPrice(e.target.value)}
-                  className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[14px] text-zinc-100 focus:outline-none focus:border-emerald-500"
-                />
-              </div>
+      {/* PORTFOLIO TAB */}
+      {profileMainTab === 'portfolio' && (
+        <div className="bg-zinc-950 rounded-2xl p-6 border border-zinc-800 space-y-4">
+          <div className="flex justify-between items-center pb-3 border-b border-zinc-800">
+            <h3 className="font-extrabold text-[18px] text-white">Portfolio & Showcase Projects</h3>
+            <button className="px-3.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-[12px] font-bold rounded-xl transition-all">
+              + Add Project
+            </button>
+          </div>
 
-              <div>
-                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">
-                  Description
-                </label>
-                <textarea
-                  rows={3}
-                  value={editDesc}
-                  onChange={(e) => setEditDesc(e.target.value)}
-                  className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[13px] text-zinc-100 focus:outline-none focus:border-emerald-500"
-                />
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="p-4 bg-zinc-900 rounded-xl border border-zinc-800 space-y-2">
+              <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-extrabold uppercase rounded">Full-Stack App</span>
+              <h4 className="font-extrabold text-[15px] text-white">EUS Campus Delivery Pathfinder</h4>
+              <p className="text-[12px] text-zinc-400">Real-time dorm delivery optimization tool built with React, TypeScript, and Express.</p>
+            </div>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingProduct(null)}
-                  className="px-4 py-2 bg-zinc-800 text-zinc-300 rounded-xl font-bold text-[13px] hover:bg-zinc-700 transition-colors"
+            <div className="p-4 bg-zinc-900 rounded-xl border border-zinc-800 space-y-2">
+              <span className="px-2 py-0.5 bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 text-[10px] font-extrabold uppercase rounded">AI Model</span>
+              <h4 className="font-extrabold text-[15px] text-white">Academic Paper Summarizer</h4>
+              <p className="text-[12px] text-zinc-400">AI-powered engine parsing engineering lecture notes into quick revision flashcards.</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MY STOREFRONT TAB */}
+      {profileMainTab === 'marketplace' && (
+        <div className="bg-zinc-950 rounded-2xl p-6 shadow-level-1 border border-zinc-800 space-y-4">
+          <div className="flex justify-between items-center pb-2 border-b border-zinc-800">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-emerald-400 text-[20px]">storefront</span>
+              <h2 className="font-bold text-[18px] text-zinc-100">Manage My Selling Items</h2>
+            </div>
+            <button
+              onClick={() => onNavigate('sell')}
+              className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[12px] rounded-xl transition-colors flex items-center gap-1 shadow-sm"
+            >
+              <span className="material-symbols-outlined text-[16px]">add</span>
+              <span>New Listing</span>
+            </button>
+          </div>
+
+          <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-[12px] text-amber-200 flex items-center gap-2">
+            <span className="material-symbols-outlined text-[18px] text-amber-400">verified_user</span>
+            <span>
+              <strong>Admin Approval Protocol:</strong> All newly created or updated listings require Admin Approval before appearing in the public feed.
+            </span>
+          </div>
+
+          {myProducts.length === 0 ? (
+            <div className="p-8 text-center text-zinc-400 bg-zinc-900/50 rounded-xl border border-zinc-800 space-y-2">
+              <p className="font-semibold text-[14px]">You have no active or pending product listings.</p>
+              <button onClick={() => onNavigate('sell')} className="text-emerald-400 font-bold text-[13px] hover:underline">
+                Post an item for sale on EUS Market →
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {myProducts.map((p) => (
+                <div
+                  key={p.id}
+                  className="p-3.5 bg-zinc-900 rounded-xl border border-zinc-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingEdit}
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-[13px] transition-all shadow-md emerald-glow"
-                >
-                  {savingEdit ? 'Saving...' : 'Save & Submit for Approval'}
-                </button>
+                  <div className="flex items-center gap-3">
+                    <img src={p.photos[0]} alt={p.name} className="w-14 h-14 rounded-lg object-cover border border-zinc-800" />
+                    <div>
+                      <h3 className="font-bold text-[14px] text-zinc-100">{p.name}</h3>
+                      <p className="text-[12px] text-zinc-400">
+                        {p.category} • {p.price.toLocaleString()} ETB
+                      </p>
+                      <div className="mt-1">
+                        {p.isApproved ? (
+                          <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 rounded-full text-[11px] font-bold border border-emerald-500/30 flex items-center gap-1 inline-flex">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                            <span>Approved & Live</span>
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 bg-amber-500/10 text-amber-400 rounded-full text-[11px] font-bold border border-amber-500/30 flex items-center gap-1 inline-flex">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                            <span>Pending Admin Approval</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                    <button
+                      onClick={() => handleStartEdit(p)}
+                      className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded-lg text-[12px] font-bold transition-colors flex items-center gap-1"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">edit</span>
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      onClick={() => handleDeleteProduct(p.id)}
+                      className="px-3 py-1.5 bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-800 rounded-lg text-[12px] font-bold transition-colors flex items-center gap-1"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">delete</span>
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ORDERS TAB */}
+      {profileMainTab === 'orders' && (
+        <div className="bg-zinc-950 rounded-2xl p-6 shadow-level-1 border border-zinc-800 space-y-4">
+          <div className="flex justify-between items-center pb-2 border-b border-zinc-800">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-emerald-400 text-[20px]">shopping_bag</span>
+              <h2 className="font-bold text-[18px] text-zinc-100">My Purchased History</h2>
+            </div>
+          </div>
+
+          {loadingOrders ? (
+            <div className="py-10 text-center">
+              <div className="w-8 h-8 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+              <p className="text-zinc-400 text-[13px]">Loading purchase history...</p>
+            </div>
+          ) : purchasedOrders.length === 0 ? (
+            <div className="p-8 text-center text-zinc-400 bg-zinc-900/50 rounded-xl border border-zinc-800 space-y-2">
+              <p className="font-semibold text-[14px]">You haven't purchased anything yet.</p>
+              <button onClick={() => onNavigate('search')} className="text-emerald-400 font-bold text-[13px] hover:underline">
+                Browse items on campus marketplace →
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {purchasedOrders.map((order) => (
+                <div key={order.id} className="p-3.5 bg-zinc-900 rounded-xl border border-zinc-800 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <img src={order.productPhoto} alt={order.productName} className="w-14 h-14 rounded-lg object-cover border border-zinc-800" />
+                    <div>
+                      <h3 className="font-bold text-[14px] text-zinc-100">{order.productName}</h3>
+                      <p className="text-[12px] text-zinc-400">
+                        Seller: {order.sellerName} • {order.price.toLocaleString()} ETB
+                      </p>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-400 text-[11px] font-bold rounded-lg border border-emerald-500/30">
+                    {order.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* SOCIAL TAB */}
+      {profileMainTab === 'social' && currentUser && (
+        <CreatorProfile
+          user={currentUser}
+          stats={myStats}
+          posts={myPosts}
+          reels={myReels}
+          products={myProducts}
+          bookmarks={[]}
+          currentUser={currentUser}
+          onFollow={() => {}}
+          onMessage={() => {}}
+          onEdit={handleStartEditProfile}
+          onSelectPost={() => onNavigate('community')}
+          onSelectReel={() => onNavigate('community')}
+          onSelectProduct={(p) => onSelectProduct?.(p)}
+          onDeletePost={async (postId) => {
+            await api.deletePost(postId);
+            loadMySocialData();
+            notify('Post deleted successfully');
+          }}
+          onDeleteReel={async (reelId) => {
+            await api.deleteClip(reelId);
+            loadMySocialData();
+            notify('Clip deleted successfully');
+          }}
+        />
+      )}
+
+      {/* WALLET TAB */}
+      {profileMainTab === 'wallet' && (
+        <div className="space-y-6">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-zinc-900 via-emerald-950 to-zinc-950 p-6 sm:p-7 border border-emerald-500/30 shadow-2xl space-y-6 group">
+            <div className="flex items-center justify-between relative z-10">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 bg-emerald-500/10 rounded-xl border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[20px]">monitoring</span>
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-[15px] text-zinc-100">Sales & Services Earnings Ledger</h3>
+                  <p className="text-[11px] text-zinc-400">Calculated automatically from your successful sales & completed campus jobs</p>
+                </div>
               </div>
+            </div>
+
+            <div className="relative z-10 space-y-1">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                <span>Net Earnings from Successful Sales</span>
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              </p>
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+                  {(walletData?.walletBalance ?? currentUser.walletBalance ?? 0).toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </span>
+                <span className="text-lg font-black text-emerald-400">ETB</span>
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-2 relative z-10">
+              <button
+                onClick={() => setIsTopupModalOpen(true)}
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[12px] rounded-xl transition-all shadow-md active-press flex items-center gap-1.5"
+              >
+                <span className="material-symbols-outlined text-[16px]">add_card</span>
+                <span>Top Up Wallet</span>
+              </button>
+
+              <button
+                onClick={() => setIsTransferModalOpen(true)}
+                className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 font-bold text-[12px] rounded-xl transition-all active-press flex items-center gap-1.5"
+              >
+                <span className="material-symbols-outlined text-[16px] text-emerald-400">send_money</span>
+                <span>Student Transfer</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* BIRTHDAY WALL TAB */}
+      {profileMainTab === 'birthday' && currentUser && (
+        <BirthdayWall userId={currentUser.id} currentUser={currentUser} onRefreshUser={() => loadMySocialData()} />
+      )}
+
+      {/* SETTINGS & PRIVACY TAB */}
+      {profileMainTab === 'settings' && (
+        <div className="space-y-6">
+          <div className="bg-zinc-950 rounded-2xl p-6 shadow-level-1 border border-zinc-800 space-y-4">
+            <h2 className="font-bold text-[18px] text-zinc-100 pb-2 border-b border-zinc-800">Privacy & Visibility Controls</h2>
+
+            <div className="space-y-3">
+              {[
+                { label: 'Display GPA on Public Profile', state: privacyGpa, setter: setPrivacyGpa },
+                { label: 'Show Online Status Dot', state: privacyOnlineStatus, setter: setPrivacyOnlineStatus },
+                { label: 'Show Last Active Indicator', state: privacyLastActive, setter: setPrivacyLastActive },
+                { label: 'Allow Peers to View Friends List', state: privacyFriendsList, setter: setPrivacyFriendsList },
+              ].map((setting, idx) => (
+                <div key={idx} className="flex justify-between items-center py-2.5 border-b border-zinc-900">
+                  <span className="text-[13px] font-semibold text-zinc-300">{setting.label}</span>
+                  <button
+                    onClick={() => setting.setter(!setting.state)}
+                    className={`w-12 h-6 rounded-full p-1 transition-colors flex items-center ${
+                      setting.state ? 'bg-emerald-600 justify-end' : 'bg-zinc-800 justify-start'
+                    }`}
+                  >
+                    <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-zinc-950 rounded-2xl p-6 shadow-level-1 border border-zinc-800 space-y-4">
+            <div className="flex items-center gap-3 pb-3 border-b border-zinc-800">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                <span className="material-symbols-outlined">lock_reset</span>
+              </div>
+              <div>
+                <h2 className="font-bold text-[18px] text-zinc-100">Change Account Password</h2>
+                <p className="text-[12px] text-zinc-400">Update your secure login password anytime from your profile</p>
+              </div>
+            </div>
+
+            <form onSubmit={handleChangePasswordSubmit} className="space-y-4 max-w-lg">
+              <div>
+                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">New Password (at least 6 characters)</label>
+                <input
+                  type="password"
+                  value={changeNewPassword}
+                  onChange={(e) => setChangeNewPassword(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-[14px] text-zinc-100 outline-none focus:border-emerald-500 font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">Confirm New Password</label>
+                <input
+                  type="password"
+                  value={changeConfirmPassword}
+                  onChange={(e) => setChangeConfirmPassword(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-[14px] text-zinc-100 outline-none focus:border-emerald-500 font-mono"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={changingPassword}
+                className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-[14px] transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                {changingPassword ? 'Updating Password...' : 'Save New Password'}
+              </button>
             </form>
           </div>
         </div>
       )}
 
+      {/* QR CODE SHARE MODAL */}
+      {isQrModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-6 text-center relative shadow-2xl">
+            <button
+              onClick={() => setIsQrModalOpen(false)}
+              className="absolute top-4 right-4 p-2 text-zinc-400 hover:text-white rounded-full bg-zinc-900"
+            >
+              <span className="material-symbols-outlined text-[20px]">close</span>
+            </button>
 
-
-      {/* Seller Rank & Reputation System Card */}
-      <div className="bg-zinc-950 rounded-2xl p-6 shadow-level-1 border border-zinc-800 space-y-4">
-        <div className="flex justify-between items-center pb-2 border-b border-zinc-800">
-          <h2 className="font-bold text-[18px] text-zinc-100">EPSUS VERIFIED SELLER™ Score</h2>
-          <span className="px-3 py-1 bg-amber-500/10 text-amber-400 font-bold text-[12px] rounded-full border border-amber-500/30">
-            {currentUser.sellerRank} Tier
-          </span>
-        </div>
-
-        <div className="grid grid-cols-3 gap-3 text-center">
-          <div className="p-3 bg-zinc-900 rounded-xl border border-zinc-800">
-            <div className="font-bold text-[20px] text-emerald-400">
-              {currentUser.completedOrders}
-            </div>
-            <div className="text-[11px] text-zinc-400 font-semibold">Completed Sales</div>
-          </div>
-
-          <div className="p-3 bg-zinc-900 rounded-xl border border-zinc-800">
-            <div className="font-bold text-[20px] text-emerald-400">{currentUser.rating} ★</div>
-            <div className="text-[11px] text-zinc-400 font-semibold">
-              ({currentUser.reviewsCount} reviews)
-            </div>
-          </div>
-
-          <div className="p-3 bg-zinc-900 rounded-xl border border-zinc-800">
-            <div className="font-bold text-[20px] text-emerald-400">
-              {currentUser.responseSpeed}
-            </div>
-            <div className="text-[11px] text-zinc-400 font-semibold">Response Speed</div>
-          </div>
-        </div>
-
-        {/* Rank Requirements Breakdown */}
-        <div className="p-4 bg-emerald-500/10 rounded-xl border border-emerald-500/20 space-y-3 text-[13px] text-zinc-300">
-          <div className="flex items-center justify-between">
-            <h3 className="font-bold text-emerald-400 flex items-center gap-1.5 text-[14px]">
-              <span className="material-symbols-outlined text-[18px]">workspace_premium</span>
-              Seller Tier Requirements & Progression:
-            </h3>
-            <span className="text-[11px] font-extrabold text-zinc-400 uppercase tracking-wider">
-              Auto-Calculated
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[12px]">
-            <div className={`p-2.5 rounded-lg border ${currentUser.sellerRank === 'Bronze' ? 'bg-amber-950/40 border-amber-600/50' : 'bg-zinc-900/60 border-zinc-800'}`}>
-              <div className="font-bold text-amber-500 flex items-center gap-1">
-                <span>🥉 Bronze</span>
-                {currentUser.sellerRank === 'Bronze' && <span className="text-[10px] bg-amber-500/20 px-1.5 py-0.5 rounded text-amber-300 ml-auto">Current</span>}
-              </div>
-              <p className="text-zinc-400 text-[11px] mt-0.5">Initial default rank for new student sellers.</p>
+            <div className="space-y-1">
+              <h3 className="font-black text-xl text-white">Share EUS Profile</h3>
+              <p className="text-[13px] text-zinc-400">Scan QR Code or copy share link for quick networking</p>
             </div>
 
-            <div className={`p-2.5 rounded-lg border ${currentUser.sellerRank === 'Silver' ? 'bg-slate-900/80 border-slate-400/50' : 'bg-zinc-900/60 border-zinc-800'}`}>
-              <div className="font-bold text-slate-300 flex items-center gap-1">
-                <span>🥈 Silver</span>
-                {currentUser.sellerRank === 'Silver' && <span className="text-[10px] bg-slate-400/20 px-1.5 py-0.5 rounded text-slate-200 ml-auto">Current</span>}
-              </div>
-              <p className="text-zinc-400 text-[11px] mt-0.5">15+ completed orders & 4.0+ rating.</p>
+            {/* Generated QR Card */}
+            <div className="bg-white p-6 rounded-2xl w-56 h-56 mx-auto flex flex-col items-center justify-center shadow-lg border border-zinc-200">
+              <svg className="w-full h-full text-zinc-950" viewBox="0 0 100 100">
+                <rect x="10" y="10" width="25" height="25" fill="black" />
+                <rect x="15" y="15" width="15" height="15" fill="white" />
+                <rect x="18" y="18" width="9" height="9" fill="black" />
+                <rect x="65" y="10" width="25" height="25" fill="black" />
+                <rect x="70" y="15" width="15" height="15" fill="white" />
+                <rect x="73" y="18" width="9" height="9" fill="black" />
+                <rect x="10" y="65" width="25" height="25" fill="black" />
+                <rect x="15" y="70" width="15" height="15" fill="white" />
+                <rect x="18" y="73" width="9" height="9" fill="black" />
+                <rect x="45" y="45" width="10" height="10" fill="black" />
+                <rect x="40" y="20" width="15" height="5" fill="black" />
+                <rect x="60" y="65" width="15" height="15" fill="black" />
+              </svg>
             </div>
 
-            <div className={`p-2.5 rounded-lg border ${currentUser.sellerRank === 'Gold' ? 'bg-amber-950/40 border-amber-500/50' : 'bg-zinc-900/60 border-zinc-800'}`}>
-              <div className="font-bold text-amber-400 flex items-center gap-1">
-                <span>🥇 Gold</span>
-                {currentUser.sellerRank === 'Gold' && <span className="text-[10px] bg-amber-500/20 px-1.5 py-0.5 rounded text-amber-300 ml-auto">Current</span>}
-              </div>
-              <p className="text-zinc-400 text-[11px] mt-0.5">50+ completed orders & 4.5+ rating.</p>
-            </div>
+            <p className="font-mono text-[12px] text-emerald-400 bg-zinc-900 py-2 rounded-xl border border-zinc-800">
+              https://eusnexus.com/user/{currentUser.id}
+            </p>
 
-            <div className={`p-2.5 rounded-lg border ${currentUser.sellerRank === 'Diamond' ? 'bg-cyan-950/40 border-cyan-400/50' : 'bg-zinc-900/60 border-zinc-800'}`}>
-              <div className="font-bold text-cyan-300 flex items-center gap-1">
-                <span>💎 Diamond</span>
-                {currentUser.sellerRank === 'Diamond' && <span className="text-[10px] bg-cyan-400/20 px-1.5 py-0.5 rounded text-cyan-200 ml-auto">Current</span>}
-              </div>
-              <p className="text-zinc-400 text-[11px] mt-0.5">100+ completed orders, 4.8+ rating & zero complaints.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Role Switching & Quick Tools */}
-      <div className="bg-zinc-950 rounded-2xl p-6 shadow-level-1 border border-zinc-800 space-y-4">
-        <h2 className="font-bold text-[18px] text-zinc-100">Role Persona & Admin Tools</h2>
-
-        <div className="grid grid-cols-3 gap-3">
-          <button
-            onClick={() => onSwitchRole('student')}
-            className={`p-3 rounded-xl border font-bold text-[13px] transition-all ${
-              currentUser.role === 'student'
-                ? 'bg-emerald-600 text-white border-emerald-500 emerald-glow shadow-sm'
-                : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:bg-zinc-800 hover:text-zinc-100'
-            }`}
-          >
-            Student User
-          </button>
-          <button
-            onClick={() => onSwitchRole('seller')}
-            className={`p-3 rounded-xl border font-bold text-[13px] transition-all ${
-              currentUser.role === 'seller'
-                ? 'bg-emerald-600 text-white border-emerald-500 emerald-glow shadow-sm'
-                : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:bg-zinc-800 hover:text-zinc-100'
-            }`}
-          >
-            Seller User
-          </button>
-          <button
-            onClick={() => onSwitchRole('admin')}
-            className={`p-3 rounded-xl border font-bold text-[13px] transition-all ${
-              currentUser.role === 'admin'
-                ? 'bg-emerald-600 text-white border-emerald-500 emerald-glow shadow-sm'
-                : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:bg-zinc-800 hover:text-zinc-100'
-            }`}
-          >
-            Admin Panel
-          </button>
-        </div>
-
-        {currentUser.role === 'admin' && (
-          <button
-            onClick={() => onNavigate('admin')}
-            className="w-full py-3 bg-amber-600 text-white font-bold rounded-xl text-[14px] hover:bg-amber-500 transition-colors shadow-md flex items-center justify-center gap-2"
-          >
-            <span className="material-symbols-outlined text-[20px]">admin_panel_settings</span>
-            <span>Open Full Admin Dashboard & Moderation Console →</span>
-          </button>
-        )}
-      </div>
-
-      {/* Change Profile Picture Modal */}
-      {isAvatarModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-zinc-950 border border-zinc-800 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl text-zinc-100 flex flex-col max-h-[90vh]">
-            {/* Modal Header */}
-            <div className="p-5 border-b border-zinc-800 flex justify-between items-center bg-zinc-900/60">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
-                  <span className="material-symbols-outlined text-[22px]">account_circle</span>
-                </div>
-                <div>
-                  <h3 className="font-bold text-[17px] text-zinc-100">Change Profile Picture</h3>
-                  <p className="text-[12px] text-zinc-400">Personalize your student entrepreneur avatar</p>
-                </div>
-              </div>
-              <button
-                onClick={() => {
-                  stopWebcam();
-                  setIsAvatarModalOpen(false);
-                }}
-                className="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center transition-colors"
-              >
-                <span className="material-symbols-outlined text-[18px]">close</span>
-              </button>
-            </div>
-
-            {/* Modal Content */}
-            <div className="p-6 space-y-5 overflow-y-auto custom-scrollbar">
-              {/* Current / Selected Preview */}
-              <div className="flex flex-col items-center justify-center gap-2 bg-zinc-900/50 p-4 rounded-2xl border border-zinc-800">
-                <div className="relative">
-                  <img
-                    src={selectedAvatar || currentUser.avatar}
-                    alt="Preview"
-                    className="w-28 h-28 rounded-full object-cover ring-4 ring-emerald-500 shadow-xl"
-                  />
-                  <span className="absolute bottom-0 right-0 bg-emerald-500 text-zinc-950 text-[10px] font-black uppercase px-2 py-0.5 rounded-full border-2 border-[#0F0F12]">
-                    Preview
-                  </span>
-                </div>
-                <p className="text-[12px] text-zinc-400 font-medium mt-1">Active Profile Preview</p>
-              </div>
-
-              {/* Source Tabs */}
-              <div className="grid grid-cols-4 gap-1.5 p-1 bg-zinc-900 rounded-xl border border-zinc-800 text-[12px] font-bold">
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopWebcam();
-                    setAvatarTab('preset');
-                  }}
-                  className={`py-2 rounded-lg transition-all flex items-center justify-center gap-1 ${
-                    avatarTab === 'preset'
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[16px]">grid_view</span>
-                  <span className="hidden sm:inline">Presets</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopWebcam();
-                    setAvatarTab('file');
-                  }}
-                  className={`py-2 rounded-lg transition-all flex items-center justify-center gap-1 ${
-                    avatarTab === 'file'
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[16px]">upload_file</span>
-                  <span className="hidden sm:inline">Upload</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAvatarTab('camera');
-                    startWebcam();
-                  }}
-                  className={`py-2 rounded-lg transition-all flex items-center justify-center gap-1 ${
-                    avatarTab === 'camera'
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[16px]">photo_camera</span>
-                  <span className="hidden sm:inline">Camera</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopWebcam();
-                    setAvatarTab('url');
-                  }}
-                  className={`py-2 rounded-lg transition-all flex items-center justify-center gap-1 ${
-                    avatarTab === 'url'
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[16px]">link</span>
-                  <span className="hidden sm:inline">URL</span>
-                </button>
-              </div>
-
-              {/* Tab 1: Presets */}
-              {avatarTab === 'preset' && (
-                <div className="space-y-3">
-                  <p className="text-[12px] font-bold text-zinc-300">Choose a Student Avatar:</p>
-                  <div className="grid grid-cols-4 gap-3">
-                    {PRESET_AVATARS.map((item, idx) => {
-                      const isSelected = selectedAvatar === item.url;
-                      return (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => setSelectedAvatar(item.url)}
-                          className={`relative group rounded-xl overflow-hidden border-2 transition-all p-0.5 ${
-                            isSelected
-                              ? 'border-emerald-500 ring-2 ring-emerald-500/50 scale-105 shadow-md'
-                              : 'border-zinc-800 hover:border-zinc-600'
-                          }`}
-                          title={item.label}
-                        >
-                          <img
-                            src={item.url}
-                            alt={item.label}
-                            className="w-full aspect-square object-cover rounded-lg"
-                          />
-                          {isSelected && (
-                            <div className="absolute inset-0 bg-emerald-500/20 flex items-center justify-center">
-                              <span className="material-symbols-outlined text-white text-[20px] drop-shadow">
-                                check_circle
-                              </span>
-                            </div>
-                          )}
-                          <div className="absolute bottom-0 inset-x-0 bg-black/70 py-0.5 text-[9px] font-bold text-center text-zinc-200 truncate px-1">
-                            {item.label}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Tab 2: File Upload */}
-              {avatarTab === 'file' && (
-                <div className="space-y-3 text-center">
-                  <p className="text-[12px] font-bold text-zinc-300">Upload Image File from Device:</p>
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleFileUpload}
-                    accept="image/*"
-                    className="hidden"
-                  />
-                  <div
-                    onClick={() => fileInputRef.current?.click()}
-                    className="p-8 border-2 border-dashed border-zinc-700 hover:border-emerald-500 rounded-2xl bg-zinc-900/40 cursor-pointer transition-all flex flex-col items-center justify-center gap-2 group"
-                  >
-                    <div className="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <span className="material-symbols-outlined text-[28px]">cloud_upload</span>
-                    </div>
-                    <div>
-                      <p className="font-bold text-[14px] text-zinc-200">Click to Browse File</p>
-                      <p className="text-[12px] text-zinc-400 mt-0.5">Supports PNG, JPG, WEBP up to 5MB</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Tab 3: Camera */}
-              {avatarTab === 'camera' && (
-                <div className="space-y-3 text-center">
-                  <p className="text-[12px] font-bold text-zinc-300">Take a Photo with Camera:</p>
-                  <div className="relative rounded-2xl overflow-hidden bg-black border border-zinc-800 aspect-video flex items-center justify-center">
-                    <video
-                      ref={videoRef}
-                      autoPlay
-                      playsInline
-                      muted
-                      className="w-full h-full object-cover"
-                    />
-                    {!webcamStream && (
-                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-zinc-400">
-                        <span className="material-symbols-outlined text-[36px]">videocam_off</span>
-                        <p className="text-[13px]">Camera stream not started</p>
-                        <button
-                          type="button"
-                          onClick={startWebcam}
-                          className="px-4 py-1.5 bg-emerald-600 text-white font-bold text-[12px] rounded-lg"
-                        >
-                          Start Camera
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {webcamStream && (
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={captureWebcamShot}
-                        className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[13px] rounded-xl flex items-center justify-center gap-1.5 shadow"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">photo_camera</span>
-                        <span>Take Snapshot</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={stopWebcam}
-                        className="px-4 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-[13px] rounded-xl"
-                      >
-                        Stop
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Tab 4: Custom URL */}
-              {avatarTab === 'url' && (
-                <div className="space-y-3">
-                  <label className="text-[12px] font-bold text-zinc-300 block">
-                    Paste Direct Image Link:
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="url"
-                      value={customAvatarUrl}
-                      onChange={(e) => {
-                        setCustomAvatarUrl(e.target.value);
-                        setSelectedAvatar(e.target.value);
-                      }}
-                      placeholder="https://example.com/my-photo.jpg"
-                      className="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-[13px] text-zinc-100 focus:outline-none focus:border-emerald-500"
-                    />
-                  </div>
-                  <p className="text-[11px] text-zinc-400">
-                    Paste any accessible image URL from LinkedIn, Unsplash, or social media.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-5 border-t border-zinc-800 bg-zinc-900/60 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  stopWebcam();
-                  setIsAvatarModalOpen(false);
-                }}
-                className="px-4 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-[13px] rounded-xl transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSaveAvatar()}
-                disabled={savingAvatar}
-                className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-[13px] rounded-xl transition-all shadow-lg emerald-glow flex items-center gap-1.5"
-              >
-                {savingAvatar ? (
-                  <>
-                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Saving...</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="material-symbols-outlined text-[18px]">check</span>
-                    <span>Save Profile Picture</span>
-                  </>
-                )}
-              </button>
-            </div>
+            <button
+              onClick={() => {
+                navigator.clipboard.writeText(`https://eusnexus.com/user/${currentUser.id}`);
+                notify('Copied profile link to clipboard!');
+              }}
+              className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[14px] rounded-2xl transition-all shadow-md active-press"
+            >
+              Copy Profile Link
+            </button>
           </div>
         </div>
       )}
 
-      {/* Edit Profile Modal */}
-      {isEditingProfile && currentUser && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-            onClick={() => setIsEditingProfile(false)}
-          />
-          <div className="relative bg-zinc-950 border border-zinc-800 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-5 border-b border-zinc-800 flex justify-between items-center bg-zinc-900/50">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-emerald-400">edit_square</span>
-                <h3 className="font-bold text-[18px] text-zinc-100">Edit Profile</h3>
-              </div>
-              <button
-                onClick={() => setIsEditingProfile(false)}
-                className="w-8 h-8 flex items-center justify-center rounded-full bg-zinc-800 text-zinc-400 hover:text-white"
-              >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+      {/* LOOK CUSTOMIZATION MODAL */}
+      {isLookModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-6 max-w-lg w-full space-y-5 relative shadow-2xl">
+            <div className="flex justify-between items-center pb-3 border-b border-zinc-800">
+              <h3 className="font-extrabold text-lg text-white">Customize Profile Visuals</h3>
+              <button onClick={() => setIsLookModalOpen(false)} className="p-1.5 text-zinc-400 hover:text-white rounded-full">
+                <span className="material-symbols-outlined text-[20px]">close</span>
               </button>
             </div>
 
-            <div className="p-5 overflow-y-auto space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-[12px] font-bold text-zinc-300">Full Name</label>
+            {/* Banner Selector */}
+            <div className="space-y-2">
+              <label className="block text-[12px] font-extrabold uppercase text-zinc-400">Cover Banner Theme</label>
+              <div className="grid grid-cols-3 gap-2">
+                {PRESET_BANNERS.map((b) => (
+                  <button
+                    key={b.id}
+                    onClick={() => {
+                      setBannerStyle(b.id);
+                      setCustomBannerUrl('');
+                    }}
+                    className={`h-16 rounded-xl border p-2 flex items-end font-bold text-[10px] text-white overflow-hidden transition-all ${
+                      bannerStyle === b.id && !customBannerUrl ? 'border-emerald-400 ring-2 ring-emerald-400/30' : 'border-zinc-800'
+                    } ${b.css || 'bg-zinc-900'}`}
+                  >
+                    <span>{b.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Avatar Frame Selector */}
+            <div className="space-y-2">
+              <label className="block text-[12px] font-extrabold uppercase text-zinc-400">Avatar Frame Effect</label>
+              <div className="grid grid-cols-2 gap-2">
+                {AVATAR_FRAMES.map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => setSelectedFrame(f.id)}
+                    className={`p-3 rounded-xl border text-left text-[12px] font-bold transition-all ${
+                      selectedFrame === f.id ? 'bg-zinc-900 border-emerald-400 text-emerald-400' : 'bg-zinc-900/50 border-zinc-800 text-zinc-300'
+                    }`}
+                  >
+                    {f.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              onClick={() => {
+                setIsLookModalOpen(false);
+                notify('Saved custom profile visual theme!');
+              }}
+              className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[14px] rounded-xl shadow-md"
+            >
+              Done Customizing
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT PROFILE MODAL */}
+      {isEditingProfile && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-6 sm:p-8 max-w-xl w-full space-y-5 my-auto shadow-2xl relative">
+            <div className="flex justify-between items-center pb-3 border-b border-zinc-800">
+              <h3 className="font-extrabold text-xl text-white">Edit Student Profile</h3>
+              <button onClick={() => setIsEditingProfile(false)} className="p-1.5 text-zinc-400 hover:text-white rounded-full">
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+
+            <div className="space-y-4 text-[13px]">
+              <div>
+                <label className="block text-zinc-400 font-bold mb-1">Full Name</label>
                 <input
                   type="text"
                   value={editProfileName}
                   onChange={(e) => setEditProfileName(e.target.value)}
-                  className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-[13px] text-zinc-100 focus:border-emerald-500 focus:outline-none"
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white outline-none focus:border-emerald-500"
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[12px] font-bold text-zinc-300">Email Address</label>
-                <input
-                  type="email"
-                  value={editProfileEmail}
-                  onChange={(e) => setEditProfileEmail(e.target.value)}
-                  className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-[13px] text-zinc-100 focus:border-emerald-500 focus:outline-none"
+              <div>
+                <label className="block text-zinc-400 font-bold mb-1">Short Bio</label>
+                <textarea
+                  value={editBio}
+                  onChange={(e) => setEditBio(e.target.value)}
+                  rows={3}
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-white outline-none focus:border-emerald-500"
                 />
+                <button
+                  type="button"
+                  onClick={handleAiEnhanceProfile}
+                  disabled={aiProfileEnhancing}
+                  className="mt-1 text-emerald-400 text-[12px] font-bold hover:underline flex items-center gap-1"
+                >
+                  <span className="material-symbols-outlined text-[14px]">auto_awesome</span>
+                  <span>{aiProfileEnhancing ? 'Enhancing with AI...' : 'AI Bio Polish & Skill Recommender'}</span>
+                </button>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[12px] font-bold text-zinc-300">Phone Number</label>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-zinc-400 font-bold mb-1">Department</label>
+                  <input
+                    type="text"
+                    value={editDepartment}
+                    onChange={(e) => setEditDepartment(e.target.value)}
+                    className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2 text-white outline-none focus:border-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-zinc-400 font-bold mb-1">Academic Year</label>
+                  <select
+                    value={editAcademicYear}
+                    onChange={(e) => setEditAcademicYear(e.target.value)}
+                    className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2 text-white outline-none focus:border-emerald-500"
+                  >
+                    <option value="Freshman">Freshman</option>
+                    <option value="Sophomore">Sophomore</option>
+                    <option value="Junior">Junior</option>
+                    <option value="Senior">Senior</option>
+                    <option value="Postgraduate">Postgraduate</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-zinc-400 font-bold mb-1">Skills (comma separated)</label>
                 <input
                   type="text"
-                  value={editProfilePhone}
-                  onChange={(e) => setEditProfilePhone(e.target.value)}
-                  className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-[13px] text-zinc-100 focus:border-emerald-500 focus:outline-none"
+                  value={editSkills}
+                  onChange={(e) => setEditSkills(e.target.value)}
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2 text-white outline-none focus:border-emerald-500"
                 />
-              </div>
-
-              <div className="pt-2">
-                <p className="text-[13px] font-bold text-emerald-400 mb-3">Dorm Location</p>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Block</label>
-                    <input
-                      type="text"
-                      value={editProfileBlock}
-                      onChange={(e) => setEditProfileBlock(e.target.value)}
-                      placeholder="e.g. Block B"
-                      className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-[13px] text-zinc-100 focus:border-emerald-500 outline-none"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Building</label>
-                    <input
-                      type="text"
-                      value={editProfileBuilding}
-                      onChange={(e) => setEditProfileBuilding(e.target.value)}
-                      placeholder="e.g. Building 1"
-                      className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-[13px] text-zinc-100 focus:border-emerald-500 outline-none"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Room</label>
-                    <input
-                      type="text"
-                      value={editProfileRoom}
-                      onChange={(e) => setEditProfileRoom(e.target.value)}
-                      placeholder="e.g. Room 101"
-                      className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-[13px] text-zinc-100 focus:border-emerald-500 outline-none"
-                    />
-                  </div>
-                </div>
               </div>
             </div>
 
-            <div className="p-5 border-t border-zinc-800 bg-zinc-900/60 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setIsEditingProfile(false)}
-                className="px-4 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-[13px] rounded-xl transition-colors"
-              >
+            <div className="flex gap-3 pt-3">
+              <button onClick={() => setIsEditingProfile(false)} className="flex-1 py-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-bold rounded-xl">
                 Cancel
               </button>
               <button
-                type="button"
                 onClick={handleSaveProfile}
                 disabled={savingProfile}
-                className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-[13px] rounded-xl transition-all shadow-lg emerald-glow flex items-center gap-1.5"
+                className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl shadow-md"
               >
                 {savingProfile ? 'Saving...' : 'Save Changes'}
               </button>
@@ -1337,7 +1794,79 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* TOPUP & TRANSFER MODALS */}
+      {isTopupModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-6 max-w-md w-full space-y-4">
+            <h3 className="font-extrabold text-lg text-white">Top Up EUS Wallet</h3>
+            <form onSubmit={handleTopupSubmit} className="space-y-3">
+              <input
+                type="number"
+                value={topupAmount}
+                onChange={(e) => setTopupAmount(e.target.value)}
+                placeholder="Amount in ETB"
+                className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-white"
+              />
+              <button type="submit" disabled={submittingTopup} className="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl">
+                {submittingTopup ? 'Processing...' : 'Confirm Top Up'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {isTransferModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-6 max-w-md w-full space-y-4">
+            <h3 className="font-extrabold text-lg text-white">Transfer to Campus Peer</h3>
+            <form onSubmit={handleTransferSubmit} className="space-y-3">
+              <input
+                type="text"
+                value={transferRecipient}
+                onChange={(e) => setTransferRecipient(e.target.value)}
+                placeholder="Student Email or ID"
+                className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-white"
+              />
+              <input
+                type="number"
+                value={transferAmount}
+                onChange={(e) => setTransferAmount(e.target.value)}
+                placeholder="Amount in ETB"
+                className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-white"
+              />
+              <button type="submit" disabled={submittingTransfer} className="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl">
+                {submittingTransfer ? 'Sending...' : 'Send Transfer'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* DIGITAL PASS MODAL */}
+      {isDigitalPassModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-gradient-to-br from-zinc-950 via-zinc-900 to-emerald-950 border-2 border-emerald-500/50 rounded-3xl p-6 max-w-sm w-full space-y-5 text-center shadow-2xl relative">
+            <button onClick={() => setIsDigitalPassModalOpen(false)} className="absolute top-3 right-3 text-zinc-400 hover:text-white">
+              <span className="material-symbols-outlined">close</span>
+            </button>
+            <div className="w-20 h-20 rounded-2xl overflow-hidden mx-auto border-2 border-emerald-400 shadow-md">
+              <img src={currentUser.avatar} alt={currentUser.name} className="w-full h-full object-cover" />
+            </div>
+            <div>
+              <h3 className="font-black text-xl text-white">{currentUser.name}</h3>
+              <p className="text-[12px] text-emerald-400 font-bold">{currentUser.department || 'Computer Science'}</p>
+              <p className="text-[11px] text-zinc-400">EUS ID: EUS-{(currentUser.id || '9842').substring(0, 8).toUpperCase()}</p>
+            </div>
+            <div className="bg-white p-3 rounded-xl mx-auto w-48">
+              <div className="h-12 bg-zinc-950 flex items-center justify-center font-mono text-[10px] text-zinc-400">
+                |||| | ||||| || |||||| | |||||
+              </div>
+            </div>
+            <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">VERIFIED EUS DIGITAL CAMPUS PASS</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
-

@@ -1,37 +1,59 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { UserRole, DormLocation, User } from '../types';
 import { Logo } from './Logo';
+import { useModalScrollLock } from '../hooks/useModalScrollLock';
+import { api } from '../services/api';
 
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onLogin: (email: string, pass: string) => Promise<void>;
+  initialTab?: 'signin' | 'signup';
+  onLogin: (email: string, pass: string, isAnonymous?: boolean) => Promise<void>;
   onRegister: (data: {
     name: string;
     email: string;
+    username?: string;
     password: string;
     phone: string;
     dormLocation: DormLocation;
     role: UserRole;
+    university: string;
+    paymentMethods?: any[];
+    sellerPaymentProfile?: any;
+    dob?: string;
+    showBirthYear?: boolean;
+    birthdayVisibility?: 'public' | 'friends' | 'private';
+    birthdayPrivacySettings?: any;
   }) => Promise<void>;
   onQuickLogin: (role: UserRole) => Promise<void>;
+  accentColor?: string;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({
   isOpen,
   onClose,
+  initialTab = 'signin',
   onLogin,
   onRegister,
   onQuickLogin,
+  accentColor,
 }) => {
-  const [tab, setTab] = useState<'signin' | 'signup' | 'admin'>('signin');
+  const [tab, setTab] = useState<'signin' | 'signup'>(initialTab === 'signup' ? 'signup' : 'signin');
+
+  React.useEffect(() => {
+    if (isOpen) {
+      setTab(initialTab === 'signup' ? 'signup' : 'signin');
+    }
+  }, [isOpen, initialTab]);
 
   // Sign in state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [anonymousAdminChecked, setAnonymousAdminChecked] = useState(false);
 
   // Admin sign in state
-  const [adminEmail, setAdminEmail] = useState('admin@gmail.com');
+  const [adminEmail, setAdminEmail] = useState('admin@eusnexus.com');
   const [adminPassword, setAdminPassword] = useState('');
   const [showAdminPassword, setShowAdminPassword] = useState(false);
 
@@ -40,14 +62,87 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regPasswordConfirm, setRegPasswordConfirm] = useState('');
+  const [showRegPassword, setShowRegPassword] = useState(false);
   const [phone, setPhone] = useState('+251 9');
   const [block, setBlock] = useState('Block B');
   const [building, setBuilding] = useState('Building 1');
   const [room, setRoom] = useState('Room 101');
+  const [university, setUniversity] = useState('');
+  const [universities, setUniversities] = useState<{ id: string; name: string }[]>([]);
   const [role, setRole] = useState<UserRole>('student');
+  const [payProvider, setPayProvider] = useState('CBE Bank');
+  const [payAccountNumber, setPayAccountNumber] = useState('');
+
+  // Birthday state
+  const [dob, setDob] = useState('2002-07-30');
+  const [showBirthYear, setShowBirthYear] = useState(false);
+  const [birthdayVisibility, setBirthdayVisibility] = useState<'public' | 'friends' | 'private'>('public');
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Forgot password state
+  const [isForgotPasswordMode, setIsForgotPasswordMode] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotRequested, setForgotRequested] = useState(false);
+  const [resetStatus, setResetStatus] = useState<'none' | 'pending' | 'fulfilled'>('none');
+  const [newPasswordReceived, setNewPasswordReceived] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen && tab === 'signup') {
+      const fetchUniversities = async () => {
+        try {
+          const data = await api.getUniversities();
+          setUniversities(data);
+          if (data.length > 0 && !university) {
+            setUniversity(data[0].name);
+          }
+        } catch (err) {
+          console.error('Failed to fetch universities:', err);
+        }
+      };
+      fetchUniversities();
+    }
+  }, [isOpen, tab]);
+
+  useEffect(() => {
+    let timer: any;
+    if (isForgotPasswordMode && forgotRequested && resetStatus === 'pending') {
+      timer = setInterval(async () => {
+        try {
+          const res = await api.checkPasswordResetStatus(forgotEmail);
+          if (res.status === 'fulfilled' && res.newPassword) {
+            setResetStatus('fulfilled');
+            setNewPasswordReceived(res.newPassword);
+          }
+        } catch {
+          // ignore
+        }
+      }, 3000);
+    }
+    return () => clearInterval(timer);
+  }, [isForgotPasswordMode, forgotRequested, resetStatus, forgotEmail]);
+
+  const handleForgotPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!forgotEmail) {
+      setError('Please enter your email address.');
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      await api.requestPasswordReset(forgotEmail);
+      setForgotRequested(true);
+      setResetStatus('pending');
+    } catch (err: any) {
+      setError(err.message || 'Failed to submit password reset request.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useModalScrollLock(isOpen);
 
   if (!isOpen) return null;
 
@@ -73,12 +168,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     e.preventDefault();
     setError(null);
     if (!email || !password) {
-      setError('Please enter both email and password.');
+      setError('Please enter your username (or email) and password.');
       return;
     }
     setLoading(true);
     try {
-      await onLogin(email, password);
+      await onLogin(email, password, anonymousAdminChecked);
       onClose();
     } catch (err: any) {
       setError(err.message || 'Invalid credentials. Please try again.');
@@ -91,13 +186,28 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     e.preventDefault();
     setError(null);
 
-    if (!name || !regEmail || !regPassword || !phone) {
+    const cleanUsername = regEmail.trim();
+
+    if (!name || !cleanUsername || !regPassword || !phone || !university) {
       setError('Please fill out all required fields.');
       return;
     }
 
+    if (cleanUsername.length < 3) {
+      setError('Username must be at least 3 characters long.');
+      return;
+    }
+
+    // Phone validation (No letters, correct format for Ethiopia)
+    const phoneDigitsOnly = phone.replace(/\D/g, '');
+    if (/[a-zA-Z]/.test(phone) || phoneDigitsOnly.length !== 12 || !phone.startsWith('+251')) {
+      setError('Invalid phone number. Use +251 followed by 9 digits (e.g., +251 911234567).');
+      return;
+    }
+
+    // Password strength validation
     if (regPassword.length < 6) {
-      setError('Password must be at least 6 characters long.');
+      setError('Weak password! Must be at least 6 characters long.');
       return;
     }
 
@@ -108,17 +218,53 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     setLoading(true);
     try {
+      const isEmail = cleanUsername.includes('@');
+      const formattedEmail = isEmail ? cleanUsername : `${cleanUsername.toLowerCase().replace(/[^a-z0-9_]/g, '')}@eus.edu.et`;
+      const formattedUsername = isEmail ? cleanUsername.split('@')[0] : cleanUsername;
+
       await onRegister({
         name,
-        email: regEmail,
+        email: formattedEmail,
+        username: formattedUsername,
         password: regPassword,
         phone,
         dormLocation: { block, building, room },
+        university,
         role,
+        paymentMethods: [
+          {
+            id: 'pm-' + Date.now(),
+            type: role === 'seller' ? 'bank' : 'mobile_money',
+            providerName: payProvider || 'CBE Bank',
+            accountHolder: name,
+            accountNumber: payAccountNumber || phone,
+            isDefault: true,
+            enabled: true
+          }
+        ],
+        sellerPaymentProfile: role === 'seller' ? {
+          bankName: payProvider || 'Commercial Bank of Ethiopia (CBE)',
+          accountHolder: name,
+          accountNumber: payAccountNumber || '1000' + Math.floor(100000 + Math.random() * 900000),
+          mobileMoney: phone,
+          preferredMethod: 'bank',
+          updatedAt: new Date().toISOString()
+        } : undefined,
+        dob,
+        showBirthYear,
+        birthdayVisibility,
+        birthdayPrivacySettings: {
+          showBirthYear,
+          visibility: birthdayVisibility,
+          allowWishes: true,
+          allowComments: true,
+          notifyFriends: true,
+          autoPostBirthday: true,
+        }
       });
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Registration failed. Email may already be in use.');
+      setError(err.message || 'Registration failed. Username may already be taken.');
     } finally {
       setLoading(false);
     }
@@ -138,13 +284,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-      <div className="bg-zinc-950 border border-zinc-800 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl text-zinc-100 flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-[100] overflow-y-auto overscroll-contain flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-fade-in" onClick={onClose}>
+      <div className="bg-zinc-950 border border-zinc-800 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl text-zinc-100 flex flex-col my-auto max-h-[85dvh] sm:max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="p-6 pb-4 border-b border-zinc-800 flex justify-between items-center bg-zinc-900/50">
           <div>
-            <Logo size="md" showSlogan={true} />
-            <p className="text-[11px] text-zinc-400 mt-1">Official Student & Staff Authentication</p>
+            <Logo size="md" showSlogan={true} accentColor={accentColor} />
           </div>
 
           <button
@@ -168,7 +313,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 : 'border-transparent text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            User Sign In
+            Sign In
           </button>
           <button
             onClick={() => {
@@ -183,20 +328,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           >
             Register
           </button>
-          <button
-            onClick={() => {
-              setTab('admin');
-              setError(null);
-            }}
-            className={`flex-1 py-3 text-[13px] font-bold text-center border-b-2 transition-all flex items-center justify-center gap-1 ${
-              tab === 'admin'
-                ? 'border-amber-500 text-amber-400 bg-amber-500/10'
-                : 'border-transparent text-zinc-400 hover:text-amber-300'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[16px]">admin_panel_settings</span>
-            <span>Admin Login</span>
-          </button>
         </div>
 
         {/* Error Alert */}
@@ -209,156 +340,174 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Form Body */}
         <div className="p-6 overflow-y-auto space-y-4 flex-1">
-          {tab === 'admin' ? (
-            <form onSubmit={handleAdminSignInSubmit} className="space-y-4">
-              <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 text-[12px] text-amber-200 space-y-1">
-                <div className="font-bold flex items-center gap-1.5 text-[13px] text-amber-400">
-                  <span className="material-symbols-outlined text-[18px]">shield</span>
-                  <span>Campus Admin Portal Security</span>
+          {tab === 'signin' ? (
+            isForgotPasswordMode ? (
+              <div className="space-y-4">
+                <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 text-[13px] text-emerald-200 space-y-1">
+                  <div className="font-bold text-emerald-400">Forgot Password Recovery</div>
+                  <p className="text-zinc-300 text-[12px]">
+                    Enter your registered email. An admin will be notified professionally to review and fix your password.
+                  </p>
                 </div>
-                <p className="text-zinc-300">
-                  Password authentication required. Multiple admin accounts are configured for EPSU management (e.g. Chief Admin, Super Admin, Moderator).
-                </p>
-                <div className="pt-1 text-[11px] text-zinc-400">
-                  <span className="font-semibold text-amber-300">Default Passwords:</span> adminpassword123
-                </div>
-              </div>
 
-              <div>
-                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">
-                  Select or Enter Admin Email
-                </label>
-                <div className="space-y-2">
-                  <select
-                    value={adminEmail}
-                    onChange={(e) => setAdminEmail(e.target.value)}
-                    className="w-full px-3 py-2 bg-zinc-900 border border-zinc-700 rounded-xl text-[13px] text-zinc-100 font-semibold focus:outline-none focus:border-amber-500"
-                  >
-                    <option value="admin@gmail.com">admin@gmail.com (EPSU Chief Admin)</option>
-                    <option value="superadmin@gmail.com">superadmin@gmail.com (Super Admin HQ)</option>
-                    <option value="moderator.alex@gmail.com">moderator.alex@gmail.com (Alex T. Moderator)</option>
-                  </select>
-
-                  <input
-                    type="email"
-                    value={adminEmail}
-                    onChange={(e) => setAdminEmail(e.target.value)}
-                    placeholder="custom.admin@gmail.com"
-                    className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[13px] text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-amber-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">
-                  Admin Master Password
-                </label>
-                <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-3 text-[18px] text-amber-500">
-                    key
-                  </span>
-                  <input
-                    type={showAdminPassword ? 'text' : 'password'}
-                    value={adminPassword}
-                    onChange={(e) => setAdminPassword(e.target.value)}
-                    placeholder="Enter admin password (e.g. adminpassword123)"
-                    required
-                    className="w-full pl-10 pr-10 py-2.5 bg-zinc-900 border border-zinc-700 rounded-xl text-[14px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowAdminPassword(!showAdminPassword)}
-                    className="absolute right-3 top-3 text-zinc-400 hover:text-white"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">
-                      {showAdminPassword ? 'visibility_off' : 'visibility'}
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-[14px] transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {loading ? (
-                  <>
-                    <span className="material-symbols-outlined text-[18px] animate-spin">
-                      sync
-                    </span>
-                    Verifying Admin Password...
-                  </>
+                {!forgotRequested ? (
+                  <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
+                    <div>
+                      <label className="block text-[12px] font-semibold text-zinc-300 mb-1">Email Address</label>
+                      <input
+                        type="email"
+                        value={forgotEmail}
+                        onChange={(e) => setForgotEmail(e.target.value)}
+                        placeholder="someone@eusnexus.com"
+                        required
+                        className="w-full px-3 py-2.5 bg-zinc-900 border border-zinc-700 rounded-xl text-[14px] text-zinc-100 outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-[14px] transition-all shadow-md flex items-center justify-center gap-2"
+                    >
+                      {loading ? 'Submitting Request...' : 'Request Password Reset from Admin'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsForgotPasswordMode(false)}
+                      className="w-full py-2 text-zinc-400 hover:text-zinc-200 text-[13px] font-semibold"
+                    >
+                      Back to Sign In
+                    </button>
+                  </form>
                 ) : (
-                  <>
-                    <span className="material-symbols-outlined text-[18px]">admin_panel_settings</span>
-                    Authenticate & Access Admin Console
-                  </>
+                  <div className="space-y-4 text-center py-4">
+                    {resetStatus === 'pending' ? (
+                      <div className="bg-zinc-900/80 border border-amber-500/40 rounded-2xl p-6 space-y-4">
+                        <div className="w-12 h-12 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto animate-pulse">
+                          <span className="material-symbols-outlined text-[28px]">hourglass_top</span>
+                        </div>
+                        <h4 className="font-bold text-[16px] text-amber-300">Please Wait Until Admin Fixes Your Password</h4>
+                        <p className="text-[13px] text-zinc-300">
+                          Your password reset request has been sent to campus admins professionally. Waiting on screen for admin review...
+                        </p>
+                        <div className="flex items-center justify-center gap-2 text-[12px] text-emerald-400">
+                          <span className="w-3 h-3 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+                          <span>Live checking status from server...</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="bg-emerald-950/40 border border-emerald-500/50 rounded-2xl p-6 space-y-4">
+                        <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+                          <span className="material-symbols-outlined text-[28px]">check_circle</span>
+                        </div>
+                        <h4 className="font-bold text-[18px] text-emerald-300">Admin Has Reset Your Password!</h4>
+                        <p className="text-[13px] text-zinc-300">
+                          Your new secure password is:
+                        </p>
+                        <div className="bg-zinc-900 border border-emerald-500/40 rounded-xl py-3 px-4 font-mono text-[18px] text-emerald-400 tracking-wider select-all">
+                          {newPasswordReceived}
+                        </div>
+                        <p className="text-[12px] text-zinc-400">
+                          Please copy your new password and sign in securely.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsForgotPasswordMode(false);
+                            setForgotRequested(false);
+                            setResetStatus('none');
+                            setEmail(forgotEmail);
+                            setPassword(newPasswordReceived || '');
+                          }}
+                          className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-[14px] transition-all shadow-lg"
+                        >
+                          Sign In with New Password Now
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 )}
-              </button>
-            </form>
-          ) : tab === 'signin' ? (
-            <form onSubmit={handleSignInSubmit} className="space-y-4">
-              <div>
-                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-3 text-[18px] text-zinc-500">
-                    mail
-                  </span>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="student@gmail.com"
-                    required
-                    className="w-full pl-10 pr-3 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-[14px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
               </div>
-
-              <div>
-                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">
-                  Password
-                </label>
-                <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-3 text-[18px] text-zinc-500">
-                    lock
-                  </span>
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    required
-                    className="w-full pl-10 pr-3 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-[14px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-[14px] transition-all shadow-md emerald-glow flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {loading ? (
-                  <>
-                    <span className="material-symbols-outlined text-[18px] animate-spin">
-                      sync
+            ) : (
+              <form onSubmit={handleSignInSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-[12px] font-semibold text-zinc-300 mb-1">
+                    Username or Email
+                  </label>
+                  <div className="relative">
+                    <span className="material-symbols-outlined absolute left-3 top-3 text-[18px] text-zinc-500">
+                      person
                     </span>
-                    Authenticating...
-                  </>
-                ) : (
-                  <>
-                    <span className="material-symbols-outlined text-[18px]">login</span>
-                    Sign In to Account
-                  </>
-                )}
-              </button>
+                    <input
+                      type="text"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Enter username or email"
+                      required
+                      className="w-full pl-10 pr-3 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-[14px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="block text-[12px] font-semibold text-zinc-300">
+                      Password
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setIsForgotPasswordMode(true)}
+                      className="text-[12px] font-bold text-emerald-400 hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <span className="material-symbols-outlined absolute left-3 top-3 text-[18px] text-zinc-500">
+                      lock
+                    </span>
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      required
+                      className="w-full pl-10 pr-10 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-[14px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-3 text-zinc-500 hover:text-zinc-300 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">
+                        {showPassword ? 'visibility_off' : 'visibility'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
 
 
-            </form>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-[14px] transition-all shadow-md emerald-glow flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {loading ? (
+                    <>
+                      <span className="material-symbols-outlined text-[18px] animate-spin">
+                        sync
+                      </span>
+                      Authenticating...
+                    </>
+                  ) : (
+                    <>
+                      <span className="material-symbols-outlined text-[18px]">login</span>
+                      Sign In to Account
+                    </>
+                  )}
+                </button>
+              </form>
+            )
           ) : (
             <form onSubmit={handleSignUpSubmit} className="space-y-3">
               <div>
@@ -377,13 +526,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               <div>
                 <label className="block text-[12px] font-semibold text-zinc-300 mb-1">
-                  Email
+                  Username
                 </label>
                 <input
-                  type="email"
+                  type="text"
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
-                  placeholder="your.name@gmail.com"
+                  placeholder="e.g. kirubel_t"
                   required
                   className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[14px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
                 />
@@ -394,27 +543,49 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <label className="block text-[12px] font-semibold text-zinc-300 mb-1">
                     Password
                   </label>
-                  <input
-                    type="password"
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                    placeholder="Min 6 chars"
-                    required
-                    className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[14px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showRegPassword ? "text" : "password"}
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
+                      placeholder="Min 6 chars"
+                      required
+                      className="w-full px-3 pr-10 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[14px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowRegPassword(!showRegPassword)}
+                      className="absolute right-2 top-2 text-zinc-500 hover:text-zinc-300 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">
+                        {showRegPassword ? 'visibility_off' : 'visibility'}
+                      </span>
+                    </button>
+                  </div>
                 </div>
                 <div>
                   <label className="block text-[12px] font-semibold text-zinc-300 mb-1">
                     Confirm Password
                   </label>
-                  <input
-                    type="password"
-                    value={regPasswordConfirm}
-                    onChange={(e) => setRegPasswordConfirm(e.target.value)}
-                    placeholder="Confirm"
-                    required
-                    className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[14px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showRegPassword ? "text" : "password"}
+                      value={regPasswordConfirm}
+                      onChange={(e) => setRegPasswordConfirm(e.target.value)}
+                      placeholder="Confirm"
+                      required
+                      className="w-full px-3 pr-10 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[14px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowRegPassword(!showRegPassword)}
+                      className="absolute right-2 top-2 text-zinc-500 hover:text-zinc-300 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">
+                        {showRegPassword ? 'visibility_off' : 'visibility'}
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -426,7 +597,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   type="text"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+251 91 123 4567"
+                  placeholder="+251 911 223344"
                   required
                   className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[14px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
                 />
@@ -434,36 +605,73 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               <div>
                 <label className="block text-[12px] font-semibold text-zinc-300 mb-1">
+                  University
+                </label>
+                <select
+                  value={university}
+                  onChange={(e) => setUniversity(e.target.value)}
+                  required
+                  className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[14px] text-zinc-100 outline-none focus:border-emerald-500"
+                >
+                  <option value="" disabled>Select your university</option>
+                  {universities.map((u) => (
+                    <option key={u.id} value={u.name}>
+                      {u.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[10px] text-zinc-500 mt-1">
+                  If your university is not listed, contact admin.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">
                   Dorm Location (For Campus Deliveries)
                 </label>
                 <div className="grid grid-cols-3 gap-2">
-                  <select
+                  <input
+                    type="text"
                     value={block}
                     onChange={(e) => setBlock(e.target.value)}
-                    className="bg-zinc-900 border border-zinc-800 text-zinc-100 rounded-xl p-2 text-[12px]"
-                  >
-                    <option value="Block A">Block A</option>
-                    <option value="Block B">Block B</option>
-                    <option value="Block C">Block C</option>
-                    <option value="Block D">Block D</option>
-                  </select>
+                    placeholder="Block (e.g. Block A)"
+                    required
+                    className="px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[12px] text-zinc-100 focus:outline-none focus:border-emerald-500"
+                  />
 
                   <input
                     type="text"
                     value={building}
                     onChange={(e) => setBuilding(e.target.value)}
-                    placeholder="Building"
-                    className="px-2 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[12px] text-zinc-100"
+                    placeholder="Building (e.g. Bldg 3)"
+                    required
+                    className="px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[12px] text-zinc-100 focus:outline-none focus:border-emerald-500"
                   />
 
                   <input
                     type="text"
                     value={room}
                     onChange={(e) => setRoom(e.target.value)}
-                    placeholder="Room"
-                    className="px-2 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[12px] text-zinc-100"
+                    placeholder="Room (e.g. 204)"
+                    required
+                    className="px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[12px] text-zinc-100 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
+              </div>
+
+              {/* BIRTHDAY REGISTRATION */}
+              <div className="space-y-2">
+                <label className="block text-[12px] font-bold text-zinc-300 uppercase tracking-wide">
+                  Birthday
+                </label>
+                <input
+                  type="date"
+                  value={dob}
+                  onChange={(e) => setDob(e.target.value)}
+                  required
+                  className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[14px] text-zinc-100 focus:outline-none focus:border-emerald-500"
+                />
+
               </div>
 
               <div>
@@ -480,7 +688,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         : 'bg-zinc-900 text-zinc-400 border-zinc-800'
                     }`}
                   >
-                    Student Buyer
+                    Buyer
                   </button>
                   <button
                     type="button"
@@ -491,8 +699,35 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         : 'bg-zinc-900 text-zinc-400 border-zinc-800'
                     }`}
                   >
-                    Campus Seller
+                    Seller
                   </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">
+                  {role === 'seller' ? 'Seller Payout Bank / Mobile Money' : 'Preferred Payment Method'}
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={payProvider}
+                    onChange={(e) => setPayProvider(e.target.value)}
+                    className="bg-zinc-900 border border-zinc-800 text-zinc-100 rounded-xl p-2 text-[12px]"
+                  >
+                    <option value="CBE Bank">CBE Bank</option>
+                    <option value="Telebirr">Telebirr</option>
+                    <option value="Awash Bank">Awash Bank</option>
+                    <option value="CBE Birr">CBE Birr</option>
+                    <option value="Abyssinia Bank">Abyssinia Bank</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={payAccountNumber}
+                    onChange={(e) => setPayAccountNumber(e.target.value)}
+                    placeholder="Account / Phone #"
+                    required
+                    className="px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[12px] text-zinc-100"
+                  />
                 </div>
               </div>
 

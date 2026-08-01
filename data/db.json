@@ -1,0 +1,2188 @@
+{
+  "users": [
+    {
+      "id": "u-1",
+      "name": "Kirubel Tadesse",
+      "email": "kirubel@euss.edu.et",
+      "phone": "+251 91 123 4567",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+      "role": "student",
+      "dormLocation": {
+        "block": "Block B",
+        "building": "Building 4",
+        "room": "Room 204"
+      },
+      "sellerRank": "Bronze",
+      "verified": true,
+      "completedOrders": 3,
+      "rating": 4.8,
+      "reviewsCount": 3,
+      "responseSpeed": "< 30 mins",
+      "complaints": 0,
+      "isSuspended": false,
+      "createdAt": "2026-01-15",
+      "salt": "735086df71cd6e19ff763586d4108e4d",
+      "passwordHash": "5b8b23e7a7168fa7bc8a7da99b0f36c62e3daf61f52876bbed5d5b701ab2b06b1c04cbc9e973d9b0b7ee887132665aab48431b148dcdad2d1739d7bce77b5528",
+      "lastActive": "2026-07-25T16:28:14.013Z"
+    },
+    {
+      "id": "u-2",
+      "name": "Dawit Tadesse",
+      "email": "dawit.t@euss.edu.et",
+      "phone": "+251 92 345 6789",
+      "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80",
+      "role": "seller",
+      "dormLocation": {
+        "block": "Block A",
+        "building": "Building 1",
+        "room": "Room 102"
+      },
+      "sellerRank": "Diamond",
+      "verified": true,
+      "completedOrders": 142,
+      "rating": 4.9,
+      "reviewsCount": 34,
+      "responseSpeed": "Instant",
+      "complaints": 0,
+      "isSuspended": false,
+      "createdAt": "2022-09-10",
+      "salt": "4aedff0c1c061485d0efe32ed5636c6f",
+      "passwordHash": "a7807dca6548be6c66f9d998ac396b19102b46fda3a5df1cf2e1efd025ec06cca3165b12fc758e0df363fa141a79221485e88988f9f77c306354d3794e796f57",
+      "lastActive": "2026-07-25T16:16:14.013Z"
+    },
+    {
+      "id": "u-3",
+      "name": "Yoseph Gebre",
+      "email": "yoseph.g@euss.edu.et",
+      "phone": "+251 93 456 7890",
+      "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80",
+      "role": "seller",
+      "dormLocation": {
+        "block": "Block C",
+        "building": "Building 2",
+        "room": "Room 305"
+      },
+      "sellerRank": "Diamond",
+      "verified": true,
+      "completedOrders": 156,
+      "rating": 5,
+      "reviewsCount": 48,
+      "responseSpeed": "Instant",
+      "complaints": 0,
+      "isSuspended": false,
+      "createdAt": "2022-10-01",
+      "salt": "ce39185f3a7e494c0ed53ff6c0bb1048",
+      "passwordHash": "d8867e39e9bd1adbe226cf75adc044b65a44a78763dc3929c6b909e22cb6acd848890800e0da7c1674a27482661548ade0e8b9afe02b730b6ede78a18cd57ed8",
+      "lastActive": "2026-07-25T16:04:14.013Z"
+    },
+    {
+      "id": "u-4",
+      "name": "Meron Alemayehu",
+      "email": "meron.a@euss.edu.et",
+      "phone": "+251 94 567 8901",
+      "avatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=250&q=80",
+      "role": "seller",
+      "dormLocation": {
+        "block": "Block D",
+        "building": "Building 3",
+        "room": "Room 112"
+      },
+      "sellerRank": "Silver",
+      "verified": true,
+      "completedOrders": 89,
+      "rating": 4.7,
+      "reviewsCount": 22,
+      "responseSpeed": "< 15 mins",
+      "complaints": 1,
+      "isSuspended": false,
+      "createdAt": "2023-02-14",
+      "salt": "910e2c9e46e71fb612bdcbcd06becfb7",
+      "passwordHash": "339b25228b42d741a61589e80b808f0863a46d70898c6279b381f826233413c5898ce242ec49488902825abb985e6b50d684272e81b0544ea15835c131ce8e3a",
+      "lastActive": "2026-07-25T15:52:14.013Z"
+    },
+    {
+      "id": "u-admin",
+      "name": "EUS Chief Admin",
+      "email": "admin@gmail.com",
+      "phone": "+251 91 000 0000",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+      "role": "admin",
+      "dormLocation": {
+        "block": "Admin HQ",
+        "building": "Main Office",
+        "room": "Suite 101"
+      },
+      "sellerRank": "Diamond",
+      "verified": true,
+      "completedOrders": 999,
+      "rating": 5,
+      "reviewsCount": 100,
+      "responseSpeed": "Instant",
+      "complaints": 0,
+      "isSuspended": false,
+      "createdAt": "2021-01-01",
+      "salt": "eed4c3dee95a5e808d4e3477b6c1f292",
+      "passwordHash": "455ec09366c6b6d7dc4fda782be961580be472fa9b78eef653cb5f97c9df72ecbbe396a23576980b0bb073acdfac0ade25e5ddc2b98da9d77f96e41a2c035fbf",
+      "isOwner": true,
+      "lastActive": "2026-08-01T07:42:52.811Z",
+      "isOnline": true,
+      "walletBalance": 0
+    },
+    {
+      "id": "u-admin-super",
+      "name": "Super Admin HQ",
+      "email": "superadmin@gmail.com",
+      "phone": "+251 91 111 2222",
+      "avatar": "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=250&q=80",
+      "role": "admin",
+      "dormLocation": {
+        "block": "Admin HQ",
+        "building": "Central Tower",
+        "room": "Executive 501"
+      },
+      "sellerRank": "Diamond",
+      "verified": true,
+      "completedOrders": 1500,
+      "rating": 5,
+      "reviewsCount": 250,
+      "responseSpeed": "Instant",
+      "complaints": 0,
+      "isSuspended": false,
+      "createdAt": "2020-05-10",
+      "salt": "80945e86292a77980c6ea2943c8a13ef",
+      "passwordHash": "a35a240f73b4007a603b058cecb0cccdabdd95a854c12124c3073060a3c2714ae5c98ef3aaecf12604826d05bfd8f915f6bda31e5a34083154e07dead1ca0818",
+      "lastActive": "2026-07-25T15:28:14.013Z"
+    },
+    {
+      "id": "u-admin-mod",
+      "name": "Alex T. (Campus Moderator)",
+      "email": "moderator.alex@gmail.com",
+      "phone": "+251 92 222 3333",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+      "role": "admin",
+      "dormLocation": {
+        "block": "Block C",
+        "building": "Moderator Desk",
+        "room": "Room 105"
+      },
+      "sellerRank": "Diamond",
+      "verified": true,
+      "completedOrders": 420,
+      "rating": 4.9,
+      "reviewsCount": 80,
+      "responseSpeed": "< 5 mins",
+      "complaints": 0,
+      "isSuspended": false,
+      "createdAt": "2022-01-15",
+      "salt": "3012d048d5404faba8c1449b53aeda31",
+      "passwordHash": "a3de120af93a71ffa85f17f2c9635573aa36cc8876c4615e9e7dba87b04d5fd806ec704729696b18d11abdf3b829a2f424578d619b426e503bfa72674f12a515",
+      "lastActive": "2026-07-25T15:16:14.013Z"
+    },
+    {
+      "id": "u-official",
+      "name": "EUS Nexus Official",
+      "email": "official@euss.edu.et",
+      "phone": "+251 900 000 000",
+      "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=250&q=80",
+      "role": "admin",
+      "isOwner": true,
+      "dormLocation": {
+        "block": "EUS HQ",
+        "building": "Official Financial System",
+        "room": "Suite 001"
+      },
+      "sellerRank": "Diamond",
+      "verified": true,
+      "completedOrders": 9999,
+      "rating": 5,
+      "reviewsCount": 500,
+      "responseSpeed": "Instant (Official Automated Bot)",
+      "complaints": 0,
+      "isSuspended": false,
+      "createdAt": "2020-01-01",
+      "salt": "fcc445ce4cca41f0f80dce893790d51d",
+      "passwordHash": "7388f1563fb828f54b0869a0d1c88e70b8fbb77434ed68bf8c4e5735ceeb7bbf711f580872c6bf9e6c31e65d506e5034617a23c0397716b65d00f88bc44d5551",
+      "lastActive": "2026-07-30T17:43:48.585Z",
+      "rawPassword": "admin1234"
+    }
+  ],
+  "products": [
+    {
+      "id": "p-admin-official-1",
+      "name": "EUS Official Printing & Express Binding Station",
+      "description": "Official Campus Service operated directly by EUS Admin HQ. High-speed color laser printing, thesis/assignment binding, project poster printing & 20-min express dorm delivery!",
+      "price": 25,
+      "category": "Services",
+      "photos": [
+        "https://images.unsplash.com/photo-1562654501-a0ccc0fc3fb1?auto=format&fit=crop&w=800&q=80"
+      ],
+      "sellerId": "u-admin-mod",
+      "sellerName": "EUS Campus Admin HQ",
+      "sellerAvatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+      "sellerRank": "Diamond",
+      "sellerVerified": true,
+      "dormLocation": "Block C, Admin HQ Desk",
+      "negotiable": false,
+      "isApproved": true,
+      "isFeatured": true,
+      "isAdminOfficial": true,
+      "officialBadgeText": "👑 EUS OFFICIAL CAMPUS PROVIDER",
+      "availability": "In Stock",
+      "createdAt": "2026-07-23T12:00:00Z",
+      "tags": [
+        "Services",
+        "Printing",
+        "Official",
+        "Admin",
+        "Binding"
+      ]
+    },
+    {
+      "id": "p-1",
+      "name": "MacBook Pro 16\" M3 Max - 64GB RAM, 2TB SSD",
+      "description": "Used for only 3 months. Perfect condition with zero scratches. Original box and charger included. Selling because I am upgrading to a desktop workstation for intensive 3D rendering.\n\nBattery health is at 100%. AppleCare+ active until December 2025. Tested thoroughly and EUS Verified.",
+      "price": 250000,
+      "category": "Electronics",
+      "photos": [
+        "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=800&q=80"
+      ],
+      "sellerId": "u-2",
+      "sellerName": "Dawit Tadesse",
+      "sellerAvatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80",
+      "sellerRank": "Diamond",
+      "sellerVerified": true,
+      "dormLocation": "Block A, R-102",
+      "negotiable": true,
+      "isApproved": true,
+      "isFeatured": true,
+      "availability": "In Stock",
+      "createdAt": "2026-07-20T10:00:00Z",
+      "tags": [
+        "Laptops",
+        "Electronics",
+        "Apple",
+        "M3 Max"
+      ]
+    },
+    {
+      "id": "p-2",
+      "name": "Noise Cancelling Headphones Pro",
+      "description": "High-end wireless noise-canceling headphones with crisp studio acoustic clarity. Ergonomic cushions and 30-hour battery life. Perfect for study sessions in the campus library.",
+      "price": 2500,
+      "category": "Electronics",
+      "photos": [
+        "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80"
+      ],
+      "sellerId": "u-3",
+      "sellerName": "Yoseph Gebre",
+      "sellerAvatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80",
+      "sellerRank": "Diamond",
+      "sellerVerified": true,
+      "dormLocation": "Block C, R-305",
+      "negotiable": false,
+      "isApproved": true,
+      "isFeatured": true,
+      "availability": "In Stock",
+      "createdAt": "2026-07-21T14:30:00Z",
+      "tags": [
+        "Audio",
+        "Electronics",
+        "Headphones"
+      ]
+    },
+    {
+      "id": "p-3",
+      "name": "Advanced Microeconomics Text",
+      "description": "Pristine condition academic textbook required for Economics and Public Administration courses at EUS. Clean margins, no highlighting.",
+      "price": 850,
+      "category": "Education",
+      "photos": [
+        "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=80"
+      ],
+      "sellerId": "u-4",
+      "sellerName": "Meron Alemayehu",
+      "sellerAvatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=250&q=80",
+      "sellerRank": "Silver",
+      "sellerVerified": true,
+      "dormLocation": "Block D, R-112",
+      "negotiable": true,
+      "isApproved": true,
+      "isFeatured": true,
+      "availability": "In Stock",
+      "createdAt": "2026-07-22T08:15:00Z",
+      "tags": [
+        "Books",
+        "Education",
+        "Economics"
+      ]
+    },
+    {
+      "id": "p-4",
+      "name": "Vintage Denim Jacket",
+      "description": "Stylish vintage denim jacket, size Medium. Clean fit and comfortable cotton fabric for Ethiopian chilly evenings on campus.",
+      "price": 1200,
+      "category": "Fashion",
+      "photos": [
+        "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=800&q=80"
+      ],
+      "sellerId": "u-4",
+      "sellerName": "Meron Alemayehu",
+      "sellerAvatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=250&q=80",
+      "sellerRank": "Silver",
+      "sellerVerified": true,
+      "dormLocation": "Block D, R-112",
+      "negotiable": false,
+      "isApproved": true,
+      "isFeatured": false,
+      "availability": "In Stock",
+      "createdAt": "2026-07-21T09:00:00Z",
+      "tags": [
+        "Fashion",
+        "Jacket",
+        "Vintage"
+      ]
+    },
+    {
+      "id": "p-5",
+      "name": "Artisan Coffee Beans (Fresh Ethiopian Roast)",
+      "description": "Freshly roasted Yirgacheffe specialty coffee beans harvested directly from organic growers. Rich berry aroma with balanced acidity.",
+      "price": 450,
+      "category": "Food & Drinks",
+      "photos": [
+        "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=800&q=80"
+      ],
+      "sellerId": "u-2",
+      "sellerName": "Dawit Tadesse",
+      "sellerAvatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80",
+      "sellerRank": "Diamond",
+      "sellerVerified": true,
+      "dormLocation": "Block A, R-102",
+      "negotiable": false,
+      "isApproved": true,
+      "isFeatured": false,
+      "availability": "In Stock",
+      "createdAt": "2026-07-22T11:00:00Z",
+      "tags": [
+        "Food",
+        "Coffee",
+        "Ethiopian Roast"
+      ]
+    },
+    {
+      "id": "p-6",
+      "name": "Logo Design & Branding Service",
+      "description": "Custom professional vector logo design and visual branding package for student startups, clubs, and campus businesses. Includes 3 concepts and source files.",
+      "price": 1500,
+      "category": "Services",
+      "photos": [
+        "https://images.unsplash.com/photo-1626785774573-4b799315345d?auto=format&fit=crop&w=800&q=80"
+      ],
+      "sellerId": "u-1",
+      "sellerName": "Kirubel Tadesse",
+      "sellerAvatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+      "sellerRank": "Bronze",
+      "sellerVerified": false,
+      "dormLocation": "Block B, R-204",
+      "negotiable": true,
+      "isApproved": true,
+      "isFeatured": false,
+      "availability": "In Stock",
+      "createdAt": "2026-07-22T12:00:00Z",
+      "tags": [
+        "Services",
+        "Design",
+        "Branding"
+      ]
+    }
+  ],
+  "orders": [],
+  "chats": [
+    {
+      "id": "chat-services-announcements",
+      "type": "group",
+      "name": "📣 Services Escrow & Payout Alerts",
+      "description": "Official channel for completed student services awaiting payout, escrow operations, and fee audit alerts.",
+      "avatar": "https://img.icons8.com/fluency/96/commercial-delivery.png",
+      "isPinned": true,
+      "participants": [
+        {
+          "userId": "u-admin",
+          "role": "admin",
+          "joinedAt": "2026-07-30T17:52:12.126Z"
+        },
+        {
+          "userId": "u-admin-super",
+          "role": "admin",
+          "joinedAt": "2026-07-30T17:52:12.126Z"
+        }
+      ],
+      "createdBy": "u-system",
+      "createdAt": "2026-07-30T17:52:12.126Z",
+      "updatedAt": "2026-07-30T17:52:12.126Z"
+    },
+    {
+      "id": "chat-1785494203450",
+      "type": "direct",
+      "participants": [
+        {
+          "userId": "u-admin",
+          "joinedAt": "2026-07-31T10:36:43.451Z"
+        },
+        {
+          "userId": "u-1",
+          "joinedAt": "2026-07-31T10:36:43.451Z"
+        }
+      ],
+      "createdBy": "u-admin",
+      "updatedAt": "2026-07-31T10:37:28.628Z",
+      "lastMessage": "hi"
+    }
+  ],
+  "messages": [
+    {
+      "id": "msg-1785494248628",
+      "chatId": "chat-1785494203450",
+      "senderId": "u-admin",
+      "senderName": "EUS Chief Admin",
+      "senderAvatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+      "text": "hi",
+      "isReadBy": [
+        "u-admin"
+      ],
+      "status": "sent",
+      "timestamp": "2026-07-31T10:37:28.628Z"
+    }
+  ],
+  "reviews": [],
+  "notifications": [
+    {
+      "id": "n-broadcast-1785082755759",
+      "userId": "all",
+      "type": "system",
+      "title": "📢 ggggggggggggg",
+      "message": "gggggggggggg",
+      "createdAt": "2026-07-26T16:19:15.759Z",
+      "read": false
+    }
+  ],
+  "posts": [
+    {
+      "id": "p-1",
+      "authorId": "u-2",
+      "authorName": "Dawit Tadesse",
+      "authorAvatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80",
+      "authorRole": "seller",
+      "authorRank": "Diamond",
+      "authorVerified": true,
+      "authorReputation": 98,
+      "communityId": "c-tech",
+      "communityName": "EUS Tech & Coders Guild",
+      "communityLogo": "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=200&q=80",
+      "title": "🚀 EUS Campus Annual Hackathon 2026: Build Campus Solutions!",
+      "content": "Calling all student developers, UI designers, and innovators! We are launching the 2026 EUS Hackathon. Build real tools for dorm delivery, study groups, or campus green energy. Winners receive certificates, funding support, and verified EUS badges.",
+      "postType": "event",
+      "category": "Technology",
+      "eventDetails": {
+        "title": "EUS Annual Hackathon 2026",
+        "date": "Next Saturday, Aug 2",
+        "time": "9:00 AM - 6:00 PM",
+        "location": "Block C Innovation Lab & Auditorium",
+        "organizer": "EUS Tech Guild & Student Council",
+        "rsvpCount": 84
+      },
+      "likesCount": 142,
+      "commentsCount": 28,
+      "sharesCount": 19,
+      "savesCount": 35,
+      "tags": [
+        "#Hackathon2026",
+        "#CodeForCampus",
+        "#Innovation"
+      ],
+      "isPinned": true,
+      "comments": [
+        {
+          "id": "cm-1",
+          "postId": "p-1",
+          "authorId": "u-1",
+          "authorName": "Kirubel Tadesse",
+          "authorAvatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+          "authorRole": "student",
+          "text": "Count me in! Looking for a frontend React/Tailwind teammate if anyone wants to team up.",
+          "timestamp": "2 hours ago",
+          "likesCount": 12
+        },
+        {
+          "id": "cm-2",
+          "postId": "p-1",
+          "authorId": "u-3",
+          "authorName": "Yoseph Gebre",
+          "authorAvatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80",
+          "authorRole": "seller",
+          "text": "Awesome event! EUS Dorm Express will sponsor coffee and snacks for all participants.",
+          "timestamp": "1 hour ago",
+          "likesCount": 19
+        }
+      ],
+      "createdAt": "2026-07-23T14:30:00Z"
+    },
+    {
+      "id": "p-2",
+      "authorId": "u-1",
+      "authorName": "Kirubel Tadesse",
+      "authorAvatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+      "authorRole": "student",
+      "authorVerified": false,
+      "authorReputation": 65,
+      "communityId": "c-dorms",
+      "communityName": "Block B & Dorm Life Council",
+      "communityLogo": "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=200&q=80",
+      "title": "📊 Poll: Should the EUS Main Library extend 24/7 opening hours during exam weeks?",
+      "content": "Many students in Block B and Block A find it difficult to study late in dorms due to shared room noise. Vote below so we can present the poll results to the Dean of Student Affairs.",
+      "postType": "poll",
+      "category": "Dormitories",
+      "pollOptions": [
+        {
+          "id": "opt-1",
+          "text": "Yes, 24/7 open during exam weeks!",
+          "votes": 184
+        },
+        {
+          "id": "opt-2",
+          "text": "Keep until midnight (12 AM)",
+          "votes": 23
+        },
+        {
+          "id": "opt-3",
+          "text": "Open 24/7 all semester long",
+          "votes": 98
+        }
+      ],
+      "likesCount": 95,
+      "commentsCount": 14,
+      "sharesCount": 11,
+      "savesCount": 8,
+      "tags": [
+        "#CampusPoll",
+        "#LibraryHours",
+        "#ExamPrep"
+      ],
+      "comments": [
+        {
+          "id": "cm-3",
+          "postId": "p-2",
+          "authorId": "u-4",
+          "authorName": "Meron Alemayehu",
+          "authorAvatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=250&q=80",
+          "authorRole": "seller",
+          "text": "Definitely voted YES! Night study sessions are essential for senior engineering students.",
+          "timestamp": "30 mins ago",
+          "likesCount": 7
+        }
+      ],
+      "createdAt": "2026-07-23T18:00:00Z",
+      "myPollVoteId": "opt-2"
+    },
+    {
+      "id": "p-3",
+      "authorId": "u-3",
+      "authorName": "Yoseph Gebre",
+      "authorAvatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80",
+      "authorRole": "seller",
+      "authorRank": "Diamond",
+      "authorVerified": true,
+      "authorReputation": 99,
+      "communityId": "c-dorms",
+      "communityName": "Block B & Dorm Life Council",
+      "communityLogo": "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=200&q=80",
+      "title": "🔍 Lost & Found: HP Spectre Laptop Charger found near Block B Ground Cafeteria",
+      "content": "Found a black original HP 65W Type-C charger left on the cafeteria table near table #12. Please message me with your room number or verify ownership details to claim it.",
+      "postType": "lost_found",
+      "category": "Dormitories",
+      "lostFoundDetails": {
+        "status": "found",
+        "item": "HP Spectre 65W Type-C Charger",
+        "location": "Block B Ground Cafeteria",
+        "date": "Today, 1:15 PM",
+        "contactPhone": "+251 93 456 7890"
+      },
+      "likesCount": 38,
+      "commentsCount": 6,
+      "sharesCount": 15,
+      "savesCount": 4,
+      "tags": [
+        "#LostAndFound",
+        "#BlockB",
+        "#CampusHelp"
+      ],
+      "createdAt": "2026-07-24T01:20:00Z"
+    }
+  ],
+  "communities": [
+    {
+      "id": "c-tech",
+      "name": "EUS Tech & Coders Guild",
+      "type": "group",
+      "subType": "standard",
+      "username": "@techguild",
+      "slug": "tech-coders",
+      "logo": "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=200&q=80",
+      "banner": "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1000&q=80",
+      "description": "The official university community for software engineering, AI, web dev, competitive programming, and campus tech startups.",
+      "category": "Technology",
+      "tags": [
+        "#Code",
+        "#AI",
+        "#React",
+        "#WebDev",
+        "#Hackathon",
+        "#Startups"
+      ],
+      "privacy": "public",
+      "approvalRequired": false,
+      "welcomeMessage": "Welcome to EUS Tech Guild! Share your projects, find hackathon teammates, and ask coding questions.",
+      "rules": [
+        "Keep code discussions constructive and respectful.",
+        "No spamming unverified referral links.",
+        "Tag posts appropriately (e.g., #webdev, #python, #project)."
+      ],
+      "location": "Block C, Innovation Lab 3",
+      "maxMembers": 2000,
+      "ownerId": "u-2",
+      "ownerName": "Dawit Tadesse",
+      "ownerAvatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80",
+      "memberCount": 1420,
+      "postCount": 185,
+      "fileCount": 12,
+      "eventCount": 3,
+      "isJoined": true,
+      "userRole": "Owner",
+      "userMemberStatus": "active",
+      "members": [
+        {
+          "userId": "u-2",
+          "name": "Dawit Tadesse",
+          "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80",
+          "role": "Owner",
+          "status": "active",
+          "joinedAt": "2025-09-01",
+          "warningsCount": 0,
+          "verified": true
+        },
+        {
+          "userId": "u-admin",
+          "name": "EUS Chief Admin",
+          "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=250&q=80",
+          "role": "Chief Admin",
+          "status": "active",
+          "joinedAt": "2025-09-01",
+          "warningsCount": 0,
+          "verified": true
+        },
+        {
+          "userId": "u-1",
+          "name": "Kirubel Tadesse",
+          "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+          "role": "Admin",
+          "status": "active",
+          "joinedAt": "2025-09-10",
+          "warningsCount": 0,
+          "verified": true
+        },
+        {
+          "userId": "u-3",
+          "name": "Yoseph Gebre",
+          "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80",
+          "role": "Moderator",
+          "status": "active",
+          "joinedAt": "2025-10-02",
+          "warningsCount": 0,
+          "verified": true
+        },
+        {
+          "userId": "u-4",
+          "name": "Meron Alemayehu",
+          "avatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=250&q=80",
+          "role": "Verified Member",
+          "status": "active",
+          "joinedAt": "2025-11-05",
+          "warningsCount": 0,
+          "verified": true
+        }
+      ],
+      "announcements": [
+        {
+          "id": "ann-1",
+          "groupId": "c-tech",
+          "title": "⚡ Campus Hackathon 2026 Registration Open!",
+          "content": "Registration for EUS Annual Hackathon is now live. Check out the Events tab for RSVP and rules!",
+          "authorName": "Dawit Tadesse",
+          "authorAvatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80",
+          "isPinned": true,
+          "createdAt": "2026-07-20T08:00:00Z"
+        },
+        {
+          "id": "ann-2",
+          "groupId": "c-tech",
+          "title": "💻 Weekly Data Structures Workshop",
+          "content": "Join us every Thursday at 4 PM in Lab 3 for hands-on problem solving in Python and C++.",
+          "authorName": "EUS Chief Admin",
+          "authorAvatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=250&q=80",
+          "isPinned": false,
+          "createdAt": "2026-07-22T10:30:00Z"
+        }
+      ],
+      "chatMessages": [
+        {
+          "id": "msg-1",
+          "groupId": "c-tech",
+          "senderId": "u-2",
+          "senderName": "Dawit Tadesse",
+          "senderAvatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80",
+          "senderRole": "Owner",
+          "text": "Hey everyone! Welcome to the new Tech Guild portal. Feel free to share your project links here!",
+          "createdAt": "2026-07-23T10:00:00Z",
+          "isPinned": true,
+          "reactions": {
+            "🚀": [
+              "u-1",
+              "u-3",
+              "u-4"
+            ],
+            "🔥": [
+              "u-admin",
+              "u-1"
+            ]
+          }
+        },
+        {
+          "id": "msg-2",
+          "groupId": "c-tech",
+          "senderId": "u-1",
+          "senderName": "Kirubel Tadesse",
+          "senderAvatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+          "senderRole": "Admin",
+          "text": "Does anyone have experience with Vite + Tailwind v4 configuration?",
+          "createdAt": "2026-07-23T10:15:00Z",
+          "replyToId": "msg-1",
+          "replyToText": "Hey everyone! Welcome to the new Tech Guild portal.",
+          "replyToSender": "Dawit Tadesse",
+          "reactions": {
+            "💡": [
+              "u-2"
+            ]
+          }
+        },
+        {
+          "id": "msg-3",
+          "groupId": "c-tech",
+          "senderId": "u-3",
+          "senderName": "Yoseph Gebre",
+          "senderAvatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80",
+          "senderRole": "Moderator",
+          "text": "Yes Kirubel! Check out the PDF document I uploaded in the Files tab.",
+          "createdAt": "2026-07-23T10:20:00Z"
+        }
+      ],
+      "files": [
+        {
+          "id": "f-1",
+          "groupId": "c-tech",
+          "name": "EUS_Data_Structures_CheatSheet_2026.pdf",
+          "fileUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+          "fileType": "pdf",
+          "fileSize": "2.4 MB",
+          "uploadedBy": "u-2",
+          "uploadedByName": "Dawit Tadesse",
+          "downloadsCount": 142,
+          "version": "v1.2",
+          "createdAt": "2026-07-15T09:00:00Z",
+          "description": "Comprehensive guide to Trees, Graphs, Sorting & Big-O notation."
+        },
+        {
+          "id": "f-2",
+          "groupId": "c-tech",
+          "name": "React_18_Tailwind_Component_Template.zip",
+          "fileUrl": "#",
+          "fileType": "zip",
+          "fileSize": "5.8 MB",
+          "uploadedBy": "u-1",
+          "uploadedByName": "Kirubel Tadesse",
+          "downloadsCount": 98,
+          "version": "v2.0",
+          "createdAt": "2026-07-18T14:20:00Z",
+          "description": "Starter boilerplate for EUS student projects."
+        }
+      ],
+      "events": [
+        {
+          "id": "ev-1",
+          "groupId": "c-tech",
+          "title": "🚀 EUS Annual Campus Hackathon 2026",
+          "description": "24-hour non-stop building event for EUS innovators. Great prizes, badges, and mentorship.",
+          "date": "Aug 2, 2026",
+          "time": "09:00 AM",
+          "location": "Block C Auditorium & Innovation Lab",
+          "organizerName": "Dawit Tadesse",
+          "organizerAvatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80",
+          "rsvpCount": 84,
+          "rsvpedUserIds": [
+            "u-1",
+            "u-2",
+            "u-3",
+            "u-4"
+          ],
+          "maxAttendees": 150,
+          "eventType": "Hackathon",
+          "createdAt": "2026-07-20T08:00:00Z"
+        }
+      ],
+      "auditLogs": [
+        {
+          "id": "log-1",
+          "groupId": "c-tech",
+          "actorName": "Dawit Tadesse",
+          "action": "Group Updated",
+          "details": "Updated group welcome message and added location",
+          "timestamp": "2026-07-20T08:00:00Z"
+        }
+      ],
+      "reports": [],
+      "joinRequests": [],
+      "createdAt": "2025-09-01"
+    },
+    {
+      "id": "c-freshmen",
+      "name": "Freshmen Class 2026 Assembly",
+      "type": "group",
+      "subType": "standard",
+      "username": "@freshmen2026",
+      "slug": "freshmen-2026",
+      "logo": "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=200&q=80",
+      "banner": "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1000&q=80",
+      "description": "Orientation help, course registration tips, campus navigation, dorm survival guides, and classmate networking.",
+      "category": "Freshmen",
+      "tags": [
+        "#Freshmen",
+        "#Orientation",
+        "#Registration",
+        "#DormLife"
+      ],
+      "privacy": "public",
+      "approvalRequired": false,
+      "welcomeMessage": "Welcome to EUS Freshmen 2026! Ask any questions about courses, dorms, and campus life.",
+      "rules": [
+        "Be welcoming to all new students.",
+        "Check pinned FAQs before asking common registration questions."
+      ],
+      "location": "Central Campus Plaza & Student Union",
+      "ownerId": "u-1",
+      "ownerName": "Kirubel Tadesse",
+      "ownerAvatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+      "memberCount": 2850,
+      "postCount": 412,
+      "fileCount": 5,
+      "eventCount": 2,
+      "isJoined": true,
+      "userRole": "Owner",
+      "userMemberStatus": "active",
+      "members": [
+        {
+          "userId": "u-1",
+          "name": "Kirubel Tadesse",
+          "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+          "role": "Owner",
+          "status": "active",
+          "joinedAt": "2025-10-01",
+          "warningsCount": 0
+        }
+      ],
+      "announcements": [
+        {
+          "id": "ann-f1",
+          "groupId": "c-freshmen",
+          "title": "📢 Library Card Activation Desk Open",
+          "content": "Please bring your student ID to the Central Atrium today before 5 PM to activate your digital library card.",
+          "authorName": "Kirubel Tadesse",
+          "authorAvatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+          "isPinned": true,
+          "createdAt": "2026-07-21T09:00:00Z"
+        }
+      ],
+      "chatMessages": [
+        {
+          "id": "msg-f1",
+          "groupId": "c-freshmen",
+          "senderId": "u-1",
+          "senderName": "Kirubel Tadesse",
+          "senderAvatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+          "senderRole": "Owner",
+          "text": "Good morning Freshmen! Don’t forget course add/drop deadline is Friday at 5:00 PM.",
+          "createdAt": "2026-07-23T08:30:00Z"
+        }
+      ],
+      "files": [],
+      "events": [],
+      "auditLogs": [],
+      "reports": [],
+      "joinRequests": [],
+      "createdAt": "2025-10-01"
+    },
+    {
+      "id": "c-dorms",
+      "name": "Block B & Dorm Life Council",
+      "type": "group",
+      "subType": "standard",
+      "username": "@blockbdorms",
+      "slug": "block-b-dorms",
+      "logo": "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=200&q=80",
+      "banner": "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=1000&q=80",
+      "description": "Dorm announcements, Block B cafeteria menus, water/electricity maintenance schedules, and room exchange posts.",
+      "category": "Dormitories",
+      "tags": [
+        "#DormB",
+        "#Cafeteria",
+        "#Maintenance",
+        "#DormLife"
+      ],
+      "privacy": "public",
+      "approvalRequired": false,
+      "welcomeMessage": "Welcome to Block B Dorm Council! Stay informed on maintenance and block events.",
+      "rules": [
+        "Quiet hours start strictly at 10:00 PM.",
+        "Report facility issues to Block Representative."
+      ],
+      "location": "Block B, Ground Floor Lounge",
+      "ownerId": "u-3",
+      "ownerName": "Yoseph Gebre",
+      "ownerAvatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80",
+      "memberCount": 3410,
+      "postCount": 620,
+      "fileCount": 3,
+      "eventCount": 1,
+      "isJoined": true,
+      "userRole": "Owner",
+      "userMemberStatus": "active",
+      "members": [
+        {
+          "userId": "u-3",
+          "name": "Yoseph Gebre",
+          "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80",
+          "role": "Owner",
+          "status": "active",
+          "joinedAt": "2025-08-15",
+          "warningsCount": 0
+        }
+      ],
+      "announcements": [
+        {
+          "id": "ann-d1",
+          "groupId": "c-dorms",
+          "title": "🚰 Water Tank Maintenance Notice",
+          "content": "Water supply will be paused tomorrow from 8:00 AM to 10:00 AM for tank cleaning.",
+          "authorName": "Yoseph Gebre",
+          "authorAvatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80",
+          "isPinned": true,
+          "createdAt": "2026-07-22T16:00:00Z"
+        }
+      ],
+      "chatMessages": [],
+      "files": [],
+      "events": [],
+      "auditLogs": [],
+      "reports": [],
+      "joinRequests": [],
+      "createdAt": "2025-08-15"
+    },
+    {
+      "id": "c-sports",
+      "name": "EUS Campus Sports & Football League",
+      "type": "group",
+      "subType": "standard",
+      "username": "@eusssports",
+      "slug": "campus-sports",
+      "logo": "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=200&q=80",
+      "banner": "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1000&q=80",
+      "description": "Inter-departmental football matches, basketball games, workout partners, chess tournaments, and track athletics.",
+      "category": "Sports",
+      "tags": [
+        "#Football",
+        "#Basketball",
+        "#Fitness",
+        "#InterBlockMatch"
+      ],
+      "privacy": "public",
+      "approvalRequired": false,
+      "welcomeMessage": "Welcome sports enthusiasts! Find teammates, join tournaments, and follow match results.",
+      "rules": [
+        "Fair play and respect on and off the field.",
+        "Post match schedules at least 24h in advance."
+      ],
+      "location": "EUS Main Stadium & Gymnasium",
+      "ownerId": "u-4",
+      "ownerName": "Meron Alemayehu",
+      "ownerAvatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=250&q=80",
+      "memberCount": 1120,
+      "postCount": 145,
+      "fileCount": 2,
+      "eventCount": 4,
+      "isJoined": true,
+      "userRole": "Owner",
+      "userMemberStatus": "active",
+      "members": [
+        {
+          "userId": "u-4",
+          "name": "Meron Alemayehu",
+          "avatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=250&q=80",
+          "role": "Owner",
+          "status": "active",
+          "joinedAt": "2025-09-12",
+          "warningsCount": 0
+        }
+      ],
+      "announcements": [
+        {
+          "id": "ann-s1",
+          "groupId": "c-sports",
+          "title": "⚽ Inter-Block Tournament Finals",
+          "content": "Finals match between Block A and Block C this Saturday at 4 PM in the Main Stadium!",
+          "authorName": "Meron Alemayehu",
+          "authorAvatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=250&q=80",
+          "isPinned": true,
+          "createdAt": "2026-07-21T18:00:00Z"
+        }
+      ],
+      "chatMessages": [],
+      "files": [],
+      "events": [],
+      "auditLogs": [],
+      "reports": [],
+      "joinRequests": [],
+      "createdAt": "2025-09-12"
+    }
+  ],
+  "stories": [],
+  "reels": [
+    {
+      "id": "clip-1785434353574-707759",
+      "userId": "u-admin",
+      "userName": "EUS Chief Admin",
+      "userAvatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+      "userRole": "admin",
+      "userVerified": true,
+      "videoUrl": "/uploads/videos/vid_1785434352809_ef929b87.mp4",
+      "thumbnailUrl": "/uploads/videos/vid_1785434353260_f4664854.mp4",
+      "previewUrl": "/uploads/videos/vid_1785434353260_f4664854.mp4",
+      "caption": "Gggg",
+      "hashtags": [
+        "Clips",
+        "Viral"
+      ],
+      "mentions": [],
+      "soundTitle": "Ccff",
+      "soundAuthor": "EUS Chief Admin",
+      "location": "",
+      "category": "Entertainment",
+      "visibility": "public",
+      "allowComments": true,
+      "allowDuet": true,
+      "allowDownloads": true,
+      "likesCount": 0,
+      "commentsCount": 0,
+      "sharesCount": 2,
+      "savesCount": 1,
+      "viewsCount": 12,
+      "reportsCount": 0,
+      "status": "active",
+      "processingState": "ready",
+      "moderationStatus": "clean",
+      "createdAt": "2026-07-30T17:59:13.574Z",
+      "updatedAt": "2026-07-30T17:59:13.574Z",
+      "duration": 8.9,
+      "width": 1080,
+      "height": 1920,
+      "resolution": "1080x1920",
+      "aspectRatio": "9:16",
+      "size": 9167114,
+      "codec": "H.264 / AAC",
+      "rotation": 0,
+      "featured": false,
+      "pinned": false,
+      "comments": [],
+      "analytics": {
+        "watchTimeSeconds": 36,
+        "avgWatchDuration": 4.5,
+        "completionRatePercent": 51,
+        "reach": 1,
+        "impressions": 1,
+        "visibilityScore": 100,
+        "retentionCurve": [
+          100,
+          95,
+          90,
+          85,
+          80,
+          75,
+          70,
+          68,
+          65,
+          60
+        ]
+      }
+    },
+    {
+      "id": "r-demo-1",
+      "userId": "u-1",
+      "userName": "Kirubel Tadesse",
+      "userAvatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200",
+      "userVerified": true,
+      "videoUrl": "https://assets.mixkit.co/videos/preview/mixkit-girl-in-neon-sign-1232-large.mp4",
+      "thumbnailUrl": "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=400",
+      "caption": "Neon night aesthetic in Addis! 🌆✨ Exploring the vibrant evening culture in the city center. What is your favorite spot?",
+      "hashtags": [
+        "AddisAbaba",
+        "NeonVibes",
+        "CampusLife",
+        "Ethiopia"
+      ],
+      "mentions": [
+        "Dawit Tadesse"
+      ],
+      "location": "Bole, Addis Ababa",
+      "category": "Entertainment",
+      "visibility": "public",
+      "allowComments": true,
+      "allowDuet": true,
+      "allowDownloads": true,
+      "likesCount": 142,
+      "commentsCount": 18,
+      "sharesCount": 35,
+      "savesCount": 52,
+      "viewsCount": 1286,
+      "createdAt": "2026-07-30T05:43:48.549Z",
+      "duration": 14,
+      "aspectRatio": "9:16",
+      "rotation": 0,
+      "status": "active",
+      "featured": true,
+      "pinned": true,
+      "comments": [
+        {
+          "id": "rc-1",
+          "clipId": "r-demo-1",
+          "reelId": "r-demo-1",
+          "userId": "u-2",
+          "userName": "Dawit Tadesse",
+          "userAvatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200",
+          "text": "Incredible lighting! We definitely need to film the next EUS clip here.",
+          "createdAt": "2026-07-30T09:43:48.549Z",
+          "likesCount": 12,
+          "isPinned": true
+        },
+        {
+          "id": "rc-2",
+          "clipId": "r-demo-1",
+          "reelId": "r-demo-1",
+          "userId": "u-3",
+          "userName": "Helen Mulugeta",
+          "userAvatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=200",
+          "text": "This looks so futuristic! 🔥🔥",
+          "createdAt": "2026-07-30T13:43:48.549Z",
+          "likesCount": 5
+        }
+      ],
+      "analytics": {
+        "watchTimeSeconds": 15365,
+        "avgWatchDuration": 12,
+        "completionRatePercent": 86,
+        "reach": 2100,
+        "impressions": 3400
+      }
+    },
+    {
+      "id": "r-demo-2",
+      "userId": "u-2",
+      "userName": "Dawit Tadesse",
+      "userAvatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200",
+      "userVerified": true,
+      "videoUrl": "https://assets.mixkit.co/videos/preview/mixkit-tree-with-yellow-leaves-2652-large.mp4",
+      "thumbnailUrl": "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&q=80&w=400",
+      "caption": "Peaceful golden hour morning walk in the botanical gardens 🌿🍃 Nature therapy before coding!",
+      "hashtags": [
+        "Nature",
+        "Peaceful",
+        "MorningRoutine",
+        "Wellness"
+      ],
+      "mentions": [],
+      "location": "Entoto Park, Addis Ababa",
+      "category": "Lifestyle",
+      "visibility": "public",
+      "allowComments": true,
+      "allowDuet": true,
+      "allowDownloads": true,
+      "likesCount": 98,
+      "commentsCount": 7,
+      "sharesCount": 19,
+      "savesCount": 31,
+      "viewsCount": 842,
+      "createdAt": "2026-07-29T05:43:48.549Z",
+      "duration": 11,
+      "aspectRatio": "9:16",
+      "rotation": 0,
+      "status": "active",
+      "featured": false,
+      "pinned": false,
+      "comments": [
+        {
+          "id": "rc-3",
+          "clipId": "r-demo-2",
+          "reelId": "r-demo-2",
+          "userId": "u-1",
+          "userName": "Kirubel Tadesse",
+          "userAvatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200",
+          "text": "So calming! Entoto morning breeze is unmatched.",
+          "createdAt": "2026-07-29T11:43:48.549Z",
+          "likesCount": 8
+        }
+      ],
+      "analytics": {
+        "watchTimeSeconds": 8400,
+        "avgWatchDuration": 10,
+        "completionRatePercent": 91,
+        "reach": 1200,
+        "impressions": 1800
+      }
+    },
+    {
+      "id": "r-demo-3",
+      "userId": "u-3",
+      "userName": "Helen Mulugeta",
+      "userAvatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=200",
+      "userVerified": false,
+      "videoUrl": "https://assets.mixkit.co/videos/preview/mixkit-hands-holding-a-smartphone-with-green-screen-41527-large.mp4",
+      "thumbnailUrl": "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&q=80&w=400",
+      "caption": "Quick tour of the newly upgraded EUS platform features! Check out marketplace escrows and social reels! 🚀📱",
+      "hashtags": [
+        "TechInAfrica",
+        "EUS",
+        "AppUpdate",
+        "StudentLife"
+      ],
+      "mentions": [
+        "Kirubel Tadesse"
+      ],
+      "location": "AAU Tech Campus",
+      "category": "Tech",
+      "visibility": "public",
+      "allowComments": true,
+      "allowDuet": true,
+      "allowDownloads": true,
+      "likesCount": 215,
+      "commentsCount": 29,
+      "sharesCount": 68,
+      "savesCount": 89,
+      "viewsCount": 2450,
+      "createdAt": "2026-07-28T17:43:48.549Z",
+      "duration": 15,
+      "aspectRatio": "9:16",
+      "rotation": 0,
+      "status": "active",
+      "featured": true,
+      "pinned": false,
+      "comments": [],
+      "analytics": {
+        "watchTimeSeconds": 31850,
+        "avgWatchDuration": 13,
+        "completionRatePercent": 88,
+        "reach": 3500,
+        "impressions": 5200
+      }
+    }
+  ],
+  "follows": [],
+  "bookmarks": [
+    {
+      "id": "bm-1785434481479",
+      "userId": "u-admin",
+      "targetType": "clip",
+      "targetId": "clip-1785434353574-707759",
+      "createdAt": "2026-07-30T18:01:21.479Z"
+    }
+  ],
+  "reports": [],
+  "tokens": {
+    "token-5563eb5003b2e82ed2f85f2471d4e65054d39f14d65f1da2": "u-admin",
+    "token-usr_u-admin_78cad198ba6d85490fc19d838655d2daddda0633": "u-admin",
+    "token-usr_u-admin_a01255da3f1e7d43a3c15da46dbe43e3023d7486": "u-admin",
+    "token-usr_u-admin_8a1dc8f52f1b9d4957390ccaa4b90f72e6bc7d92": "u-admin",
+    "token-usr_u-admin_ee683574af8fe7a788ce32e678eab822c2b6be06": "u-admin",
+    "token-usr_u-admin_b7043f85d4e17818c794f52bb0855ce808df57bb": "u-admin",
+    "token-usr_u-admin_c63c95fe609140d4baf87e8ff7921ca299192eae": "u-admin",
+    "token-usr_u-admin_713d7a7939f4da4b1ee6a0256a6440358fe4bb02": "u-admin"
+  },
+  "serviceProviders": [],
+  "universities": [
+    {
+      "id": "univ-1",
+      "name": "Addis Ababa University",
+      "createdAt": "2026-08-01T07:22:43.519Z"
+    },
+    {
+      "id": "univ-2",
+      "name": "Unity University",
+      "createdAt": "2026-08-01T07:22:43.519Z"
+    },
+    {
+      "id": "univ-3",
+      "name": "Rift Valley University",
+      "createdAt": "2026-08-01T07:22:43.519Z"
+    },
+    {
+      "id": "univ-4",
+      "name": "Admas University",
+      "createdAt": "2026-08-01T07:22:43.519Z"
+    },
+    {
+      "id": "univ-5",
+      "name": "St. Mary's University",
+      "createdAt": "2026-08-01T07:22:43.519Z"
+    },
+    {
+      "id": "univ-1785569541530",
+      "name": "Ethiopian Civil Service University",
+      "createdAt": "2026-08-01T07:32:21.530Z"
+    }
+  ],
+  "serviceRequests": [],
+  "ownerPaymentMethods": [
+    {
+      "id": "pm-1",
+      "providerName": "Commercial Bank of Ethiopia (CBE)",
+      "accountHolder": "EUS NEXUS FINANCIAL OPERATIONS",
+      "accountNumber": "1000293848102",
+      "instructions": "Transfer via CBE Birr app, CBE Mobile Banking or branch deposit. Use your Order ID or Service Request ID as reference.",
+      "status": "active",
+      "isDefault": true,
+      "applicableFor": "both",
+      "updatedAt": "2026-07-26T00:00:00Z"
+    },
+    {
+      "id": "pm-2",
+      "providerName": "Telebirr Official Merchant",
+      "accountHolder": "EUS NEXUS CAMPUS HQ",
+      "accountNumber": "+251 91 000 0000",
+      "instructions": "Send payment via Telebirr mobile app or dial *127#. Enter Order ID in memo field.",
+      "status": "active",
+      "isDefault": false,
+      "applicableFor": "marketplace",
+      "updatedAt": "2026-07-26T00:00:00Z"
+    },
+    {
+      "id": "pm-3",
+      "providerName": "Awash Bank",
+      "accountHolder": "EUS NEXUS ENTERPRISE",
+      "accountNumber": "0132049581023",
+      "instructions": "Direct transfer or mobile app payment. Attach receipt reference in order confirmation.",
+      "status": "active",
+      "isDefault": false,
+      "applicableFor": "services",
+      "updatedAt": "2026-07-26T00:00:00Z"
+    },
+    {
+      "id": "pm-4",
+      "providerName": "CBE Birr Digital Merchant",
+      "accountHolder": "EUS NEXUS MERCHANT",
+      "accountNumber": "300405",
+      "instructions": "Use Merchant Code 300405 on CBE Birr USSD/App for auto-verification.",
+      "status": "active",
+      "isDefault": false,
+      "applicableFor": "services",
+      "updatedAt": "2026-07-26T00:00:00Z"
+    }
+  ],
+  "serviceFeeConfig": {
+    "defaultCommissionRate": 15,
+    "minimumFee": 5,
+    "marketplaceDefaultRate": 10,
+    "categoryOverrides": {
+      "Legal": 20,
+      "Medical": 20,
+      "Simple Tasks": 10
+    },
+    "promotionalRates": [],
+    "isCommissionEnabled": true,
+    "updatedAt": "2026-07-30T17:43:48.558Z",
+    "updatedBy": "u-admin-super"
+  },
+  "financialAuditLogs": [],
+  "transactions": [
+    {
+      "id": "TXN-2026-98101",
+      "type": "marketplace_order",
+      "status": "completed",
+      "grossAmount": 2500,
+      "commissionRate": 10,
+      "commissionAmount": 250,
+      "netAmount": 2250,
+      "currency": "ETB",
+      "payerId": "u-1",
+      "payerName": "Kirubel Tadesse",
+      "payeeId": "u-3",
+      "payeeName": "Yoseph Gebre",
+      "referenceId": "ord-101",
+      "paymentMethodUsed": "Commercial Bank of Ethiopia (CBE)",
+      "createdAt": "2026-07-23T14:00:00Z",
+      "notes": "Noise Cancelling Headphones Purchase"
+    },
+    {
+      "id": "TXN-2026-98102",
+      "type": "employee_service",
+      "status": "completed",
+      "grossAmount": 500,
+      "commissionRate": 15,
+      "commissionAmount": 75,
+      "netAmount": 425,
+      "currency": "ETB",
+      "payerId": "u-1",
+      "payerName": "Kirubel Tadesse",
+      "payeeId": "u-2",
+      "payeeName": "Dawit Tadesse",
+      "referenceId": "req-201",
+      "paymentMethodUsed": "Telebirr Official Merchant",
+      "createdAt": "2026-07-25T11:30:00Z",
+      "notes": "Laptop Software Formatting & OS Installation Service"
+    }
+  ],
+  "payoutRequests": [],
+  "disputes": [],
+  "adCampaigns": [],
+  "monetizationPlans": [
+    {
+      "id": "plan-featured-1",
+      "type": "featured_product",
+      "title": "Featured Product Listing (7 Days)",
+      "price": 150,
+      "durationDays": 7,
+      "features": [
+        "Top placement on Marketplace Home",
+        "Special 🔥 Featured Badge",
+        "3x Increased buyer visibility"
+      ]
+    },
+    {
+      "id": "plan-promoted-seller",
+      "type": "promoted_seller",
+      "title": "Promoted Seller Spotlight (30 Days)",
+      "price": 500,
+      "durationDays": 30,
+      "features": [
+        "Verified Top Seller Badge",
+        "Listed at top of Service Providers",
+        "Priority Customer Support"
+      ]
+    },
+    {
+      "id": "plan-premium-verification",
+      "type": "premium_verification",
+      "title": "EUS Campus Business Verification",
+      "price": 300,
+      "durationDays": 365,
+      "features": [
+        "Official Gold Verification Checkmark",
+        "Increased trust score to 99%",
+        "Lower Marketplace Commission rate (5%)"
+      ]
+    },
+    {
+      "id": "plan-ad-banner",
+      "type": "ad_banner",
+      "title": "Campus In-App Banner Campaign (14 Days)",
+      "price": 800,
+      "durationDays": 14,
+      "features": [
+        "Prominent banner placement across feeds",
+        "Click-through analytics & impression counter",
+        "Custom call-to-action button"
+      ]
+    }
+  ],
+  "revenueWallet": {
+    "totalCommissions": 12500,
+    "marketplaceRevenue": 8500,
+    "serviceRevenue": 4000,
+    "featuredListingsRevenue": 1200,
+    "promotionsRevenue": 800,
+    "subscriptionRevenue": 0,
+    "heldInEscrow": 5000,
+    "pendingPayoutsTotal": 1500,
+    "disputesCount": 0
+  },
+  "birthdayWishes": [
+    {
+      "id": "bw-1",
+      "recipientId": "u-4",
+      "senderId": "u-1",
+      "senderName": "Kirubel Tadesse",
+      "senderAvatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+      "senderRole": "student",
+      "text": "Happy Birthday Meron! 🎉 Have an incredible day filled with joy, laughter, and delicious cake!",
+      "emojiReaction": "🎂",
+      "gift": {
+        "id": "bg-1",
+        "type": "cake",
+        "name": "Deluxe Birthday Cake",
+        "icon": "🎂",
+        "senderId": "u-1",
+        "senderName": "Kirubel Tadesse",
+        "senderAvatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+        "message": "Wishing you sweetness all year round!",
+        "createdAt": "2026-07-31T06:47:22.338Z"
+      },
+      "likesCount": 5,
+      "likedByMe": true,
+      "createdAt": "2026-07-31T04:47:22.338Z"
+    },
+    {
+      "id": "bw-2",
+      "recipientId": "u-4",
+      "senderId": "u-2",
+      "senderName": "Dawit Tadesse",
+      "senderAvatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80",
+      "senderRole": "seller",
+      "text": "Happy Birthday! 🥂 Celebrating you today! Voice message attached:",
+      "voiceNoteUrl": "https://actions.google.com/sounds/v1/ambiences/outdoor_festive.ogg",
+      "voiceDuration": 6,
+      "gift": {
+        "id": "bg-2",
+        "type": "champagne",
+        "name": "Celebration Champagne",
+        "icon": "🍾",
+        "senderId": "u-2",
+        "senderName": "Dawit Tadesse",
+        "senderAvatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80",
+        "message": "Cheers to another successful year on campus!",
+        "createdAt": "2026-07-31T06:47:22.338Z"
+      },
+      "likesCount": 8,
+      "createdAt": "2026-07-31T02:47:22.338Z"
+    },
+    {
+      "id": "bw-3",
+      "recipientId": "u-1",
+      "senderId": "u-3",
+      "senderName": "Yoseph Gebre",
+      "senderAvatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80",
+      "senderRole": "seller",
+      "text": "Happy Birthday Kirubel! 🥳 Enjoy your special day on campus!",
+      "emojiReaction": "🥳",
+      "gift": {
+        "id": "bg-3",
+        "type": "crown",
+        "name": "Royal Birthday Crown",
+        "icon": "👑",
+        "senderId": "u-3",
+        "senderName": "Yoseph Gebre",
+        "senderAvatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80",
+        "message": "King of the day!",
+        "createdAt": "2026-07-31T06:47:22.338Z"
+      },
+      "likesCount": 3,
+      "createdAt": "2026-07-31T01:47:22.338Z"
+    }
+  ],
+  "birthdayViews": [],
+  "passwordResets": [],
+  "findFriendsProfiles": [
+    {
+      "userId": "u-1",
+      "displayName": "Kirubel Tadesse",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=300",
+      "age": 22,
+      "gender": "Male",
+      "university": "Addis Ababa University",
+      "campus": "Main 6 Kilo Campus",
+      "department": "Computer Science",
+      "academicYear": "Senior",
+      "languages": [
+        "English",
+        "Amharic"
+      ],
+      "location": "6 Kilo Dorms, Block 4",
+      "photos": [
+        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=600",
+        "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&q=80&w=600"
+      ],
+      "bio": "CS Senior passionate about AI & full-stack web dev. Looking for hackathon partners and fellow startup co-founders! 🚀💻",
+      "voiceIntroUrl": "https://actions.google.com/sounds/v1/ambiences/outdoor_park.ogg",
+      "lookingFor": [
+        "Coding Partner",
+        "Startup Co-founder",
+        "Gym Partner",
+        "New Friends"
+      ],
+      "interests": [
+        "Artificial Intelligence",
+        "Programming",
+        "Business",
+        "Fitness",
+        "Entrepreneurship",
+        "Tech"
+      ],
+      "personality": [
+        "Extrovert",
+        "Creative",
+        "Disciplined",
+        "Leader",
+        "Curious"
+      ],
+      "personalGoals": [
+        "Build a Startup",
+        "Learn Coding",
+        "Become Fit",
+        "Launch a Business"
+      ],
+      "preferences": {
+        "preferredGenders": [
+          "Any"
+        ],
+        "ageMin": 18,
+        "ageMax": 26,
+        "universityPref": "same",
+        "departmentPref": "any",
+        "languages": [
+          "English",
+          "Amharic"
+        ],
+        "availability": "evenings",
+        "onlineOnly": false,
+        "verifiedOnly": false,
+        "withPhotoOnly": true
+      },
+      "privacy": {
+        "whoCanMessage": "everyone",
+        "whoCanFindMe": "everyone",
+        "hideAge": false,
+        "hideUniversity": false,
+        "hideLocation": false,
+        "hideOnlineStatus": false,
+        "privateProfile": false,
+        "limitMessagesToFriends": false
+      },
+      "badges": [
+        "Verified",
+        "Startup Founder",
+        "Top Contributor",
+        "Study Champion"
+      ],
+      "isOnline": true,
+      "lastActive": "2026-08-01T07:36:02.056Z",
+      "verified": true,
+      "completedOnboarding": true,
+      "achievements": [
+        "Won AAU Hackathon 2025",
+        "EUS Core Contributor"
+      ],
+      "socialLinks": {
+        "github": "https://github.com",
+        "linkedin": "https://linkedin.com"
+      }
+    },
+    {
+      "userId": "u-2",
+      "displayName": "Dawit Tadesse",
+      "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=300",
+      "age": 23,
+      "gender": "Male",
+      "university": "Addis Ababa University",
+      "campus": "CNCS 4 Kilo",
+      "department": "Software Engineering",
+      "academicYear": "Senior",
+      "languages": [
+        "English",
+        "Amharic"
+      ],
+      "location": "4 Kilo Campus",
+      "photos": [
+        "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=600",
+        "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&q=80&w=600"
+      ],
+      "bio": "Audio engineer & DJ by night, software developer by day. Always down for music collabs, gaming, and coffee chats! 🎧✨",
+      "lookingFor": [
+        "Music Producer",
+        "DJ Partner",
+        "Gaming Friend",
+        "Creative Collaborator"
+      ],
+      "interests": [
+        "Music",
+        "DJing",
+        "Programming",
+        "Gaming",
+        "Videography",
+        "Technology"
+      ],
+      "personality": [
+        "Ambivert",
+        "Funny",
+        "Creative",
+        "Deep Thinker"
+      ],
+      "personalGoals": [
+        "Music Collaboration",
+        "Make Friends",
+        "Build a Startup"
+      ],
+      "preferences": {
+        "preferredGenders": [
+          "Any"
+        ],
+        "ageMin": 18,
+        "ageMax": 28,
+        "universityPref": "any",
+        "departmentPref": "any",
+        "languages": [
+          "English",
+          "Amharic"
+        ],
+        "availability": "evenings",
+        "onlineOnly": false,
+        "verifiedOnly": false,
+        "withPhotoOnly": true
+      },
+      "privacy": {
+        "whoCanMessage": "everyone",
+        "whoCanFindMe": "everyone",
+        "hideAge": false,
+        "hideUniversity": false,
+        "hideLocation": false,
+        "hideOnlineStatus": false,
+        "privateProfile": false,
+        "limitMessagesToFriends": false
+      },
+      "badges": [
+        "Verified",
+        "Creative Creator",
+        "Top Contributor"
+      ],
+      "isOnline": true,
+      "lastActive": "2026-08-01T07:36:02.056Z",
+      "verified": true,
+      "completedOnboarding": true,
+      "achievements": [
+        "Campus DJ of the Year",
+        "Published 3 EUS Audio Tracks"
+      ]
+    },
+    {
+      "userId": "u-3",
+      "displayName": "Helen Mulugeta",
+      "avatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=300",
+      "age": 21,
+      "gender": "Female",
+      "university": "Addis Ababa University",
+      "campus": "Commerce Campus",
+      "department": "Business Administration",
+      "academicYear": "Junior",
+      "languages": [
+        "English",
+        "Amharic",
+        "French"
+      ],
+      "location": "Commerce Hall",
+      "photos": [
+        "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=600",
+        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=600"
+      ],
+      "bio": "Marketing enthusiast & event organizer! Love networking, startup ideas, and travel. Looking for ambitious campus friends! 🌸✨",
+      "lookingFor": [
+        "Business Partner",
+        "Event Companion",
+        "Networking",
+        "Travel Buddy"
+      ],
+      "interests": [
+        "Business",
+        "Marketing",
+        "Entrepreneurship",
+        "Travel",
+        "Fashion",
+        "Photography"
+      ],
+      "personality": [
+        "Extrovert",
+        "Optimistic",
+        "Leader",
+        "Curious"
+      ],
+      "personalGoals": [
+        "Launch a Business",
+        "Travel More",
+        "Improve Grades"
+      ],
+      "preferences": {
+        "preferredGenders": [
+          "Any"
+        ],
+        "ageMin": 18,
+        "ageMax": 25,
+        "universityPref": "same",
+        "departmentPref": "any",
+        "languages": [
+          "English",
+          "Amharic",
+          "French"
+        ],
+        "availability": "weekends",
+        "onlineOnly": false,
+        "verifiedOnly": false,
+        "withPhotoOnly": true
+      },
+      "privacy": {
+        "whoCanMessage": "everyone",
+        "whoCanFindMe": "everyone",
+        "hideAge": false,
+        "hideUniversity": false,
+        "hideLocation": false,
+        "hideOnlineStatus": false,
+        "privateProfile": false,
+        "limitMessagesToFriends": false
+      },
+      "badges": [
+        "Verified",
+        "Event Organizer",
+        "Community Builder"
+      ],
+      "isOnline": true,
+      "lastActive": "2026-08-01T07:36:02.056Z",
+      "verified": true,
+      "completedOnboarding": true,
+      "achievements": [
+        "Head of AAU Commerce Club"
+      ]
+    },
+    {
+      "userId": "u-seed-4",
+      "displayName": "Selam Tesfaye",
+      "avatar": "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&q=80&w=300",
+      "age": 22,
+      "gender": "Female",
+      "university": "Addis Ababa University",
+      "campus": "EiABC Ethiopian Institute of Architecture",
+      "department": "Architecture & Design",
+      "academicYear": "Junior",
+      "languages": [
+        "English",
+        "Amharic"
+      ],
+      "location": "Lideta Campus",
+      "photos": [
+        "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&q=80&w=600",
+        "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&q=80&w=600"
+      ],
+      "bio": "Architecture student obsessed with urban aesthetics, interior design, photography, and weekend hiking! 🌿🏛️",
+      "lookingFor": [
+        "Creative Collaborator",
+        "Travel Buddy",
+        "New Friends",
+        "Study Partner"
+      ],
+      "interests": [
+        "Design",
+        "Art",
+        "Photography",
+        "Architecture",
+        "Nature",
+        "Travel"
+      ],
+      "personality": [
+        "Introvert",
+        "Creative",
+        "Calm",
+        "Deep Thinker"
+      ],
+      "personalGoals": [
+        "Travel More",
+        "Build a Startup",
+        "Make Friends"
+      ],
+      "preferences": {
+        "preferredGenders": [
+          "Any"
+        ],
+        "ageMin": 18,
+        "ageMax": 26,
+        "universityPref": "same",
+        "departmentPref": "any",
+        "languages": [
+          "English",
+          "Amharic"
+        ],
+        "availability": "any",
+        "onlineOnly": false,
+        "verifiedOnly": true,
+        "withPhotoOnly": true
+      },
+      "privacy": {
+        "whoCanMessage": "everyone",
+        "whoCanFindMe": "everyone",
+        "hideAge": false,
+        "hideUniversity": false,
+        "hideLocation": false,
+        "hideOnlineStatus": false,
+        "privateProfile": false,
+        "limitMessagesToFriends": false
+      },
+      "badges": [
+        "Verified",
+        "Creative Creator",
+        "Trusted Member"
+      ],
+      "isOnline": true,
+      "lastActive": "2026-08-01T07:36:02.056Z",
+      "verified": true,
+      "completedOnboarding": true
+    },
+    {
+      "userId": "u-seed-5",
+      "displayName": "Yared Kebede",
+      "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=300",
+      "age": 24,
+      "gender": "Male",
+      "university": "Addis Ababa University",
+      "campus": "CNCS 4 Kilo",
+      "department": "Data Science & AI",
+      "academicYear": "Senior",
+      "languages": [
+        "English",
+        "Amharic"
+      ],
+      "location": "4 Kilo Dorms",
+      "photos": [
+        "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=600"
+      ],
+      "bio": "Data Analyst & LLM researcher. Building automated AI pipelines and analyzing sports statistics. Let us code together! 🤖📊",
+      "lookingFor": [
+        "Coding Partner",
+        "Study Partner",
+        "Research Projects",
+        "Startup Co-founder"
+      ],
+      "interests": [
+        "Artificial Intelligence",
+        "Science",
+        "Programming",
+        "Basketball",
+        "Investing"
+      ],
+      "personality": [
+        "Introvert",
+        "Disciplined",
+        "Deep Thinker",
+        "Curious"
+      ],
+      "personalGoals": [
+        "Research Projects",
+        "Learn Coding",
+        "Improve Grades"
+      ],
+      "preferences": {
+        "preferredGenders": [
+          "Any"
+        ],
+        "ageMin": 19,
+        "ageMax": 27,
+        "universityPref": "same",
+        "departmentPref": "same",
+        "languages": [
+          "English",
+          "Amharic"
+        ],
+        "availability": "evenings",
+        "onlineOnly": false,
+        "verifiedOnly": false,
+        "withPhotoOnly": true
+      },
+      "privacy": {
+        "whoCanMessage": "everyone",
+        "whoCanFindMe": "everyone",
+        "hideAge": false,
+        "hideUniversity": false,
+        "hideLocation": false,
+        "hideOnlineStatus": false,
+        "privateProfile": false,
+        "limitMessagesToFriends": false
+      },
+      "badges": [
+        "Verified",
+        "Study Champion",
+        "Helpful Member"
+      ],
+      "isOnline": false,
+      "lastActive": "2026-08-01T05:36:02.056Z",
+      "verified": true,
+      "completedOnboarding": true
+    },
+    {
+      "userId": "u-seed-6",
+      "displayName": "Bethlehem Assefa",
+      "avatar": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=300",
+      "age": 20,
+      "gender": "Female",
+      "university": "Addis Ababa University",
+      "campus": "Black Lion Medical Campus",
+      "department": "Medicine & Surgery",
+      "academicYear": "Sophomore",
+      "languages": [
+        "English",
+        "Amharic",
+        "German"
+      ],
+      "location": "Tikur Anbessa Hospital",
+      "photos": [
+        "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=600"
+      ],
+      "bio": "Med student by day, avid book reader and jogger by morning! Looking for study partners and language exchange buddies. 🩺📚",
+      "lookingFor": [
+        "Study Partner",
+        "Language Exchange",
+        "Gym Partner",
+        "General Chat"
+      ],
+      "interests": [
+        "Psychology",
+        "Reading",
+        "Fitness",
+        "Volunteering",
+        "Science"
+      ],
+      "personality": [
+        "Ambivert",
+        "Listener",
+        "Calm",
+        "Disciplined"
+      ],
+      "personalGoals": [
+        "Improve Grades",
+        "Become Fit",
+        "Find Accountability Partners"
+      ],
+      "preferences": {
+        "preferredGenders": [
+          "Any"
+        ],
+        "ageMin": 18,
+        "ageMax": 24,
+        "universityPref": "same",
+        "departmentPref": "any",
+        "languages": [
+          "English",
+          "Amharic",
+          "German"
+        ],
+        "availability": "mornings",
+        "onlineOnly": false,
+        "verifiedOnly": false,
+        "withPhotoOnly": true
+      },
+      "privacy": {
+        "whoCanMessage": "everyone",
+        "whoCanFindMe": "everyone",
+        "hideAge": false,
+        "hideUniversity": false,
+        "hideLocation": false,
+        "hideOnlineStatus": false,
+        "privateProfile": false,
+        "limitMessagesToFriends": false
+      },
+      "badges": [
+        "Verified",
+        "Helpful Member",
+        "Study Champion"
+      ],
+      "isOnline": true,
+      "lastActive": "2026-08-01T07:36:02.056Z",
+      "verified": true,
+      "completedOnboarding": true
+    },
+    {
+      "userId": "u-admin",
+      "displayName": "EUS Chief Admin",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+      "age": 21,
+      "gender": "Not specified",
+      "university": "Addis Ababa University",
+      "campus": "Main Campus",
+      "department": "General Studies",
+      "academicYear": "Junior",
+      "languages": [
+        "English",
+        "Amharic"
+      ],
+      "photos": [
+        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80"
+      ],
+      "bio": "Exploring campus life on EUS! Looking for great friends and collaborators.",
+      "lookingFor": [
+        "New Friends",
+        "General Chat"
+      ],
+      "interests": [
+        "Technology",
+        "Music",
+        "Fitness",
+        "Reading"
+      ],
+      "personality": [
+        "Ambivert",
+        "Curious",
+        "Creative"
+      ],
+      "personalGoals": [
+        "Make Friends",
+        "Improve Grades"
+      ],
+      "preferences": {
+        "preferredGenders": [
+          "Any"
+        ],
+        "ageMin": 18,
+        "ageMax": 30,
+        "universityPref": "any",
+        "departmentPref": "any",
+        "languages": [
+          "English",
+          "Amharic"
+        ],
+        "availability": "any",
+        "onlineOnly": false,
+        "verifiedOnly": false,
+        "withPhotoOnly": false
+      },
+      "privacy": {
+        "whoCanMessage": "everyone",
+        "whoCanFindMe": "everyone",
+        "hideAge": false,
+        "hideUniversity": false,
+        "hideLocation": false,
+        "hideOnlineStatus": false,
+        "privateProfile": false,
+        "limitMessagesToFriends": false
+      },
+      "badges": [
+        "Verified",
+        "Helpful Member"
+      ],
+      "isOnline": true,
+      "lastActive": "2026-08-01T07:36:02.056Z",
+      "verified": true,
+      "completedOnboarding": true,
+      "location": "",
+      "voiceIntroUrl": ""
+    }
+  ],
+  "findFriendRequests": [],
+  "findFriendRelations": [],
+  "findFriendBlocks": []
+}
