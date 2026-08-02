@@ -5057,6 +5057,93 @@ app.post('/api/auth/register', (req, res) => {
   res.status(201).json({ user: cleanUser(newUser), token });
 });
 
+// Google Sign In / Register Endpoint
+app.post('/api/auth/google', (req, res) => {
+  const { email, name, avatar, uid, registrationData } = req.body;
+  if (!email || !name) {
+    return res.status(400).json({ error: 'Email and name are required from Google auth.' });
+  }
+
+  const cleanEmail = email.trim().toLowerCase();
+  let user = db.users.find(u => u.email && u.email.toLowerCase() === cleanEmail);
+
+  if (!user) {
+    if (!registrationData) {
+      return res.json({
+        exists: false,
+        email: cleanEmail,
+        name,
+        avatar: avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
+        uid,
+      });
+    }
+
+    const { phone, dormLocation, university, role, paymentMethods, sellerPaymentProfile, dob, showBirthYear, birthdayVisibility, customAvatar, username } = registrationData;
+    const finalUsername = (username || cleanEmail.split('@')[0]).toLowerCase().replace(/[^a-z0-9_]/g, '') + '-' + Math.floor(100 + Math.random() * 900);
+    const { salt, passwordHash } = createPasswordFields('google-auth-secure-' + crypto.randomBytes(4).toString('hex'));
+
+    const newUser: UserRecord = {
+      id: 'u-google-' + Date.now() + '-' + crypto.randomBytes(4).toString('hex'),
+      name: name || 'Google Student',
+      username: finalUsername,
+      email: cleanEmail,
+      phone: phone || '+251 90 000 0000',
+      avatar: customAvatar || avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
+      role: role || 'student',
+      dormLocation: dormLocation || { block: 'Block B', building: 'Building 1', room: 'Room 101' },
+      university: university || 'Addis Ababa University',
+      sellerRank: 'EUS Member',
+      verified: true,
+      completedOrders: 0,
+      walletBalance: 0,
+      rating: 5.0,
+      reviewsCount: 0,
+      responseSpeed: 'Fast',
+      complaints: 0,
+      isSuspended: false,
+      createdAt: new Date().toISOString().split('T')[0],
+      dob: dob || '2002-07-30',
+      showBirthYear: !!showBirthYear,
+      birthdayVisibility: birthdayVisibility || 'public',
+      birthdayPrivacySettings: {
+        showBirthYear: !!showBirthYear,
+        visibility: birthdayVisibility || 'public',
+        allowWishes: true,
+        allowComments: true,
+        notifyFriends: true,
+        autoPostBirthday: true,
+      },
+      birthdayAchievements: [
+        { id: 'ba-' + Date.now(), title: 'Google Verified Star', icon: '🌟', description: 'Signed in via Google Authentication', dateUnlocked: new Date().toISOString().split('T')[0], isPermanent: true }
+      ],
+      salt,
+      passwordHash,
+      rawPassword: 'google-oauth-managed',
+    };
+
+    if (paymentMethods && Array.isArray(paymentMethods)) {
+      newUser.paymentMethods = paymentMethods;
+    }
+    if (sellerPaymentProfile) {
+      newUser.sellerPaymentProfile = sellerPaymentProfile;
+    }
+
+    db.users.push(newUser);
+    user = newUser;
+  } else {
+    if (avatar && (!user.avatar || user.avatar.includes('unsplash'))) {
+      user.avatar = avatar;
+    }
+    user.verified = true;
+  }
+
+  const token = generateUserToken(user.id);
+  db.tokens[token] = user.id;
+  saveDatabase();
+
+  res.json({ exists: true, user: cleanUser(user), token });
+});
+
 // Forgot Password Request
 app.post('/api/auth/forgot-password', (req, res) => {
   const { email } = req.body;

@@ -42,6 +42,7 @@ import { NotificationsView } from './views/NotificationsView';
 import { ClipUploadModal } from './components/social/ClipUploadModal';
 import { NotificationProvider } from './context/NotificationContext';
 import { NotificationToastBanner } from './components/notifications/NotificationToastBanner';
+import { FirebaseProvider } from './context/FirebaseContext';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(() => getCachedUser());
@@ -538,6 +539,17 @@ export default function App() {
     loadData();
   };
 
+  const handleGoogleLogin = (user: User) => {
+    setCurrentUser(user);
+    showToast(`Welcome via Google, ${user.name}!`);
+    if (user.role === 'admin' || user.role === 'owner') {
+      setActiveView('admin');
+    } else {
+      setActiveView('home');
+    }
+    loadData();
+  };
+
   const handleRegister = async (data: any) => {
     const res = await api.registerUser(data);
     setCurrentUser(res.user);
@@ -786,27 +798,31 @@ export default function App() {
   return (
     <NotificationProvider currentUser={currentUser}>
       <ShareProvider currentUser={currentUser} showToast={showToast}>
-        <NotificationToastBanner onNavigate={handleNavigate} />
-        <div
-          ref={mainDivRef}
-          className="min-h-screen flex font-sans antialiased bg-zinc-950 text-white selection:bg-emerald-500/30 font-sans"
-        >
+        <FirebaseProvider setCurrentUser={setCurrentUser}>
+          <NotificationToastBanner onNavigate={handleNavigate} />
+          <div
+            ref={mainDivRef}
+            className="min-h-screen flex font-sans antialiased bg-zinc-950 text-white selection:bg-emerald-500/30 font-sans"
+          >
 
       {/* Toast Notification Banner */}
       <AnimatePresence>
         {toastMessage && (
           <motion.div 
-            initial={{ opacity: 0, y: -50, x: '-50%' }}
-            animate={{ opacity: 1, y: 0, x: '-50%' }}
-            exit={{ opacity: 0, y: -20, x: '-50%' }}
-            className="fixed top-24 left-1/2 z-[100] bg-zinc-900 text-white px-6 py-4 rounded-2xl font-bold text-[15px] shadow-2xl flex items-center gap-3 border border-emerald-500/30 max-w-[90vw] text-center"
+            initial={{ opacity: 0, y: -30, scale: 0.95, x: '-50%' }}
+            animate={{ opacity: 1, y: 0, scale: 1, x: '-50%' }}
+            exit={{ opacity: 0, y: -20, scale: 0.95, x: '-50%' }}
+            className="fixed top-20 left-1/2 z-[100] bg-zinc-900/95 backdrop-blur-xl text-white px-5 py-3.5 rounded-2xl font-medium text-[14px] shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex items-center gap-3.5 border border-emerald-500/40 max-w-[92vw] sm:max-w-md text-left"
           >
-            <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-emerald-400 text-[24px]">
-                notifications_active
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/30 to-teal-500/20 flex items-center justify-center shrink-0 border border-emerald-500/30">
+              <span className="material-symbols-outlined text-emerald-400 text-[20px]">
+                auto_awesome
               </span>
             </div>
-            <span className="leading-tight">{toastMessage}</span>
+            <div className="flex-1 min-w-0">
+              <p className="text-[12px] uppercase tracking-wider text-emerald-400 font-bold mb-0.5">EUS NEXUS Notice</p>
+              <p className="leading-snug text-zinc-200 text-[13px] font-medium truncate">{toastMessage}</p>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -1164,6 +1180,7 @@ export default function App() {
         onLogin={handleLogin}
         onRegister={handleRegister}
         onQuickLogin={handleQuickLogin}
+        onGoogleLogin={handleGoogleLogin}
         accentColor={accentColor}
       />
 
@@ -1205,6 +1222,7 @@ export default function App() {
         onCloseExternal={() => setIsAiAssistantOpen(false)}
       />
       </div>
+      </FirebaseProvider>
     </ShareProvider>
   </NotificationProvider>
   );

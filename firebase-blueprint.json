@@ -2,80 +2,39 @@
   "entities": {
     "User": {
       "title": "User",
-      "description": "User profile and account information",
+      "description": "A user profile in the application",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "email": { "type": "string" },
-        "role": { "type": "string", "enum": ["admin", "seller", "buyer", "employee"] },
-        "avatar": { "type": "string" },
-        "reputation": { "type": "number" },
-        "balance": { "type": "number" }
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 255 },
+        "role": { "type": "string", "enum": ["student", "seller", "admin", "owner"] },
+        "createdAt": { "type": "timestamp" }
       },
-      "required": ["id", "name", "email", "role"]
+      "required": ["id", "name", "email", "role", "createdAt"]
     },
     "Product": {
       "title": "Product",
-      "description": "Marketplace product listing",
+      "description": "A product listed in the marketplace",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
+        "id": { "type": "string", "maxLength": 128 },
+        "sellerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 200 },
         "price": { "type": "number" },
-        "description": { "type": "string" },
-        "sellerId": { "type": "string" },
-        "category": { "type": "string" }
-      }
-    },
-    "ChatThread": {
-      "title": "ChatThread",
-      "description": "Messaging thread between users",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "participants": { "type": "array" },
-        "lastMessage": { "type": "string" },
-        "updatedAt": { "type": "string" }
-      }
+        "createdAt": { "type": "timestamp" }
+      },
+      "required": ["id", "sellerId", "name", "price", "createdAt"]
     }
   },
   "firestore": {
-    "users": {
-      "schema": "User",
-      "description": "User accounts"
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Stores user profiles"
     },
-    "products": {
-      "schema": "Product",
-      "description": "Product listings"
-    },
-    "chats": {
-      "schema": "ChatThread",
-      "description": "Chat conversations"
-    },
-    "messages": {
-      "schema": "ChatMessage",
-      "description": "Individual chat messages"
-    },
-    "orders": {
-      "schema": "Order",
-      "description": "Sales transactions"
-    },
-    "communities": {
-      "schema": "CommunityGroup",
-      "description": "Community groups"
-    },
-    "posts": {
-      "schema": "CommunityPost",
-      "description": "Community posts"
-    },
-    "notifications": {
-      "schema": "NotificationItem",
-      "description": "User notifications"
-    },
-    "reviews": {
-      "schema": "Review",
-      "description": "Product and seller reviews"
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Stores products"
     }
   }
 }

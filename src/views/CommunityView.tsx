@@ -99,6 +99,7 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
   const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
   const [commentText, setCommentText] = useState('');
   const [submittingComment, setSubmittingComment] = useState(false);
+  const [visiblePostCount, setVisiblePostCount] = useState(10);
 
   // Create Community / Group Modal
   const [isCreatingCommunity, setIsCreatingCommunity] = useState(false);
@@ -1024,7 +1025,7 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
               ) : (
                 /* Render Instagram-style Post Cards */
                 <div className="space-y-4 max-w-[470px] mx-auto">
-                  {filteredPosts.map((post) => (
+                  {filteredPosts.slice(0, visiblePostCount).map((post) => (
                     <PostCard
                       key={post.id}
                       post={post}
@@ -1041,6 +1042,17 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
                       onReport={(pid) => setReportPostId(pid)}
                     />
                   ))}
+
+                  {visiblePostCount < filteredPosts.length && (
+                    <div className="pt-4 pb-8 text-center">
+                      <button
+                        onClick={() => setVisiblePostCount(prev => prev + 10)}
+                        className="px-6 py-3 bg-zinc-900 hover:bg-zinc-800 text-emerald-400 font-bold text-xs rounded-2xl border border-emerald-500/30 shadow-lg transition-all active:scale-95"
+                      >
+                        Load More Posts ({filteredPosts.length - visiblePostCount} remaining)
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

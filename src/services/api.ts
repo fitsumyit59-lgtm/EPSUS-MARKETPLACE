@@ -83,6 +83,10 @@ async function fetchJSON<T>(url: string, options?: RequestInit): Promise<T> {
   });
 
   if (!res.ok) {
+    if (res.status === 401) {
+      setAuthToken(null);
+      cacheUserSession(null);
+    }
     let errorText = await res.text();
     try {
       const parsed = JSON.parse(errorText);
@@ -137,6 +141,20 @@ export const api = {
     const res = await fetchJSON<{ user: User; token: string }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(data),
+    });
+    if (res.token) {
+      setAuthToken(res.token);
+    }
+    if (res.user) {
+      cacheUserSession(res.user);
+    }
+    return res;
+  },
+
+  async authWithGoogle(googleData: { email: string; name: string; avatar?: string; uid: string; registrationData?: any }): Promise<{ exists: boolean; user?: User; token?: string; email?: string; name?: string; avatar?: string; uid?: string }> {
+    const res = await fetchJSON<any>('/api/auth/google', {
+      method: 'POST',
+      body: JSON.stringify(googleData),
     });
     if (res.token) {
       setAuthToken(res.token);

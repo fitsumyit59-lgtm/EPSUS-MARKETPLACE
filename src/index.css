@@ -274,7 +274,7 @@ input:focus, textarea:focus, select:focus {
 }
 
 /* ==========================================================================
-   MOBILE-FIRST PWA & NATIVE TOUCH ENHANCEMENTS
+   MOBILE-FIRST PWA & NATIVE TOUCH ENHANCEMENTS (Optimized for all phones)
    ========================================================================== */
 * { -webkit-tap-highlight-color: transparent; touch-action: auto; }
 html, body, div, main, section, nav, article { -webkit-overflow-scrolling: touch; overscroll-behavior-y: auto; }
@@ -285,6 +285,34 @@ html, body, div, main, section, nav, article { -webkit-overflow-scrolling: touch
 .touch-target { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; justify-content: center; }
 .active-press { transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1); }
 .active-press:active { transform: scale(0.94); }
+
+/* Mobile Performance Boost: Reduce heavy GPU paint operations on small screens */
+@media (max-width: 768px) {
+  .glass-morphism, .glass-panel, .glass-nav {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--bg-card) !important;
+  }
+  body::before {
+    display: none !important; /* Remove noise filter overlay on mobile for zero lag */
+  }
+  .accent-glow-bg {
+    animation: none !important;
+    display: none !important;
+  }
+  .diamond-badge::after {
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 /* Flagship Skeleton Loading */
 @keyframes skeleton-shimmer {

@@ -135,6 +135,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // New Interactive Home Page Filters & Tabs
   const [activeDiscoveryPillar, setActiveDiscoveryPillar] = useState<'all' | 'learn' | 'connect' | 'discover' | 'grow'>('all');
   const [activeFeedTab, setActiveFeedTab] = useState<'all' | 'announcements' | 'marketplace' | 'academic' | 'guilds'>('all');
+  const [visibleProductCount, setVisibleProductCount] = useState<number>(12);
 
   useEffect(() => {
     api.getReels().then((data) => {
@@ -759,8 +760,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       </div>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                      {searchResults.map((product) => {
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                      {searchResults.slice(0, visibleProductCount).map((product) => {
                         const formattedPrice = new Intl.NumberFormat('en-US').format(product.price);
                         const isOfficial = Boolean(product.isAdminOfficial);
 
@@ -847,6 +849,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           </div>
                         );
                       })}
+                    </div>
+
+                    {visibleProductCount < searchResults.length && (
+                      <div className="pt-3 pb-6 text-center">
+                        <button
+                          onClick={() => setVisibleProductCount(prev => prev + 12)}
+                          className="px-6 py-3 bg-zinc-900 hover:bg-zinc-800 text-emerald-400 font-bold text-xs rounded-2xl border border-emerald-500/30 shadow-lg transition-all active:scale-95"
+                        >
+                          Load More Products
+                        </button>
+                      </div>
+                      )}
                     </div>
                   )}
                 </div>

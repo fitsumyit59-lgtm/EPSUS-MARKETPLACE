@@ -3,6 +3,8 @@ import { UserRole, DormLocation, User } from '../types';
 import { Logo } from './Logo';
 import { useModalScrollLock } from '../hooks/useModalScrollLock';
 import { api } from '../services/api';
+import { auth, googleAuthProvider } from '../lib/firebase';
+import { signInWithPopup } from 'firebase/auth';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -26,6 +28,7 @@ interface AuthModalProps {
     birthdayPrivacySettings?: any;
   }) => Promise<void>;
   onQuickLogin: (role: UserRole) => Promise<void>;
+  onGoogleLogin?: (user: User) => void;
   accentColor?: string;
 }
 
@@ -36,6 +39,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onLogin,
   onRegister,
   onQuickLogin,
+  onGoogleLogin,
   accentColor,
 }) => {
   const [tab, setTab] = useState<'signin' | 'signup'>(initialTab === 'signup' ? 'signup' : 'signin');
@@ -80,6 +84,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Google completion state for new users
+  const [googleCompletionData, setGoogleCompletionData] = useState<{ email: string; name: string; avatar?: string; uid: string } | null>(null);
+  const [googleAvatar, setGoogleAvatar] = useState('');
+  const [googlePhone, setGooglePhone] = useState('+251 9');
+  const [googleBlock, setGoogleBlock] = useState('Block B');
+  const [googleBuilding, setGoogleBuilding] = useState('Building 1');
+  const [googleRoom, setGoogleRoom] = useState('Room 101');
+  const [googleUniversity, setGoogleUniversity] = useState('Addis Ababa University');
+  const [googleRole, setGoogleRole] = useState<UserRole>('student');
+  const [googleDob, setGoogleDob] = useState('2002-07-30');
+  const [googlePayProvider, setGooglePayProvider] = useState('CBE Bank');
+  const [googlePayAccount, setGooglePayAccount] = useState('');
 
   // Forgot password state
   const [isForgotPasswordMode, setIsForgotPasswordMode] = useState(false);
@@ -159,6 +176,75 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       onClose();
     } catch (err: any) {
       setError(err.message || 'Admin authentication failed. Please verify admin credentials.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setError(null);
+    setLoading(true);
+    try {
+      const result = await signInWithPopup(auth, googleAuthProvider);
+      const googleUser = result.user;
+      const email = googleUser.email || '';
+      const name = googleUser.displayName || email.split('@')[0] || 'Google User';
+      const avatar = googleUser.photoURL || undefined;
+      const uid = googleUser.uid;
+
+      const res = await api.authWithGoogle({ email, name, avatar, uid });
+      if (!res.exists) {
+        setGoogleCompletionData({ email: res.email || email, name: res.name || name, avatar: res.avatar || avatar, uid: res.uid || uid });
+        setGoogleAvatar(res.avatar || avatar || '');
+        setLoading(false);
+        return;
+      }
+
+      if (onGoogleLogin) {
+        onGoogleLogin(res.user);
+      } else {
+        window.location.reload();
+      }
+      onClose();
+    } catch (err: any) {
+      console.error('Google Sign-In error:', err);
+      setError(err.message || 'Google Sign-In failed or popup was closed. Please try again.');
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleCompletionSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!googleCompletionData) return;
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await api.authWithGoogle({
+        email: googleCompletionData.email,
+        name: googleCompletionData.name,
+        avatar: googleCompletionData.avatar,
+        uid: googleCompletionData.uid,
+        registrationData: {
+          phone: googlePhone,
+          dormLocation: { block: googleBlock, building: googleBuilding, room: googleRoom },
+          university: googleUniversity,
+          role: googleRole,
+          customAvatar: googleAvatar,
+          dob: googleDob,
+          paymentMethods: googlePayAccount ? [{ id: 'pm-' + Date.now(), type: googlePayProvider, accountNumber: googlePayAccount, accountName: googleCompletionData.name, isDefault: true }] : undefined,
+          sellerPaymentProfile: googlePayAccount ? { bankName: googlePayProvider, accountNumber: googlePayAccount, accountHolderName: googleCompletionData.name, verified: true } : undefined,
+        }
+      });
+      if (res.exists && res.user) {
+        if (onGoogleLogin) {
+          onGoogleLogin(res.user);
+        } else {
+          window.location.reload();
+        }
+        onClose();
+      }
+    } catch (err: any) {
+      setError(err.message || 'Google registration completion failed.');
     } finally {
       setLoading(false);
     }
@@ -301,34 +387,36 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
 
         {/* Tab Selection */}
-        <div className="flex border-b border-zinc-800 bg-zinc-950/40">
-          <button
-            onClick={() => {
-              setTab('signin');
-              setError(null);
-            }}
-            className={`flex-1 py-3 text-[13px] font-bold text-center border-b-2 transition-all ${
-              tab === 'signin'
-                ? 'border-emerald-500 text-emerald-400 bg-emerald-500/5'
-                : 'border-transparent text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            Sign In
-          </button>
-          <button
-            onClick={() => {
-              setTab('signup');
-              setError(null);
-            }}
-            className={`flex-1 py-3 text-[13px] font-bold text-center border-b-2 transition-all ${
-              tab === 'signup'
-                ? 'border-emerald-500 text-emerald-400 bg-emerald-500/5'
-                : 'border-transparent text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            Register
-          </button>
-        </div>
+        {!googleCompletionData && (
+          <div className="flex border-b border-zinc-800 bg-zinc-950/40">
+            <button
+              onClick={() => {
+                setTab('signin');
+                setError(null);
+              }}
+              className={`flex-1 py-3 text-[13px] font-bold text-center border-b-2 transition-all ${
+                tab === 'signin'
+                  ? 'border-emerald-500 text-emerald-400 bg-emerald-500/5'
+                  : 'border-transparent text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              onClick={() => {
+                setTab('signup');
+                setError(null);
+              }}
+              className={`flex-1 py-3 text-[13px] font-bold text-center border-b-2 transition-all ${
+                tab === 'signup'
+                  ? 'border-emerald-500 text-emerald-400 bg-emerald-500/5'
+                  : 'border-transparent text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Register
+            </button>
+          </div>
+        )}
 
         {/* Error Alert */}
         {error && (
@@ -340,7 +428,191 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Form Body */}
         <div className="p-6 overflow-y-auto space-y-4 flex-1">
-          {tab === 'signin' ? (
+          {googleCompletionData ? (
+            <form onSubmit={handleGoogleCompletionSubmit} className="space-y-4">
+              <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 text-[13px] text-emerald-200 space-y-1">
+                <div className="font-bold text-emerald-400">Complete Your Google Registration</div>
+                <p className="text-zinc-300 text-[12px]">
+                  Welcome, {googleCompletionData.name}! Please fill out your campus requirements and customize your profile picture (pp) below.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">Profile Picture (PP) URL</label>
+                <div className="flex items-center gap-3">
+                  <img
+                    src={googleAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200'}
+                    alt="Avatar"
+                    className="w-12 h-12 rounded-full object-cover border-2 border-emerald-500/50 shadow-md"
+                    referrerPolicy="no-referrer"
+                  />
+                  <input
+                    type="url"
+                    value={googleAvatar}
+                    onChange={(e) => setGoogleAvatar(e.target.value)}
+                    placeholder="Profile picture image URL"
+                    className="flex-1 px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[12px] text-zinc-100"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">Google Email</label>
+                <input
+                  type="email"
+                  value={googleCompletionData.email}
+                  disabled
+                  className="w-full px-3 py-2 bg-zinc-900/50 border border-zinc-800 rounded-xl text-[12px] text-zinc-400 cursor-not-allowed"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">Phone Number (+251)</label>
+                <input
+                  type="text"
+                  value={googlePhone}
+                  onChange={(e) => setGooglePhone(e.target.value)}
+                  placeholder="+251 911234567"
+                  required
+                  className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[12px] text-zinc-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">University</label>
+                <select
+                  value={googleUniversity}
+                  onChange={(e) => setGoogleUniversity(e.target.value)}
+                  className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[12px] text-zinc-100"
+                >
+                  <option value="Addis Ababa University">Addis Ababa University</option>
+                  <option value="Hawassa University">Hawassa University</option>
+                  <option value="Jimma University">Jimma University</option>
+                  <option value="Bahir Dar University">Bahir Dar University</option>
+                  <option value="Mekelle University">Mekelle University</option>
+                  <option value="Adama Science & Technology University">Adama Science & Technology University</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">Dorm Location</label>
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    value={googleBlock}
+                    onChange={(e) => setGoogleBlock(e.target.value)}
+                    placeholder="Block"
+                    className="px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[12px] text-zinc-100"
+                  />
+                  <input
+                    type="text"
+                    value={googleBuilding}
+                    onChange={(e) => setGoogleBuilding(e.target.value)}
+                    placeholder="Building"
+                    className="px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[12px] text-zinc-100"
+                  />
+                  <input
+                    type="text"
+                    value={googleRoom}
+                    onChange={(e) => setGoogleRoom(e.target.value)}
+                    placeholder="Room"
+                    className="px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[12px] text-zinc-100"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">Birthday</label>
+                <input
+                  type="date"
+                  value={googleDob}
+                  onChange={(e) => setGoogleDob(e.target.value)}
+                  required
+                  className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[12px] text-zinc-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">Account Role</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setGoogleRole('student')}
+                    className={`py-2 px-3 rounded-xl border text-[12px] font-bold transition-all ${
+                      googleRole === 'student'
+                        ? 'bg-emerald-600 text-white border-emerald-500'
+                        : 'bg-zinc-900 text-zinc-400 border-zinc-800'
+                    }`}
+                  >
+                    Student / Buyer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGoogleRole('seller')}
+                    className={`py-2 px-3 rounded-xl border text-[12px] font-bold transition-all ${
+                      googleRole === 'seller'
+                        ? 'bg-emerald-600 text-white border-emerald-500'
+                        : 'bg-zinc-900 text-zinc-400 border-zinc-800'
+                    }`}
+                  >
+                    Seller / Provider
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold text-zinc-300 mb-1">
+                  {googleRole === 'seller' ? 'Seller Payout Bank / Mobile Money' : 'Preferred Payment Method'}
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={googlePayProvider}
+                    onChange={(e) => setGooglePayProvider(e.target.value)}
+                    className="bg-zinc-900 border border-zinc-800 text-zinc-100 rounded-xl p-2 text-[12px]"
+                  >
+                    <option value="CBE Bank">CBE Bank</option>
+                    <option value="Telebirr">Telebirr</option>
+                    <option value="Awash Bank">Awash Bank</option>
+                    <option value="CBE Birr">CBE Birr</option>
+                    <option value="Abyssinia Bank">Abyssinia Bank</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={googlePayAccount}
+                    onChange={(e) => setGooglePayAccount(e.target.value)}
+                    placeholder="Account / Phone #"
+                    className="px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-[12px] text-zinc-100"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3 mt-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-[14px] transition-all shadow-md emerald-glow flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                {loading ? (
+                  <>
+                    <span className="material-symbols-outlined text-[18px] animate-spin">sync</span>
+                    Completing Registration...
+                  </>
+                ) : (
+                  <>
+                    <span className="material-symbols-outlined text-[18px]">verified</span>
+                    Complete & Start App
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setGoogleCompletionData(null)}
+                className="w-full py-2 bg-transparent text-zinc-400 hover:text-white text-[12px] font-semibold transition-colors"
+              >
+                Cancel / Back to Sign In
+              </button>
+            </form>
+          ) : tab === 'signin' ? (
             isForgotPasswordMode ? (
               <div className="space-y-4">
                 <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 text-[13px] text-emerald-200 space-y-1">
@@ -505,6 +777,30 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       Sign In to Account
                     </>
                   )}
+                </button>
+
+                <div className="relative my-3">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-zinc-800" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-zinc-950 px-2 text-zinc-500 font-bold">Or</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleGoogleLogin}
+                  disabled={loading}
+                  className="w-full py-3 bg-white hover:bg-zinc-100 text-zinc-900 font-bold rounded-xl text-[14px] transition-all shadow-md flex items-center justify-center gap-3 disabled:opacity-50"
+                >
+                  <svg className="w-5 h-5" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.95H1.2v3.15C3.18 21.31 7.22 24 12 24z"/>
+                    <path fill="#FBBC05" d="M5.28 14.25c-.25-.72-.38-1.5-.38-2.25s.13-1.53.38-2.25V6.6H1.2C.44 8.14 0 9.99 0 12s.44 3.86 1.2 5.4l4.08-3.15z"/>
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.22 0 3.18 2.69 1.2 6.6l4.08 3.15c.95-2.84 3.6-4.95 6.72-4.95z"/>
+                  </svg>
+                  <span>Continue with Google</span>
                 </button>
               </form>
             )
@@ -751,6 +1047,30 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     Register & Sign In
                   </>
                 )}
+              </button>
+
+              <div className="relative my-3">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-zinc-800" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-zinc-950 px-2 text-zinc-500 font-bold">Or</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleGoogleLogin}
+                disabled={loading}
+                className="w-full py-3 bg-white hover:bg-zinc-100 text-zinc-900 font-bold rounded-xl text-[14px] transition-all shadow-md flex items-center justify-center gap-3 disabled:opacity-50"
+              >
+                <svg className="w-5 h-5" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.95H1.2v3.15C3.18 21.31 7.22 24 12 24z"/>
+                  <path fill="#FBBC05" d="M5.28 14.25c-.25-.72-.38-1.5-.38-2.25s.13-1.53.38-2.25V6.6H1.2C.44 8.14 0 9.99 0 12s.44 3.86 1.2 5.4l4.08-3.15z"/>
+                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.22 0 3.18 2.69 1.2 6.6l4.08 3.15c.95-2.84 3.6-4.95 6.72-4.95z"/>
+                </svg>
+                <span>Continue with Google</span>
               </button>
             </form>
           )}
