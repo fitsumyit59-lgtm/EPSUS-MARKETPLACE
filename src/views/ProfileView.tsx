@@ -5,7 +5,6 @@ import {
   KeyRound,
   LogOut,
   MapPin,
-  Palette,
   Settings,
   User as UserIcon,
 } from 'lucide-react';
@@ -185,20 +184,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </p>
           </button>
 
-          <button
-            type="button"
-            onClick={() => onOpenSettings('theme')}
-            className="min-h-[64px] p-4 sm:p-5 rounded-2xl sm:rounded-3xl border de-surface text-left space-y-2 de-card-lift active:scale-[0.99]"
-          >
-            <div className="flex items-center justify-between">
-              <Palette className="w-5 h-5 de-text-accent" />
-              <ArrowRight className="w-4 h-4 text-[var(--text-muted)]" />
-            </div>
-            <div className="font-display text-base font-extrabold">Interactive Theme Studio</div>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Switch themes, light/dark modes, and custom accent highlights.
-            </p>
-          </button>
+
         </div>
       </div>
     </PageStage>

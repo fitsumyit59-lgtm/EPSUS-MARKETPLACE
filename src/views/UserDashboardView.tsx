@@ -146,6 +146,37 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
         </motion.button>
       )}
 
+      {/* Cinematic Dashboard Video Banner */}
+      {settings.dashboardVideoEnabled && settings.dashboardVideoUrl && (
+        <section className="relative rounded-3xl overflow-hidden border de-surface min-h-[320px] sm:min-h-[420px] lg:min-h-[480px] flex flex-col justify-end p-6 sm:p-10 shadow-2xl bg-black">
+          <video
+            src={resolveMediaUrl(settings.dashboardVideoUrl)}
+            poster={settings.dashboardVideoPosterUrl ? resolveMediaUrl(settings.dashboardVideoPosterUrl) : undefined}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            className="absolute inset-0 w-full h-full object-cover pointer-events-none opacity-65"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-transparent to-transparent pointer-events-none" />
+
+          <div className="relative z-10 max-w-2xl space-y-3">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-[11px] font-mono uppercase tracking-[0.2em] de-text-accent">
+              <Sparkles className="w-3.5 h-3.5" />
+              Cinematic Experience Stage
+            </span>
+            <h2 className="font-display text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight">
+              {settings.platformName} 2026
+            </h2>
+            <p className="text-sm sm:text-base text-zinc-200 max-w-lg leading-relaxed">
+              {settings.tagline || 'Curated concerts, summits, and immersive live cultural gatherings.'}
+            </p>
+          </div>
+        </section>
+      )}
+
       {/* Personalized Welcome Strip */}
       <section className="rounded-3xl border de-surface de-hero-mesh p-4 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
         <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
@@ -197,14 +228,7 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
               Admin Console
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => onNavigateTab('settings', { settingsSection: 'theme' })}
-            className="min-h-[44px] px-4 rounded-xl border de-surface-subtle text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 hover:border-[var(--accent)]"
-          >
-            <Palette className="w-4 h-4 de-text-accent" />
-            Theme Studio
-          </button>
+
           <button
             type="button"
             onClick={() => onNavigateTab('explore')}

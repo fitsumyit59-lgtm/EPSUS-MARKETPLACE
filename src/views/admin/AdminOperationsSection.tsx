@@ -147,6 +147,11 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
   const [brandAccentColor, setBrandAccentColor] = useState(settings.brandAccentColor || '');
   const [brandLogoUrl, setBrandLogoUrl] = useState(settings.brandLogoUrl || '');
   const [heroBannerMessage, setHeroBannerMessage] = useState(settings.heroBannerMessage || '');
+  const [dashboardVideoEnabled, setDashboardVideoEnabled] = useState(settings.dashboardVideoEnabled ?? false);
+  const [dashboardVideoUrl, setDashboardVideoUrl] = useState(settings.dashboardVideoUrl || '');
+  const [dashboardVideoPosterUrl, setDashboardVideoPosterUrl] = useState(settings.dashboardVideoPosterUrl || '');
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [uploadingPoster, setUploadingPoster] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [applyDefaultToSelf, setApplyDefaultToSelf] = useState(true);
@@ -205,6 +210,9 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
     setBrandAccentColor(settings.brandAccentColor || '');
     setBrandLogoUrl(settings.brandLogoUrl || '');
     setHeroBannerMessage(settings.heroBannerMessage || '');
+    setDashboardVideoEnabled(settings.dashboardVideoEnabled ?? false);
+    setDashboardVideoUrl(settings.dashboardVideoUrl || '');
+    setDashboardVideoPosterUrl(settings.dashboardVideoPosterUrl || '');
   }, [settings]);
 
   useOverlayDismiss(Boolean(selectedUserHistory), () => setSelectedUserHistory(null));
@@ -514,6 +522,39 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
     }
   };
 
+  const handleDashboardVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingVideo(true);
+    try {
+      const prepared = await prepareMediaForUpload(file, 'posters');
+      const uploaded = await api.uploadMedia(prepared, 'posters');
+      setDashboardVideoUrl(uploaded.url);
+      setDashboardVideoEnabled(true);
+      onToast('success', 'Cinematic dashboard video uploaded successfully.');
+    } catch (err: any) {
+      onToast('error', err.message || 'Could not upload dashboard video.');
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
+
+  const handleDashboardPosterUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingPoster(true);
+    try {
+      const prepared = await prepareMediaForUpload(file, 'posters');
+      const uploaded = await api.uploadMedia(prepared, 'posters');
+      setDashboardVideoPosterUrl(uploaded.url);
+      onToast('success', 'Fallback poster image uploaded successfully.');
+    } catch (err: any) {
+      onToast('error', err.message || 'Could not upload poster image.');
+    } finally {
+      setUploadingPoster(false);
+    }
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanedAccent = brandAccentColor.trim();
@@ -544,6 +585,9 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
         brandAccentColor: cleanedAccent,
         brandLogoUrl: brandLogoUrl.trim(),
         heroBannerMessage: heroBannerMessage.trim(),
+        dashboardVideoEnabled,
+        dashboardVideoUrl: dashboardVideoUrl.trim(),
+        dashboardVideoPosterUrl: dashboardVideoPosterUrl.trim(),
       });
       lastSettingsUpdatedRef.current = res.settings.updatedAt;
       onSettingsUpdated(res.settings);
@@ -1565,28 +1609,12 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
     <PageStage className="space-y-7 max-w-4xl">
       <div>
         <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
-          General Platform &amp; Theme Controls
+          General Platform Settings
         </h2>
         <p className="text-sm text-[var(--text-secondary)]">
-          Switch your own active workspace theme cleanly, configure global default theme policies, and manage platform settings.
+          Configure global platform settings, support contacts, and default platform parameters.
         </p>
       </div>
-
-      {onSaveThemePreferences && (
-        <InteractiveThemeStudio
-          settings={settings}
-          activePreset={activePreset}
-          colorMode={colorMode}
-          activeAccent={activeAccent}
-          onPreviewTheme={onPreviewTheme}
-          onClearPreview={onClearPreview}
-          onSaveThemePreferences={onSaveThemePreferences}
-          onToast={onToast}
-          allowAllThemes
-          title="Admin Interactive Theme Studio"
-          description="Change your own active Admin & User workspace theme immediately without waiting or losing changes on navigation."
-        />
-      )}
 
       <form
         onSubmit={handleSaveSettings}
@@ -1686,6 +1714,99 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
             />
             Pause new ticket checkouts (Maintenance Mode)
           </label>
+        </div>
+
+        <div className="space-y-4 pt-6 border-t border-[var(--surface-border)]">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-display text-lg font-bold">Dashboard Cinematic Video Background</h3>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Control the immersive background video displayed at the top of the user dashboard.
+              </p>
+            </div>
+            <label className="flex items-center gap-2 cursor-pointer font-semibold text-xs">
+              <input
+                type="checkbox"
+                checked={dashboardVideoEnabled}
+                onChange={(e) => setDashboardVideoEnabled(e.target.checked)}
+                className="rounded accent-[var(--accent)]"
+              />
+              Enable Video Background
+            </label>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                Video URL (MP4 / WebM)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={dashboardVideoUrl}
+                  onChange={(e) => setDashboardVideoUrl(e.target.value)}
+                  placeholder="/uploads/events/video.mp4 or https://..."
+                  className="w-full h-11 px-3.5 rounded-xl de-input font-mono text-xs"
+                />
+                <label className="min-h-[44px] px-3.5 rounded-xl de-surface border hover:border-[var(--accent)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{uploadingVideo ? 'Uploading...' : 'Upload'}</span>
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm,video/ogg"
+                    className="hidden"
+                    onChange={handleDashboardVideoUpload}
+                    disabled={uploadingVideo}
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                Fallback Poster Image URL
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={dashboardVideoPosterUrl}
+                  onChange={(e) => setDashboardVideoPosterUrl(e.target.value)}
+                  placeholder="/uploads/events/poster.jpg or https://..."
+                  className="w-full h-11 px-3.5 rounded-xl de-input font-mono text-xs"
+                />
+                <label className="min-h-[44px] px-3.5 rounded-xl de-surface border hover:border-[var(--accent)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{uploadingPoster ? 'Uploading...' : 'Upload'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleDashboardPosterUpload}
+                    disabled={uploadingPoster}
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {dashboardVideoUrl && (
+            <div className="rounded-2xl border de-surface p-4 space-y-3">
+              <div className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                Live Video Preview
+              </div>
+              <div className="aspect-[16/9] max-h-[220px] rounded-xl overflow-hidden bg-black relative">
+                <video
+                  src={resolveMediaUrl(dashboardVideoUrl)}
+                  poster={dashboardVideoPosterUrl ? resolveMediaUrl(dashboardVideoPosterUrl) : undefined}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="space-y-5 pt-4 border-t border-[var(--surface-border)]">

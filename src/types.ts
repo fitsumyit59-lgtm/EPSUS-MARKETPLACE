@@ -297,6 +297,17 @@ export interface PlatformSettings {
   brandAccentColor?: string;
   brandLogoUrl?: string;
   heroBannerMessage?: string;
+  dashboardVideoEnabled?: boolean;
+  dashboardVideoUrl?: string;
+  dashboardVideoPosterUrl?: string;
+  dashboardVideoLibrary?: Array<{
+    id: string;
+    url: string;
+    posterUrl?: string;
+    title: string;
+    createdAt: string;
+    isActive?: boolean;
+  }>;
   updatedAt: string;
 }
 

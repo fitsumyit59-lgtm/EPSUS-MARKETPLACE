@@ -9,13 +9,10 @@ import {
   Eye,
   EyeOff,
   KeyRound,
-  Moon,
-  Palette,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
-  Sun,
   Ticket,
 } from 'lucide-react';
 import { auth, googleAuthProvider } from '../lib/firebase';
@@ -49,7 +46,6 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   const [mode, setMode] = useState<AuthMode>('login');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [themeBarOpen, setThemeBarOpen] = useState(false);
 
   // Login state
   const [loginIdentifier, setLoginIdentifier] = useState('');
@@ -314,15 +310,12 @@ export const AuthGate: React.FC<AuthGateProps> = ({
 
         <div className="relative z-10 flex items-center justify-between text-xs text-zinc-400">
           <span>© 2026 TEAM DYNAMIC · {platformTitle}</span>
-          <span className="font-mono uppercase tracking-wider text-[11px] de-text-accent">
-            {THEMES[activePreset]?.name}
-          </span>
         </div>
       </div>
 
       {/* Right Authentication Form Column */}
       <div className="lg:col-span-6 xl:col-span-5 flex flex-col justify-between px-6 py-8 sm:px-10 md:px-14 de-canvas de-hero-mesh relative">
-        {/* Top Row: Mobile Brand + Live Theme Switcher */}
+        {/* Top Row: Mobile Brand */}
         <div className="flex items-center justify-between gap-3">
           <div className="lg:hidden">
             <BrandMark
@@ -333,65 +326,6 @@ export const AuthGate: React.FC<AuthGateProps> = ({
             />
           </div>
           <div className="hidden lg:block" />
-
-          {onQuickThemeChange && (
-            <div className="flex items-center gap-2 relative">
-              <button
-                type="button"
-                onClick={() =>
-                  onQuickThemeChange(activePreset, colorMode === 'dark' ? 'light' : 'dark')
-                }
-                className="w-10 h-10 rounded-xl border de-surface flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)]"
-                aria-label="Toggle color mode"
-              >
-                {colorMode === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => setThemeBarOpen((v) => !v)}
-                className="h-10 px-3 rounded-xl border de-surface text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--accent)]"
-              >
-                <Palette className="w-3.5 h-3.5 de-text-accent" />
-                <span className="hidden sm:inline">{THEMES[activePreset]?.name}</span>
-              </button>
-
-              {themeBarOpen && (
-                <div className="absolute right-0 top-12 z-30 w-64 rounded-2xl border de-modal p-3 space-y-1.5 animate-modal-reveal">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] px-1 pb-1">
-                    Preview Atmosphere
-                  </div>
-                  {enabledThemes.map((id) => {
-                    const def = THEMES[id];
-                    const selected = activePreset === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => {
-                          onQuickThemeChange(id, colorMode);
-                          setThemeBarOpen(false);
-                        }}
-                        className={`w-full px-3 py-2 rounded-xl text-left text-xs font-semibold flex items-center justify-between ${
-                          selected
-                            ? 'de-bg-accent'
-                            : 'hover:bg-[var(--surface-subtle)] text-[var(--text-primary)]'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          <span
-                            className="w-3 h-3 rounded-full border border-white/30"
-                            style={{ backgroundColor: def.dark.accent }}
-                          />
-                          {def.name}
-                        </span>
-                        <span className="text-[10px] font-mono opacity-75">{def.badge}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
         </div>
 
         {/* Center Form */}

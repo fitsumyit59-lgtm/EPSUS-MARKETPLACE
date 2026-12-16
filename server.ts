@@ -179,6 +179,17 @@ interface DatabaseSchema {
     brandAccentColor?: string;
     brandLogoUrl?: string;
     heroBannerMessage?: string;
+    dashboardVideoEnabled?: boolean;
+    dashboardVideoUrl?: string;
+    dashboardVideoPosterUrl?: string;
+    dashboardVideoLibrary?: Array<{
+      id: string;
+      url: string;
+      posterUrl?: string;
+      title: string;
+      createdAt: string;
+      isActive?: boolean;
+    }>;
     updatedAt: string;
   };
   activityLogs: any[];
@@ -629,6 +640,10 @@ function createInitialDb(): DatabaseSchema {
       brandAccentColor: '',
       brandLogoUrl: '',
       heroBannerMessage: '',
+      dashboardVideoEnabled: false,
+      dashboardVideoUrl: '',
+      dashboardVideoPosterUrl: '',
+      dashboardVideoLibrary: [],
       updatedAt: nowIso,
     },
     activityLogs: [
@@ -1130,9 +1145,7 @@ function logActivity(actorId: string, actorName: string, action: string, entityT
     details,
     createdAt: new Date().toISOString(),
   });
-  if (db.activityLogs.length > 300) {
-    db.activityLogs = db.activityLogs.slice(0, 300);
-  }
+
 }
 
 function createUserNotification(
@@ -1784,9 +1797,7 @@ app.post('/api/auth/forgot-password', (req, res) => {
     expiresAt,
   };
   db.passwordRecoveryRequests.unshift(reqRecord);
-  if (db.passwordRecoveryRequests.length > 500) {
-    db.passwordRecoveryRequests = db.passwordRecoveryRequests.slice(0, 500);
-  }
+
 
   for (const admin of db.users.filter((u) => u.role === 'admin' && u.status === 'active')) {
     createUserNotification(
@@ -2162,9 +2173,7 @@ app.post('/api/uploads', requireAuth, (req, res) => {
   const assetRecord = mirrorUploadedFile(STORAGE_PATHS, `${targetFolder}/${safeName}`, buffer);
   if (!Array.isArray(db.mediaAssets)) db.mediaAssets = [];
   db.mediaAssets.unshift(assetRecord);
-  if (db.mediaAssets.length > 5000) {
-    db.mediaAssets = db.mediaAssets.slice(0, 5000);
-  }
+
   saveDatabaseSync(false);
 
   res.status(201).json({
@@ -4185,6 +4194,10 @@ app.put('/api/admin/settings', requireAuth, requireAdmin, (req, res) => {
     brandAccentColor: nextBrandAccent,
     brandLogoUrl: nextLogoUrl,
     heroBannerMessage: body.heroBannerMessage !== undefined ? String(body.heroBannerMessage || '').trim().slice(0, 200) : (db.platformSettings.heroBannerMessage || ''),
+    dashboardVideoEnabled: body.dashboardVideoEnabled !== undefined ? Boolean(body.dashboardVideoEnabled) : (db.platformSettings.dashboardVideoEnabled ?? false),
+    dashboardVideoUrl: body.dashboardVideoUrl !== undefined ? sanitizeEventMediaUrl(body.dashboardVideoUrl) : (db.platformSettings.dashboardVideoUrl || ''),
+    dashboardVideoPosterUrl: body.dashboardVideoPosterUrl !== undefined ? sanitizeEventMediaUrl(body.dashboardVideoPosterUrl) : (db.platformSettings.dashboardVideoPosterUrl || ''),
+    dashboardVideoLibrary: Array.isArray(body.dashboardVideoLibrary) ? body.dashboardVideoLibrary : (db.platformSettings.dashboardVideoLibrary || []),
     updatedAt: new Date().toISOString(),
   };
   logActivity(admin.id, admin.fullName, 'SETTINGS_UPDATED', 'settings', 'platform', 'Updated platform configuration.');
