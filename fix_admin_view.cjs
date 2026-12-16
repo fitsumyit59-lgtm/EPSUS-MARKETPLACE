@@ -1,24 +1,15 @@
 const fs = require('fs');
+let content = fs.readFileSync('src/views/AdminView.tsx', 'utf8');
 
-let code = fs.readFileSync('src/views/AdminView.tsx', 'utf8');
-
-// Fix API calls
-code = code.replace(/api\.getAdminAnalytics\(\)/g, 'api.getAdminStats()');
-code = code.replace(/api\.getAllOrders\(\)/g, 'api.getAdminOrders()');
-
-// Fix Dashboard stats mapping
-code = code.replace(
-  /stats\?\.activeUsersToday \|\| 0/g,
-  'stats?.totalUsers || 0'
+// The main layout contains a mobile overlay and desktop sidebar.
+// Let's improve the header styling and the tabs.
+content = content.replace(
+  `bg-zinc-950 border-r border-zinc-800`,
+  `bg-zinc-950 border-r border-zinc-800/80`
 );
-code = code.replace(
-  /stats\?\.revenueToday \|\| 0/g,
-  'stats?.monthlyRevenueEtb || 0'
-);
-code = code.replace(
-  /stats\?\.pendingVerifications \|\| 0/g,
-  'stats?.pendingApprovalsCount || 0'
+content = content.replace(
+  `shadow-[0_0_20px_rgba(16,185,129,0.2)]`,
+  ``
 );
 
-fs.writeFileSync('src/views/AdminView.tsx', code, 'utf8');
-console.log('Fixed AdminView.tsx');
+fs.writeFileSync('src/views/AdminView.tsx', content, 'utf8');

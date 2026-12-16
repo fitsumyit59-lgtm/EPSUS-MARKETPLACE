@@ -1,1231 +1,1518 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import {
+  ArrowLeft,
+  Bell,
+  Camera,
+  Compass,
+  Home,
+  LogOut,
+  Moon,
+  Settings as SettingsIcon,
+  ShieldCheck,
+  Sun,
+  Ticket,
+  User as UserIcon,
+  WifiOff,
+  Wrench,
+} from 'lucide-react';
+import {
+  AdminTabId,
+  Announcement,
+  AppNotification,
+  DigitalTicket,
+  EventCategoryItem,
+  EventItem,
+  EventMemory,
+  PaymentMethod,
+  PlatformSettings,
+  ThemePresetId,
+  TicketOrder,
+  User,
+  UserTabId,
+} from './types';
+import { api, setSessionToken } from './services/api';
+import { RealtimePacket, RealtimeStatus, realtimeClient } from './services/realtime';
+import { resolveMediaUrl } from './lib/media';
+import { BrandMark } from './components/BrandMark';
+import { AuthGate } from './components/AuthGate';
+import { ToastMessage, ToastStack } from './components/ToastBanner';
+import { EASE_SMOOTH } from './components/MotionPrimitives';
+import { UserDashboardView } from './views/UserDashboardView';
+import {
+  RouteState,
+  SettingsSectionId,
+  getRouteLabel,
+  parseHashToRoute,
+  routeKey,
+  routeToHash,
+  shouldIgnoreAppPopstate,
+} from './lib/navigation';
+import {
+  ALL_THEME_IDS,
+  StoredThemePreference,
+  THEMES,
+  applyThemeToDocument,
+  readStoredThemePreference,
+  resolveEffectiveTheme,
+  writeStoredThemePreference,
+} from './lib/themes';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { User, Product, NotificationItem, ChatThread, UserRole, ThemeId, ShareableItem } from './types';
-import { api, getCachedUser, setAuthToken, cacheUserSession } from './services/api';
-import { playNotificationSound } from './lib/sound';
-import { ShareProvider } from './context/ShareContext';
-import { NavigationStateProvider } from './context/NavigationStateContext';
-import { saveViewState, getViewState, parseUrlParams, syncUrlParams } from './services/navigationState';
+const loadExploreView = () => import('./views/ExploreEventsView');
+const loadTicketsView = () => import('./views/MyTicketsView');
+const loadMemoriesView = () => import('./views/EventMemoriesView');
+const loadNotificationsView = () => import('./views/NotificationsView');
+const loadProfileView = () => import('./views/ProfileView');
+const loadSettingsView = () => import('./views/SettingsView');
+const loadAdminPortal = () => import('./views/admin/AdminPortal');
 
-import { Header } from './components/Header';
-import { Sidebar } from './components/Sidebar';
-import { BottomNav } from './components/BottomNav';
-import { PWAInstallBanner } from './components/PWAInstallBanner';
-import { ThemeModal, THEME_OPTIONS } from './components/ThemeModal';
-import { NotificationModal } from './components/NotificationModal';
-import { OrderModal } from './components/OrderModal';
-import { AuthModal } from './components/AuthModal';
-import { BirthdaySurpriseModal } from './components/BirthdaySurpriseModal';
-import { Logo } from './components/Logo';
-import { EusAiCoreAssistant } from './components/EusAiCoreAssistant';
-import { PullToRefresh } from './components/PullToRefresh';
+const ExploreEventsView = lazy(() =>
+  loadExploreView().then((m) => ({ default: m.ExploreEventsView }))
+);
+const MyTicketsView = lazy(() =>
+  loadTicketsView().then((m) => ({ default: m.MyTicketsView }))
+);
+const EventMemoriesView = lazy(() =>
+  loadMemoriesView().then((m) => ({ default: m.EventMemoriesView }))
+);
+const NotificationsView = lazy(() =>
+  loadNotificationsView().then((m) => ({ default: m.NotificationsView }))
+);
+const ProfileView = lazy(() =>
+  loadProfileView().then((m) => ({ default: m.ProfileView }))
+);
+const SettingsView = lazy(() =>
+  loadSettingsView().then((m) => ({ default: m.SettingsView }))
+);
+const AdminPortal = lazy(() =>
+  loadAdminPortal().then((m) => ({ default: m.AdminPortal }))
+);
 
-import { HomeView } from './views/HomeView';
-import { ExploreView } from './views/ExploreView';
-import { ProductDetailView } from './views/ProductDetailView';
-import { SellView } from './views/SellView';
-import { AdminView } from './views/AdminView';
-import { ServicesView } from './views/ServicesView';
-import { ChatView } from './views/ChatView';
-import { OrdersView } from './views/OrdersView';
-import { ProfileView } from './views/ProfileView';
-import { SettingsView } from './views/SettingsView';
-import { CommunityView } from './views/CommunityView';
-import { WorkspaceView } from './views/WorkspaceView';
-import { AnnouncementChannelView } from './views/AnnouncementChannelView';
-import { NotificationsView } from './views/NotificationsView';
-import { ClipUploadModal } from './components/social/ClipUploadModal';
-import { NotificationProvider } from './context/NotificationContext';
-import { NotificationToastBanner } from './components/notifications/NotificationToastBanner';
-import { FirebaseProvider } from './context/FirebaseContext';
+const PUBLIC_CATALOG_CACHE_KEY = 'dynamic_events_public_cache_v1';
 
-export default function App() {
-  const [currentUser, setCurrentUser] = useState<User | null>(() => getCachedUser());
-  const [anonymousAdmin, setAnonymousAdmin] = useState<boolean>(() => {
-    return localStorage.getItem('eus_anonymous_admin') === 'true';
-  });
+const DEFAULT_SETTINGS: PlatformSettings = {
+  platformName: 'Dynamic Atelier',
+  tagline: 'Curated Experiences. Verified Passes.',
+  currency: 'ETB',
+  supportEmail: 'support@dynamicatelier.com',
+  supportPhone: '+251 911 000 000',
+  allowMemoriesUploads: true,
+  requireVerificationToBuy: false,
+  maintenanceMode: false,
+  maxTicketsPerOrder: 10,
+  defaultThemePreset: 'dynamic-original',
+  defaultColorMode: 'dark',
+  enabledThemes: [...ALL_THEME_IDS],
+  brandAccentColor: '',
+  brandLogoUrl: '',
+  heroBannerMessage: '',
+  updatedAt: new Date().toISOString(),
+};
+
+function readPublicCache(): {
+  events?: EventItem[];
+  paymentMethods?: PaymentMethod[];
+  settings?: PlatformSettings;
+} {
+  try {
+    const raw = localStorage.getItem(PUBLIC_CATALOG_CACHE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writePublicCache(
+  events: EventItem[],
+  paymentMethods: PaymentMethod[],
+  settings: PlatformSettings
+) {
+  try {
+    localStorage.setItem(
+      PUBLIC_CATALOG_CACHE_KEY,
+      JSON.stringify({ events, paymentMethods, settings })
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function ViewSkeleton() {
+  return (
+    <div className="space-y-6 animate-fade-in" aria-busy="true" aria-label="Loading view">
+      <div className="h-10 w-64 rounded-2xl de-skeleton" />
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="h-64 rounded-3xl de-skeleton border border-[var(--surface-border)]" />
+        <div className="h-64 rounded-3xl de-skeleton border border-[var(--surface-border)] hidden sm:block" />
+        <div className="h-64 rounded-3xl de-skeleton border border-[var(--surface-border)] hidden lg:block" />
+      </div>
+    </div>
+  );
+}
+
+export function App() {
+  const initialPublic = useRef(readPublicCache());
+
+  const [loading, setLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [events, setEvents] = useState<EventItem[]>(initialPublic.current.events || []);
+  const [categories, setCategories] = useState<EventCategoryItem[]>([]);
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(
+    initialPublic.current.paymentMethods || []
+  );
+  const [memories, setMemories] = useState<EventMemory[]>([]);
+  const [hasMoreMemories, setHasMoreMemories] = useState(false);
+  const [orders, setOrders] = useState<TicketOrder[]>([]);
+  const [tickets, setTickets] = useState<DigitalTicket[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [settings, setSettings] = useState<PlatformSettings>(
+    initialPublic.current.settings || DEFAULT_SETTINGS
+  );
+
+  // Centralized hash & history routing
+  const initialRoute = useRef<RouteState>(
+    typeof window !== 'undefined'
+      ? parseHashToRoute(window.location.hash, true)
+      : { mode: 'user', tab: 'home' }
+  );
+  const [route, setRoute] = useState<RouteState>(initialRoute.current);
+  const historyStackRef = useRef<RouteState[]>([initialRoute.current]);
+  const [historyCount, setHistoryCount] = useState(1);
+  const nativeHistoryDepthRef = useRef(0);
+  const scrollPositionsRef = useRef<Map<string, number>>(new Map());
+  const routeRef = useRef<RouteState>(initialRoute.current);
 
   useEffect(() => {
-    localStorage.setItem('eus_anonymous_admin', anonymousAdmin ? 'true' : 'false');
-  }, [anonymousAdmin]);
+    routeRef.current = route;
+  }, [route]);
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [chats, setChats] = useState<ChatThread[]>([]);
-  const [isClipUploadOpen, setIsClipUploadOpen] = useState(false);
+  // Preserved Explore filter state across forward/back navigation
+  const [exploreSearch, setExploreSearch] = useState('');
+  const [exploreCategory, setExploreCategory] = useState('All');
+  const [exploreSortBy, setExploreSortBy] = useState<'date' | 'price-asc' | 'price-desc'>('date');
 
-  const [activeView, setActiveView] = useState<string>(() => {
-    const params = parseUrlParams();
-    const path = window.location.pathname.substring(1);
-    const validViews = ['home', 'search', 'community', 'explore', 'services', 'sell', 'chats', 'profile', 'orders', 'admin', 'notifications', 'settings', 'workspace', 'announcements', 'detail'];
-    if (params.view && validViews.includes(params.view)) return params.view;
-    if (params.productId) return 'detail';
-    if (validViews.includes(path)) return path;
-    return 'home';
-  });
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [viewingUserId, setViewingUserId] = useState<string | null>(() => {
-    const params = parseUrlParams();
-    return params.userId || null;
-  });
+  // Centralized Theme Engine state (restored immediately from localStorage, synced to server profile)
+  const [localThemePref, setLocalThemePref] = useState<StoredThemePreference>(() =>
+    readStoredThemePreference()
+  );
+  const [themePreview, setThemePreview] = useState<{
+    preset: ThemePresetId;
+    mode: 'dark' | 'light';
+    accent: string | null;
+  } | null>(null);
 
-  // Array shallow equality helper to prevent expensive JSON.stringify overhead during polling
-  const areItemsEqual = (prev: any[], next: any[]): boolean => {
-    if (prev === next) return true;
-    if (!prev || !next) return false;
-    if (prev.length !== next.length) return false;
-    for (let i = 0; i < prev.length; i++) {
-      if (!prev[i] || !next[i]) return false;
-      if (prev[i] && next[i] && prev[i].id !== next[i].id) return false;
-      const pTime = prev[i].updatedAt || prev[i].createdAt;
-      const nTime = next[i].updatedAt || next[i].createdAt;
-      if (pTime !== nTime) return false;
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [realtimeStatus, setRealtimeStatus] = useState<RealtimeStatus>('connecting');
+
+  const stateVersionRef = useRef<number>(0);
+  const currentUserRef = useRef<User | null>(null);
+  const seenNotificationIdsRef = useRef<Set<string>>(new Set());
+  const themeSaveSeqRef = useRef<number>(0);
+
+  useEffect(() => {
+    currentUserRef.current = currentUser;
+  }, [currentUser]);
+
+  const effectiveTheme = resolveEffectiveTheme(currentUser, settings, localThemePref);
+  const activeDisplayTheme = themePreview
+    ? {
+        preset: themePreview.preset,
+        colorMode: themePreview.mode,
+        accentColor: themePreview.accent,
+      }
+    : effectiveTheme;
+
+  // Apply CSS design tokens whenever theme changes + keep local cache warm when authenticated
+  useEffect(() => {
+    applyThemeToDocument(
+      activeDisplayTheme.preset,
+      activeDisplayTheme.colorMode,
+      activeDisplayTheme.accentColor
+    );
+    if (!themePreview && currentUser) {
+      writeStoredThemePreference({
+        preset: currentUser.preferences?.followPlatformDefault
+          ? null
+          : effectiveTheme.preset,
+        colorMode: effectiveTheme.colorMode,
+        accentColor: effectiveTheme.accentColor,
+        followPlatformDefault: Boolean(currentUser.preferences?.followPlatformDefault),
+      });
     }
-    return true;
-  };
+  }, [
+    activeDisplayTheme.preset,
+    activeDisplayTheme.colorMode,
+    activeDisplayTheme.accentColor,
+    themePreview,
+    currentUser,
+    effectiveTheme.preset,
+    effectiveTheme.colorMode,
+    effectiveTheme.accentColor,
+  ]);
 
-  // Sync state with history for back button support
-  useEffect(() => {
-    const handlePopState = (event: PopStateEvent) => {
-      const state = event.state;
-      const urlParams = parseUrlParams();
+  const pushToast = useCallback((type: 'success' | 'error' | 'info', text: string) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts((prev) => [...prev.slice(-3), { id, type, text }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4500);
+  }, []);
 
-      if (state) {
-        if (state.view) setActiveView(state.view);
-        setSelectedProduct(state.selectedProduct !== undefined ? state.selectedProduct : null);
-        setViewingUserId(state.viewingUserId !== undefined ? state.viewingUserId : null);
-        if (state.marketplaceCategory !== undefined) setMarketplaceCategory(state.marketplaceCategory);
-        
-        // Modal states
-        setIsAuthModalOpen(!!state.isAuthModalOpen);
-        setIsOrderModalOpen(!!state.isOrderModalOpen);
-        setIsNotifOpen(!!state.isNotifOpen);
-        setIsThemeModalOpen(!!state.isThemeModalOpen);
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const restoreScrollFor = useCallback((target: RouteState, scrollToTop = false) => {
+    requestAnimationFrame(() => {
+      if (scrollToTop) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        return;
+      }
+      const saved = scrollPositionsRef.current.get(routeKey(target)) ?? 0;
+      window.scrollTo({ top: saved, behavior: 'auto' });
+    });
+  }, []);
+
+  const navigateTo = useCallback(
+    (nextRaw: RouteState, opts?: { replace?: boolean; resetScroll?: boolean }) => {
+      const isAdmin = currentUserRef.current?.role === 'admin';
+      const next: RouteState =
+        nextRaw.mode === 'admin' && !isAdmin ? { mode: 'user', tab: 'home' } : nextRaw;
+
+      const cur = routeRef.current;
+      if (routeKey(cur) === routeKey(next)) return;
+
+      scrollPositionsRef.current.set(routeKey(cur), window.scrollY);
+      const nextHash = routeToHash(next);
+
+      if (opts?.replace) {
+        const stack = [...historyStackRef.current];
+        stack[stack.length - 1] = next;
+        historyStackRef.current = stack;
+        setHistoryCount(stack.length);
+        try {
+          window.history.replaceState({ route: next }, '', nextHash);
+        } catch {
+          window.location.hash = nextHash;
+        }
       } else {
-        const pathView = window.location.pathname.substring(1);
-        const queryView = urlParams.view;
-        const validViews = ['home', 'search', 'community', 'explore', 'services', 'sell', 'chats', 'profile', 'orders', 'admin', 'notifications', 'settings', 'workspace', 'announcements', 'detail'];
-        const view = (queryView && validViews.includes(queryView)) ? queryView : (validViews.includes(pathView) ? pathView : 'home');
-        setActiveView(view as any);
-        
-        // Recover other state from query if needed
-        if (urlParams.userId) setViewingUserId(urlParams.userId);
-        if (urlParams.modal === 'auth') setIsAuthModalOpen(true);
+        const stack = [...historyStackRef.current, next].slice(-40);
+        historyStackRef.current = stack;
+        setHistoryCount(stack.length);
+        nativeHistoryDepthRef.current += 1;
+        try {
+          window.history.pushState({ route: next }, '', nextHash);
+        } catch {
+          window.location.hash = nextHash;
+        }
+      }
+
+      setRoute(next);
+      restoreScrollFor(next, opts?.resetScroll ?? true);
+    },
+    [restoreScrollFor]
+  );
+
+  const goBack = useCallback(() => {
+    if (nativeHistoryDepthRef.current > 0) {
+      window.history.back();
+      return;
+    }
+
+    if (historyStackRef.current.length > 1) {
+      scrollPositionsRef.current.set(routeKey(routeRef.current), window.scrollY);
+      const stack = historyStackRef.current.slice(0, -1);
+      const prev = stack[stack.length - 1];
+      historyStackRef.current = stack;
+      setHistoryCount(stack.length);
+      try {
+        window.history.replaceState({ route: prev }, '', routeToHash(prev));
+      } catch {
+        window.location.hash = routeToHash(prev);
+      }
+      setRoute(prev);
+      restoreScrollFor(prev, false);
+      return;
+    }
+
+    const cur = routeRef.current;
+    if (cur.mode === 'user' && cur.tab === 'explore' && cur.eventId) {
+      navigateTo({ mode: 'user', tab: 'explore' }, { replace: true, resetScroll: false });
+    } else if (cur.mode === 'user' && cur.tab === 'tickets' && (cur.ticketId || cur.ticketsSubTab === 'orders')) {
+      navigateTo({ mode: 'user', tab: 'tickets', ticketsSubTab: 'passes' }, { replace: true, resetScroll: false });
+    } else if (cur.mode === 'admin' && cur.tab !== 'overview') {
+      navigateTo({ mode: 'admin', tab: 'overview' }, { replace: true });
+    } else {
+      navigateTo({ mode: 'user', tab: 'home' }, { replace: true });
+    }
+  }, [navigateTo, restoreScrollFor]);
+
+  useEffect(() => {
+    try {
+      window.history.replaceState({ route: routeRef.current }, '', routeToHash(routeRef.current));
+    } catch {
+      // ignore sandbox history error
+    }
+
+    const handlePopState = (event: PopStateEvent) => {
+      if (shouldIgnoreAppPopstate()) {
+        return;
+      }
+
+      scrollPositionsRef.current.set(routeKey(routeRef.current), window.scrollY);
+      if (nativeHistoryDepthRef.current > 0) {
+        nativeHistoryDepthRef.current -= 1;
+      }
+
+      const isAdmin = currentUserRef.current?.role === 'admin';
+      const stateRoute = event.state?.route as RouteState | undefined;
+      let target =
+        stateRoute && typeof stateRoute === 'object'
+          ? stateRoute.mode === 'admin' && !isAdmin
+            ? ({ mode: 'user', tab: 'home' } as RouteState)
+            : stateRoute
+          : parseHashToRoute(window.location.hash, isAdmin);
+
+      if (target.mode === 'admin' && !isAdmin) {
+        target = { mode: 'user', tab: 'home' };
+        try {
+          window.history.replaceState({ route: target }, '', routeToHash(target));
+        } catch {
+          // ignore
+        }
+      }
+
+      const stack = historyStackRef.current;
+      const targetK = routeKey(target);
+      if (stack.length >= 2 && routeKey(stack[stack.length - 2]) === targetK) {
+        historyStackRef.current = stack.slice(0, -1);
+      } else {
+        historyStackRef.current = [...stack, target].slice(-40);
+      }
+      setHistoryCount(historyStackRef.current.length);
+      setRoute(target);
+      restoreScrollFor(target, false);
+    };
+
+    const handleHashChange = () => {
+      const isAdmin = currentUserRef.current?.role === 'admin';
+      const parsed = parseHashToRoute(window.location.hash, isAdmin);
+      if (routeKey(parsed) !== routeKey(routeRef.current)) {
+        setRoute(parsed);
+        restoreScrollFor(parsed, false);
       }
     };
 
     window.addEventListener('popstate', handlePopState);
-    
-    // Initialize first state
-    if (!window.history.state) {
-      const urlParams = parseUrlParams();
-      const pathView = window.location.pathname.substring(1);
-      const queryView = urlParams.view;
-      const validViews = ['home', 'search', 'community', 'explore', 'services', 'sell', 'chats', 'profile', 'orders', 'admin', 'notifications', 'settings', 'workspace', 'announcements', 'detail'];
-      const view = (queryView && validViews.includes(queryView)) ? queryView : (validViews.includes(pathView) ? pathView : 'home');
-      window.history.replaceState({ view, viewingUserId: urlParams.userId || null }, '');
-      setActiveView(view as any);
-    }
-
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
-
-  const handleViewUserProfile = (userId: string) => {
-    setViewingUserId(userId);
-    setActiveView('profile');
-    window.history.pushState({ view: 'profile', viewingUserId: userId }, '', '/profile');
-    window.scrollTo(0, 0);
-  };
-
-  const handleOpenSharedItem = (item: ShareableItem) => {
-    if (!item) return;
-    if (item.type === 'product') {
-      const found = products.find(p => p && p.id === item.id);
-      if (found) {
-        setSelectedProduct(found);
-        setActiveView('home');
-        window.history.pushState({ view: 'home', selectedProduct: found }, '', '/home');
-      } else {
-        api.getProducts().then(list => {
-          const p = list.find(prod => prod && prod.id === item.id);
-          if (p) {
-            setSelectedProduct(p);
-            setActiveView('home');
-            window.history.pushState({ view: 'home', selectedProduct: p }, '', '/home');
-          } else {
-            showToast('Product listing no longer available');
-          }
-        }).catch(() => showToast('Could not load product details'));
-      }
-    } else if (item.type === 'profile') {
-      handleViewUserProfile(item.id);
-    } else if (item.type === 'post' || item.type === 'clip' || item.type === 'reel' || item.type === 'group') {
-      setActiveView('community');
-      window.history.pushState({ view: 'community' }, '', '/community');
-    } else if (item.type === 'service') {
-      setActiveView('services');
-      window.history.pushState({ view: 'services' }, '', '/services');
-    } else if (item.type === 'announcement') {
-      setActiveView('announcements');
-      window.history.pushState({ view: 'announcements' }, '', '/announcements');
-    } else {
-      showToast(`Opened "${item.title}"`);
-    }
-    window.scrollTo(0, 0);
-  };
-
-  const [selectedChatThread, setSelectedChatThread] = useState<ChatThread | null>(null);
-
-  const handleStartChatWithUser = async (targetUser: any) => {
-    if (!currentUser) {
-      setAuthMode('login');
-      setIsAuthModalOpen(true);
-      window.history.pushState({ ...window.history.state, isAuthModalOpen: true }, '');
-      showToast('Please sign in to message users or providers.');
-      return;
-    }
-    let targetUserId = targetUser?.userId || targetUser?.providerUserId;
-    if (!targetUserId && targetUser?.id && typeof targetUser.id === 'string' && !targetUser.id.startsWith('prov-') && !targetUser.id.startsWith('prod-')) {
-      targetUserId = targetUser.id;
-    }
-    
-    const targetName = targetUser?.name || targetUser?.user?.name || targetUser?.providerName || 'User';
-    
-    if (!targetUserId) {
-      console.warn('Attempted to start chat with invalid user ID:', targetUserId);
-      setActiveView('chats');
-      window.history.pushState({ view: 'chats' }, '', '/chats');
-      return;
-    }
-
-    try {
-      // Include service context if available
-      let initialMessage = `Hi ${targetName}!`;
-      if (targetUser?.requestId || targetUser?.serviceTitle) {
-        initialMessage = `Hi ${targetName}, I'm messaging you regarding the service: "${targetUser?.serviceTitle || 'Request'}" (Ref: ${targetUser?.requestId || 'Direct'})`;
-      }
-
-      const thread = await api.startDirectChat(targetUserId, initialMessage, { 
-        requestId: targetUser.requestId, 
-        serviceTitle: targetUser.serviceTitle 
-      });
-      setSelectedChatThread(thread);
-      showToast(`Started conversation with ${targetName}`);
-      setActiveView('chats');
-      window.history.pushState({ view: 'chats' }, '', '?view=chats');
-      await loadData();
-    } catch (err: any) {
-      console.error('Failed to start chat with user:', err);
-      setActiveView('chats');
-      window.history.pushState({ view: 'chats' }, '', '/chats');
-    }
-  };
-
-  const [isOrderModalOpen, setIsOrderModalOpen] = useState<boolean>(false);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
-  const [isNotifOpen, setIsNotifOpen] = useState<boolean>(false);
-  const [isThemeModalOpen, setIsThemeModalOpen] = useState<boolean>(false);
-  const [isAiAssistantOpen, setIsAiAssistantOpen] = useState<boolean>(false);
-  const [isMobileChatThreadOpen, setIsMobileChatThreadOpen] = useState<boolean>(false);
-  const [orderModalProduct, setOrderModalProduct] = useState<Product | null>(null);
-
-  // Pull to refresh state
-  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-  const mainDivRef = useRef<HTMLDivElement>(null);
-
-  const [currentTheme, setCurrentTheme] = useState<ThemeId>(() => {
-    const saved = localStorage.getItem('eus_theme_id');
-    return (saved as ThemeId) || 'dark-emerald';
-  });
-
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  // Shared Search & Category States for efficient Home <-> Explore navigation
-  const [marketplaceSearchQuery, setMarketplaceSearchQuery] = useState<string>('');
-  const [marketplaceCategory, setMarketplaceCategory] = useState<string>('All');
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', currentTheme);
-    localStorage.setItem('eus_theme_id', currentTheme);
-  }, [currentTheme]);
-
-  const [isBirthdaySurpriseOpen, setIsBirthdaySurpriseOpen] = useState(false);
-
-  useEffect(() => {
-    if (currentUser?.dob) {
-      const today = new Date();
-      const dobDate = new Date(currentUser.dob);
-      if (
-        today.getMonth() === dobDate.getMonth() &&
-        today.getDate() === dobDate.getDate()
-      ) {
-        const dismissedKey = `birthday_dismissed_${currentUser.id}_${today.getFullYear()}_${today.getMonth()}_${today.getDate()}`;
-        if (!localStorage.getItem(dismissedKey)) {
-          setIsBirthdaySurpriseOpen(true);
-        }
-      }
-    }
-  }, [currentUser?.id, currentUser?.dob]);
-
-  useEffect(() => {
-    const lastNotifiedVersion = localStorage.getItem('eus_last_version');
-    const CURRENT_VERSION = 'v1.4.0-bulletproof';
-    if (lastNotifiedVersion !== CURRENT_VERSION) {
-      localStorage.setItem('eus_last_version', CURRENT_VERSION);
-      setTimeout(() => {
-        showToast('✨ System Updated: All accounts, tweets, images & data are saved and protected.');
-      }, 1200);
-    }
-  }, []);
-
-  // Global Mobile Keyboard & Focus Auto-Scroll Handling
-  useEffect(() => {
-    const handleFocusIn = (e: FocusEvent) => {
-      const target = e.target as HTMLElement;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT')
-      ) {
-        // Wait for mobile soft keyboard animation
-        setTimeout(() => {
-          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 280);
-      }
-    };
-
-    const handleViewportResize = () => {
-      if (window.visualViewport) {
-        document.documentElement.style.setProperty(
-          '--vv-height',
-          `${window.visualViewport.height}px`
-        );
-      }
-    };
-
-    document.addEventListener('focusin', handleFocusIn);
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', handleViewportResize);
-      window.visualViewport.addEventListener('scroll', handleViewportResize);
-      handleViewportResize();
-    }
-
+    window.addEventListener('hashchange', handleHashChange);
     return () => {
-      document.removeEventListener('focusin', handleFocusIn);
-      if (window.visualViewport) {
-        window.visualViewport.removeEventListener('resize', handleViewportResize);
-        window.visualViewport.removeEventListener('scroll', handleViewportResize);
-      }
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('hashchange', handleHashChange);
     };
-  }, []);
-
-  const handleSelectTheme = (themeId: ThemeId) => {
-    setCurrentTheme(themeId);
-    const matched = THEME_OPTIONS.find((t) => t && t.id === themeId);
-    if (matched) {
-      showToast(`🎨 Theme set to ${matched.name} (${matched.mode.toUpperCase()} MODE)`);
-    }
-  };
-
-  const handleToggleDayNight = () => {
-    if (currentTheme.startsWith('light-')) {
-      handleSelectTheme('dark-emerald');
-    } else {
-      handleSelectTheme('light-day');
-    }
-  };
-
-  const currentThemeOption = THEME_OPTIONS.find((t) => t.id === currentTheme) || THEME_OPTIONS[0];
-  const accentColor = currentThemeOption.accentColor;
-
-  const processNotifications = (nList: NotificationItem[]): NotificationItem[] => {
-    const now = Date.now();
-    let readAnnouncements: string[] = [];
-    try {
-      readAnnouncements = JSON.parse(localStorage.getItem('eus_read_announcements') || '[]');
-    } catch {
-      // ignore
-    }
-    return nList
-      .filter(n => n && new Date(n.createdAt).getTime() <= now)
-      .map(n => {
-        if (n.userId === 'all' && n && readAnnouncements.includes(n.id)) {
-          return { ...n, read: true };
-        }
-        return n;
-      });
-  };
-
-  const loadData = async () => {
-    // 1. Load User (if authenticated) - if this fails, we just don't load the user
-    try {
-      if (api.isAuthenticated()) {
-        const u = await api.getCurrentUser();
-        if (u) {
-          setCurrentUser((prev) => (JSON.stringify(prev) === JSON.stringify(u) ? prev : u));
-        } else {
-          // Token invalid, clear it
-          setAuthToken(null);
-          cacheUserSession(null);
-        }
-      }
-    } catch (err) {
-      console.warn('Could not load current user, clearing session:', err);
-      // Clear token on auth failure
-      setAuthToken(null);
-      cacheUserSession(null);
-    }
-
-    // 2. Load General App Data
-    try {
-      const isAuth = api.isAuthenticated();
-      const [pList, nList, cList, aList] = await Promise.all([
-        api.getProducts({ adminMode: false }),
-        isAuth ? api.getNotifications() : Promise.resolve([] as NotificationItem[]),
-        isAuth ? api.getChats() : Promise.resolve([] as ChatThread[]),
-        api.getAnnouncements().catch(() => [] as NotificationItem[]),
-      ]);
-
-      const mergedNotifications = [...nList];
-      aList.forEach(ann => {
-        if (!mergedNotifications.some(n => n && ann && n.id === ann.id)) {
-          mergedNotifications.push(ann);
-        }
-      });
-
-      setNotifications((prev) => {
-        const validNList = processNotifications(mergedNotifications);
-        if (validNList.length > prev.length) {
-          const isMuted = localStorage.getItem('eus_notif_muted') === 'true';
-          if (!isMuted) {
-            playNotificationSound();
-          }
-        }
-        return areItemsEqual(prev, validNList) ? prev : validNList;
-      });
-      setProducts((prev) => (areItemsEqual(prev, pList) ? prev : pList));
-      setChats((prev) => (areItemsEqual(prev, cList) ? prev : cList));
-
-      // Resolve deep linked product details
-      const params = parseUrlParams();
-      if (params.productId && !selectedProduct) {
-        const found = pList.find((p) => p && p.id === params.productId);
-        if (found) {
-          setSelectedProduct(found);
-          if (activeView === 'detail' || params.view === 'detail') {
-            setActiveView('detail');
-          }
-        }
-      }
-    } catch (err: any) {
-      if (err?.message !== 'Failed to fetch' && !err?.message?.includes('Rate exceeded')) {
-        console.error('Error loading app data:', err);
-      }
-    }
-  };
-
-  const fastPoll = async () => {
-    if (document.hidden || !api.isAuthenticated()) return;
-    try {
-      const [nList, cList] = await Promise.all([
-        api.getNotifications(),
-        api.getChats(),
-      ]);
-      setNotifications((prev) => {
-        const validNList = processNotifications(nList);
-        if (validNList.length > prev.length) {
-          const isMuted = localStorage.getItem('eus_notif_muted') === 'true';
-          if (!isMuted) {
-            playNotificationSound();
-          }
-        }
-        return areItemsEqual(prev, validNList) ? prev : validNList;
-      });
-      setChats((prev) => (areItemsEqual(prev, cList) ? prev : cList));
-    } catch (err) {
-      // ignore silently for background fast poll
-    }
-  };
+  }, [restoreScrollFor]);
 
   useEffect(() => {
-    loadData();
-    // Real-time synchronization only when window is active
-    const pollInterval = setInterval(() => {
-      if (!document.hidden) loadData();
-    }, 25000);
-    const fastPollInterval = setInterval(() => {
-      if (!document.hidden) fastPoll();
-    }, 8000);
-
-    const handleVisibilityChange = () => {
-      if (!document.hidden) {
-        fastPoll();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      clearInterval(pollInterval);
-      clearInterval(fastPollInterval);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, []);
-
-  // Heartbeat presence tracker
-  useEffect(() => {
-    if (!currentUser) return;
-    
-    const interval = setInterval(() => {
-      api.heartbeat().catch((err: any) => {
-        // Silently ignore auth errors (like 401) and rate limits, only log real network errors
-        if (err?.message && (err.message.includes('401') || err.message.includes('Rate exceeded'))) return;
-        if (err?.message !== 'Failed to fetch') {
-          console.error('Heartbeat failed:', err);
-        }
-      });
-    }, 30000); // 30 seconds
-
-    return () => clearInterval(interval);
-  }, [currentUser]);
-
-  // Auto-mark announcements as read locally when viewing Announcements Tab
-  useEffect(() => {
-    if (activeView === 'announcements' && notifications.length > 0) {
-      const announcementsToMark = notifications.filter(n => n.userId === 'all' && !n.read);
-      if (announcementsToMark.length > 0) {
-        let readAnnouncements: string[] = [];
-        try {
-          readAnnouncements = JSON.parse(localStorage.getItem('eus_read_announcements') || '[]');
-        } catch {
-          // ignore
-        }
-        const updatedRead = Array.from(new Set([
-          ...readAnnouncements,
-          ...announcementsToMark.map(n => n.id)
-        ]));
-        localStorage.setItem('eus_read_announcements', JSON.stringify(updatedRead));
-        setNotifications((prev) => prev.map(n => {
-          if (n.userId === 'all' && updatedRead.includes(n.id)) {
-            return { ...n, read: true };
-          }
-          return n;
-        }));
-      }
+    if (!loading && route.mode === 'admin' && currentUser?.role !== 'admin') {
+      navigateTo({ mode: 'user', tab: 'home' }, { replace: true });
     }
-  }, [activeView, notifications]);
+  }, [loading, currentUser, route.mode, navigateTo]);
 
-  const handleLogin = async (email: string, pass: string, isAnonymous: boolean = false) => {
-    const res = await api.login({ email, password: pass });
-    setCurrentUser(res.user);
-    setAnonymousAdmin(isAnonymous);
-    showToast(`Welcome back, ${res.user.name}!`);
-    if ((res.user.role === 'admin' || res.user.role === 'owner') && !isAnonymous) {
-      setActiveView('admin');
-    } else {
-      setActiveView('home');
-    }
-    loadData();
-  };
-
-  const handleGoogleLogin = (user: User) => {
-    setCurrentUser(user);
-    showToast(`Welcome via Google, ${user.name}!`);
-    if (user.role === 'admin' || user.role === 'owner') {
-      setActiveView('admin');
-    } else {
-      setActiveView('home');
-    }
-    loadData();
-  };
-
-  const handleRegister = async (data: any) => {
-    const res = await api.registerUser(data);
-    setCurrentUser(res.user);
-    showToast(`🎉 Account created! Welcome to EUS NEXUS, ${res.user.name}.`);
-    loadData();
-  };
-
-  const handleQuickLogin = async (role: UserRole) => {
-    const user = await api.loginRole(role);
-    setCurrentUser(user);
-    showToast(`Logged in as ${user.name} (${user.role.toUpperCase()})`);
-    loadData();
-  };
-
-  const handleSignOut = async () => {
-    await api.logout();
-    setCurrentUser(null);
-    setAnonymousAdmin(false);
-    showToast('Signed out of EUS NEXUS.');
-    setActiveView('home');
-    loadData();
-  };
-
-  const handleNavigate = (view: string, data?: any) => {
-    const protectedViews = ['sell', 'chats', 'profile', 'orders', 'admin', 'notifications', 'settings'];
-    if (protectedViews.includes(view) && !currentUser) {
-      setAuthMode('login');
-      setIsAuthModalOpen(true);
-      showToast('Account required. Please sign in or register to access this feature.');
-      return;
-    }
-
-    let catToSet = marketplaceCategory;
-    if (view === 'search' && data?.category) {
-      catToSet = data.category;
-      setMarketplaceCategory(data.category);
-    }
-
-    let prodToSet = selectedProduct;
-    if (view !== 'detail') {
-      prodToSet = null;
-      setSelectedProduct(null);
-    } else if (data?.product) {
-      prodToSet = data.product;
-      setSelectedProduct(data.product);
-    }
-
-    let userToSet = viewingUserId;
-    if (view !== 'profile' || data?.userId) {
-      userToSet = data?.userId || null;
-      setViewingUserId(userToSet);
-    }
-
-    if (activeView !== view || data) {
-      setActiveView(view);
-      const url = `?view=${view}${data?.userId ? `&userId=${data.userId}` : ''}${data?.product ? `&productId=${data.product.id}` : ''}`;
-      window.history.pushState(
-        { 
-          view, 
-          selectedProduct: prodToSet, 
-          viewingUserId: userToSet, 
-          marketplaceCategory: catToSet 
-        }, 
-        '', 
-        url
-      );
-      window.scrollTo(0, 0);
-    }
-  };
-
-  const handleSelectProduct = (product: Product) => {
-    setSelectedProduct(product);
-    setActiveView('detail');
-    window.history.pushState({ view: 'detail', selectedProduct: product }, '', '/detail');
-    window.scrollTo(0, 0);
-  };
-
-  const handleStartChat = async (product: Product) => {
-    if (!currentUser) {
-      setIsAuthModalOpen(true);
-      window.history.pushState({ ...window.history.state, isAuthModalOpen: true }, '');
-      return;
-    }
-    try {
-      await api.startChat({ type: 'direct', targetUserId: product.sellerId, initialMessage: `Hi ${product.sellerName}, I am interested in ${product.name}!` });
-      showToast(`Started conversation with ${product.sellerName}`);
-      loadData();
-      setActiveView('chats');
-      window.history.pushState({ view: 'chats' }, '', '/chats');
-    } catch (err: any) {
-      console.error('Failed to start chat:', err);
-    }
-  };
-
-  const handleOpenOrderModal = async (product: Product) => {
-    if (!currentUser) {
-      setIsAuthModalOpen(true);
-      window.history.pushState({ ...window.history.state, isAuthModalOpen: true }, '');
-      return;
-    }
-    setOrderModalProduct(product);
-    setIsOrderModalOpen(true);
-    window.history.pushState({ ...window.history.state, isOrderModalOpen: true, orderModalProduct: product }, '');
-  };
-
-  const handleCreateOrder = async (orderData: {
-    productId: string;
-    deliveryType: 'Dorm-to-door' | 'Campus Pickup';
-    deliveryLocation: { block: string; building: string; room: string };
-    notes?: string;
-  }) => {
-    if (!currentUser) {
-      setIsAuthModalOpen(true);
-      return;
-    }
-    try {
-      await api.createOrder(orderData);
-      showToast('🎉 Campus Dorm Delivery Order Placed Successfully!');
-      loadData();
-      setActiveView('orders');
-    } catch (err: any) {
-      console.error('Order creation failed:', err);
-      showToast(err.message || 'Error placing order. Please try again.');
-    }
-  };
-
-  const handleCreateListing = async (listingData: Partial<Product>) => {
-    if (!currentUser) {
-      setIsAuthModalOpen(true);
-      return;
-    }
-    try {
-      const newProd = await api.createProduct(listingData);
-      if (newProd.isApproved) {
-        showToast('🚀 Listing Published & Verified Live on EUS Market!');
-      } else {
-        showToast('Listing submitted! Pending moderation review by EUS Admin.');
-      }
-      loadData();
-      setActiveView('home');
-    } catch (err) {
-      console.error('Listing creation failed:', err);
-    }
-  };
-
-  const handleMarkNotifsRead = async () => {
-    try {
-      await api.markNotificationsRead();
-      // Also mark all 'all' (announcements) as read locally
-      const allAnnouncementIds = notifications.filter(n => n && n.userId === 'all').map(n => n.id);
-      let readAnnouncements: string[] = [];
+  const refreshData = useCallback(
+    async (showSpinner = false, forceFull = true) => {
+      if (showSpinner) setLoading(true);
       try {
-        readAnnouncements = JSON.parse(localStorage.getItem('eus_read_announcements') || '[]');
-      } catch {
-        // ignore
+        const data = await api.bootstrap(forceFull ? undefined : stateVersionRef.current);
+        if (data.stateVersion) {
+          stateVersionRef.current = data.stateVersion;
+          realtimeClient.setKnownVersion(data.stateVersion);
+        }
+        if (data.upToDate) {
+          return;
+        }
+        setCurrentUser(data.user);
+        setEvents(data.events);
+        if (Array.isArray(data.categories)) setCategories(data.categories);
+        setPaymentMethods(data.paymentMethods);
+        setMemories(data.memories);
+        setHasMoreMemories(Boolean(data.hasMoreMemories));
+        setOrders(data.orders);
+        setTickets(data.tickets);
+        setNotifications(data.notifications);
+        seenNotificationIdsRef.current = new Set(data.notifications.map((n) => n.id));
+        setAnnouncements(data.announcements);
+        setSettings(data.settings);
+        writePublicCache(data.events, data.paymentMethods, data.settings);
+
+        if ((!data.user || data.user.role !== 'admin') && routeRef.current.mode === 'admin') {
+          navigateTo({ mode: 'user', tab: 'home' }, { replace: true });
+        }
+      } catch (err: any) {
+        if (showSpinner) {
+          pushToast('error', err.message || 'Unable to connect to server.');
+        }
+      } finally {
+        if (showSpinner) setLoading(false);
       }
-      const updatedRead = Array.from(new Set([
-        ...readAnnouncements,
-        ...allAnnouncementIds
-      ]));
-      localStorage.setItem('eus_read_announcements', JSON.stringify(updatedRead));
+    },
+    [navigateTo, pushToast]
+  );
 
-      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-    } catch (err) {
-      console.error('Failed to mark notifications read:', err);
-    }
-  };
+  useEffect(() => {
+    refreshData(true, true);
+  }, [refreshData]);
 
-  const handleOpenClipUpload = () => {
-    console.log('handleOpenClipUpload triggered in App.tsx, currentUser:', !!currentUser);
-    if (!currentUser) {
-      setAuthMode('login');
-      setIsAuthModalOpen(true);
-      window.history.pushState({ ...window.history.state, isAuthModalOpen: true }, '');
-      showToast('Account required. Please sign in to post clips and reels.');
-      return;
-    }
-    setIsClipUploadOpen(true);
-  };
+  useEffect(() => {
+    const unsubscribe = realtimeClient.subscribe((packet: RealtimePacket) => {
+      if (typeof packet.stateVersion === 'number' && packet.stateVersion > stateVersionRef.current) {
+        stateVersionRef.current = packet.stateVersion;
+      }
 
-  const handleCloseAuthModal = () => {
-    setIsAuthModalOpen(false);
-    if (window.history.state?.isAuthModalOpen) {
-      const state = { ...window.history.state };
-      delete state.isAuthModalOpen;
-      window.history.replaceState(state, '');
-    }
-  };
+      switch (packet.type) {
+        case 'connected': {
+          if (packet.syncRequired) {
+            refreshData(false, true);
+          }
+          break;
+        }
 
-  const handleCloseOrderModal = () => {
-    setIsOrderModalOpen(false);
-    setOrderModalProduct(null);
-    if (window.history.state?.isOrderModalOpen) {
-      const state = { ...window.history.state };
-      delete state.isOrderModalOpen;
-      delete state.orderModalProduct;
-      window.history.replaceState(state, '');
-    }
-  };
+        case 'event:created':
+        case 'event:updated': {
+          const ev = packet.event as EventItem | undefined;
+          if (!ev) break;
+          setEvents((prev) => {
+            const idx = prev.findIndex((item) => item.id === ev.id);
+            if (idx === -1) return [ev, ...prev];
+            const next = [...prev];
+            next[idx] = ev;
+            return next;
+          });
+          break;
+        }
 
-  const handleCloseNotifModal = () => {
-    setIsNotifOpen(false);
-    if (window.history.state?.isNotifOpen) {
-      const state = { ...window.history.state };
-      delete state.isNotifOpen;
-      window.history.replaceState(state, '');
-    }
-  };
+        case 'event:deleted': {
+          const eventId = packet.eventId as string | undefined;
+          if (!eventId) break;
+          setEvents((prev) => prev.filter((item) => item.id !== eventId));
+          const cur = routeRef.current;
+          if (cur.mode === 'user' && cur.tab === 'explore' && cur.eventId === eventId) {
+            navigateTo({ mode: 'user', tab: 'explore' }, { replace: true });
+            pushToast('info', 'This event was removed or unpublished.');
+          }
+          break;
+        }
 
-  const handleCloseThemeModal = () => {
-    setIsThemeModalOpen(false);
-    if (window.history.state?.isThemeModalOpen) {
-      const state = { ...window.history.state };
-      delete state.isThemeModalOpen;
-      window.history.replaceState(state, '');
-    }
-  };
+        case 'order:created':
+        case 'order:updated': {
+          const ord = packet.order as TicketOrder | undefined;
+          if (!ord) break;
+          setOrders((prev) => {
+            const idx = prev.findIndex((item) => item.id === ord.id);
+            if (idx === -1) return [ord, ...prev];
+            const next = [...prev];
+            next[idx] = ord;
+            return next;
+          });
+          break;
+        }
 
-  const handleBack = () => {
-    if (isAuthModalOpen) {
-      handleCloseAuthModal();
-      return;
-    }
-    if (isOrderModalOpen) {
-      handleCloseOrderModal();
-      return;
-    }
-    if (isNotifOpen) {
-      handleCloseNotifModal();
-      return;
-    }
-    if (isThemeModalOpen) {
-      handleCloseThemeModal();
-      return;
-    }
+        case 'tickets:issued': {
+          const issued = (packet.tickets || []) as DigitalTicket[];
+          if (issued.length === 0) break;
+          setTickets((prev) => {
+            const existingIds = new Set(prev.map((t) => t.id));
+            const additions = issued.filter((t) => !existingIds.has(t.id));
+            return additions.length > 0 ? [...additions, ...prev] : prev;
+          });
+          break;
+        }
 
-    if (window.history.length > 1) {
-      window.history.back();
+        case 'ticket:updated': {
+          const tkt = packet.ticket as DigitalTicket | undefined;
+          if (!tkt) break;
+          setTickets((prev) => {
+            const idx = prev.findIndex((item) => item.id === tkt.id);
+            if (idx === -1) return [tkt, ...prev];
+            const next = [...prev];
+            next[idx] = tkt;
+            return next;
+          });
+          break;
+        }
+
+        case 'notification:created': {
+          const notif = packet.notification as AppNotification | undefined;
+          if (!notif) break;
+          setNotifications((prev) =>
+            prev.some((n) => n.id === notif.id) ? prev : [notif, ...prev]
+          );
+          if (!seenNotificationIdsRef.current.has(notif.id)) {
+            seenNotificationIdsRef.current.add(notif.id);
+            if (
+              notif.category === 'payment' ||
+              notif.category === 'ticket' ||
+              notif.category === 'announcement'
+            ) {
+              pushToast('info', notif.title);
+            }
+          }
+          break;
+        }
+
+        case 'notifications:read': {
+          const id = packet.notificationId as string | undefined;
+          if (!id) break;
+          setNotifications((prev) =>
+            prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+          );
+          break;
+        }
+
+        case 'notifications:read_all': {
+          setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+          break;
+        }
+
+        case 'announcement:created': {
+          const ann = packet.announcement as Announcement | undefined;
+          if (!ann) break;
+          setAnnouncements((prev) =>
+            prev.some((a) => a.id === ann.id) ? prev : [ann, ...prev]
+          );
+          break;
+        }
+
+        case 'announcement:deleted': {
+          const id = packet.announcementId as string | undefined;
+          if (!id) break;
+          setAnnouncements((prev) => prev.filter((a) => a.id !== id));
+          break;
+        }
+
+        case 'memory:created': {
+          const mem = packet.memory as EventMemory | undefined;
+          if (!mem) break;
+          setMemories((prev) =>
+            prev.some((m) => m.id === mem.id) ? prev : [mem, ...prev]
+          );
+          break;
+        }
+
+        case 'memory:liked': {
+          const { memoryId, likes } = packet;
+          if (!memoryId || !Array.isArray(likes)) break;
+          setMemories((prev) =>
+            prev.map((m) => (m.id === memoryId ? { ...m, likes } : m))
+          );
+          break;
+        }
+
+        case 'memory:commented': {
+          const { memoryId, comment, commentsCount } = packet;
+          if (!memoryId || !comment) break;
+          setMemories((prev) =>
+            prev.map((m) => {
+              if (m.id !== memoryId) return m;
+              const currentComments = m.comments || [];
+              if (currentComments.some((c) => c.id === comment.id)) {
+                return { ...m, commentsCount };
+              }
+              const tempIdx = currentComments.findIndex(
+                (c) => c.id.startsWith('temp-') && c.userId === comment.userId && c.text === comment.text
+              );
+              let nextComments = currentComments;
+              if (tempIdx !== -1) {
+                nextComments = [...currentComments];
+                nextComments[tempIdx] = comment;
+              } else {
+                nextComments = [...currentComments, comment];
+              }
+              return { ...m, commentsCount, comments: nextComments };
+            })
+          );
+          break;
+        }
+
+        case 'memory:moderated': {
+          const mem = packet.memory as EventMemory | undefined;
+          if (!mem) break;
+          if (mem.isHidden && currentUserRef.current?.role !== 'admin') {
+            setMemories((prev) => prev.filter((m) => m.id !== mem.id));
+          } else {
+            setMemories((prev) => {
+              const exists = prev.some((m) => m.id === mem.id);
+              return exists ? prev.map((m) => (m.id === mem.id ? { ...m, ...mem } : m)) : [mem, ...prev];
+            });
+          }
+          break;
+        }
+
+        case 'memory:deleted': {
+          const id = packet.memoryId as string | undefined;
+          if (!id) break;
+          setMemories((prev) => prev.filter((m) => m.id !== id));
+          break;
+        }
+
+        case 'payment_methods:updated': {
+          if (Array.isArray(packet.paymentMethods)) {
+            setPaymentMethods(packet.paymentMethods);
+          }
+          break;
+        }
+
+        case 'categories:updated': {
+          if (Array.isArray(packet.categories)) {
+            setCategories(packet.categories);
+          }
+          break;
+        }
+
+        case 'settings:updated': {
+          if (packet.settings) {
+            setSettings(packet.settings);
+          }
+          break;
+        }
+
+        case 'user:updated': {
+          const updated = packet.user as User | undefined;
+          if (updated && currentUserRef.current?.id === updated.id) {
+            if (updated.status === 'suspended') {
+              setSessionToken(null);
+              setCurrentUser(null);
+              navigateTo({ mode: 'user', tab: 'home' }, { replace: true });
+              realtimeClient.refreshAuth();
+              pushToast('error', 'Your account has been suspended by an administrator.');
+            } else {
+              setCurrentUser(updated);
+              if (updated.role !== 'admin' && routeRef.current.mode === 'admin') {
+                navigateTo({ mode: 'user', tab: 'home' }, { replace: true });
+              }
+            }
+          }
+          break;
+        }
+
+        case 'user:deleted': {
+          const deletedId = packet.userId as string | undefined;
+          if (deletedId && currentUserRef.current?.id === deletedId) {
+            setSessionToken(null);
+            setCurrentUser(null);
+            navigateTo({ mode: 'user', tab: 'home' }, { replace: true });
+            realtimeClient.refreshAuth();
+            pushToast('error', 'Your account session is no longer active.');
+          }
+          break;
+        }
+
+        default:
+          break;
+      }
+    }, setRealtimeStatus);
+
+    return unsubscribe;
+  }, [navigateTo, pushToast, refreshData]);
+
+  const handleLoadMoreMemories = useCallback(async () => {
+    try {
+      const res = await api.getMemories({ limit: 40, offset: memories.length });
+      setHasMoreMemories(res.hasMore);
+      setMemories((prev) => {
+        const seen = new Set(prev.map((m) => m.id));
+        const extra = res.memories.filter((m) => !seen.has(m.id));
+        return extra.length > 0 ? [...prev, ...extra] : prev;
+      });
+    } catch (err: any) {
+      pushToast('error', err.message || 'Could not load older memories.');
+    }
+  }, [memories.length, pushToast]);
+
+  const handlePreviewTheme = useCallback(
+    (preset: ThemePresetId, mode: 'dark' | 'light', accent: string | null) => {
+      setThemePreview({ preset, mode, accent });
+    },
+    []
+  );
+
+  const handleClearPreview = useCallback(() => {
+    setThemePreview(null);
+  }, []);
+
+  const handleSaveThemePreferences = useCallback(
+    async (
+      preset: ThemePresetId | null,
+      mode: 'dark' | 'light',
+      accent: string | null,
+      opts?: { followPlatformDefault?: boolean }
+    ) => {
+      const seq = ++themeSaveSeqRef.current;
+      const followDefault = opts?.followPlatformDefault ?? false;
+      setThemePreview(null);
+      const nextStored: StoredThemePreference = {
+        preset,
+        colorMode: mode,
+        accentColor: accent,
+        followPlatformDefault: followDefault,
+      };
+      setLocalThemePref(nextStored);
+      writeStoredThemePreference(nextStored);
+
+      const userNow = currentUserRef.current;
+      if (!userNow) return;
+
+      const optimisticUser: User = {
+        ...userNow,
+        preferences: {
+          ...userNow.preferences,
+          theme: mode,
+          themePreset: preset,
+          accentColor: accent,
+          followPlatformDefault: followDefault,
+        },
+      };
+      setCurrentUser(optimisticUser);
+
+      try {
+        const res = await api.updateProfile({
+          preferences: optimisticUser.preferences,
+        });
+        if (seq === themeSaveSeqRef.current) {
+          setCurrentUser(res.user);
+        }
+      } catch (err) {
+        if (seq === themeSaveSeqRef.current) {
+          setCurrentUser(userNow);
+        }
+        throw err;
+      }
+    },
+    []
+  );
+
+  const handleQuickToggleMode = useCallback(() => {
+    const nextMode: 'dark' | 'light' =
+      activeDisplayTheme.colorMode === 'dark' ? 'light' : 'dark';
+    const userNow = currentUserRef.current;
+    let safePreset: ThemePresetId | null = null;
+    if (themePreview) {
+      safePreset = effectiveTheme.enabledThemes.includes(themePreview.preset)
+        ? themePreview.preset
+        : null;
+    } else if (userNow) {
+      const savedPreset = userNow.preferences?.themePreset;
+      safePreset =
+        savedPreset && effectiveTheme.enabledThemes.includes(savedPreset)
+          ? savedPreset
+          : null;
     } else {
-      handleNavigate('home');
+      safePreset = effectiveTheme.preset;
+    }
+
+    const currentAccent = themePreview
+      ? themePreview.accent
+      : userNow
+        ? (userNow.preferences?.accentColor ?? null)
+        : effectiveTheme.accentColor;
+
+    handleSaveThemePreferences(safePreset, nextMode, currentAccent, {
+      followPlatformDefault: false,
+    }).catch((err: any) => {
+      pushToast('error', err?.message || 'Could not update color mode.');
+    });
+  }, [activeDisplayTheme.colorMode, effectiveTheme.accentColor, effectiveTheme.enabledThemes, effectiveTheme.preset, handleSaveThemePreferences, pushToast, themePreview]);
+
+  const handleQuickGuestThemeChange = (preset: ThemePresetId, mode: 'dark' | 'light') => {
+    const nextStored: StoredThemePreference = {
+      preset,
+      colorMode: mode,
+      accentColor: null,
+      followPlatformDefault: false,
+    };
+    setLocalThemePref(nextStored);
+    writeStoredThemePreference(nextStored);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await api.logout();
+    } catch {
+      // clear local state regardless
+    }
+    setSessionToken(null);
+    setCurrentUser(null);
+    setThemePreview(null);
+    setOrders([]);
+    setTickets([]);
+    setNotifications([]);
+    seenNotificationIdsRef.current.clear();
+    navigateTo({ mode: 'user', tab: 'home' }, { replace: true });
+    realtimeClient.refreshAuth();
+    pushToast('info', 'Signed out cleanly.');
+  };
+
+  const handleSelectEvent = (ev: EventItem | null) => {
+    if (!ev) {
+      if (
+        routeRef.current.mode === 'user' &&
+        routeRef.current.tab === 'explore' &&
+        routeRef.current.eventId
+      ) {
+        goBack();
+      } else {
+        navigateTo({ mode: 'user', tab: 'explore' });
+      }
+      return;
+    }
+    loadExploreView();
+    navigateTo({ mode: 'user', tab: 'explore', eventId: ev.id });
+  };
+
+  const handleNavigateTab = (
+    tab: UserTabId,
+    opts?: { ticketsSubTab?: 'passes' | 'orders'; settingsSection?: SettingsSectionId }
+  ) => {
+    if (tab === 'tickets') {
+      navigateTo({
+        mode: 'user',
+        tab: 'tickets',
+        ticketsSubTab: opts?.ticketsSubTab || 'passes',
+      });
+      return;
+    }
+    if (tab === 'settings') {
+      navigateTo({
+        mode: 'user',
+        tab: 'settings',
+        settingsSection: opts?.settingsSection || 'all',
+      });
+      return;
+    }
+    navigateTo({ mode: 'user', tab });
+  };
+
+  const handleOpenNotificationTarget = (notif: AppNotification) => {
+    if (notif.category === 'event' && notif.relatedId) {
+      navigateTo({ mode: 'user', tab: 'explore', eventId: notif.relatedId });
+      return;
+    }
+    if (notif.category === 'ticket') {
+      navigateTo({
+        mode: 'user',
+        tab: 'tickets',
+        ticketsSubTab: 'passes',
+        ticketId: notif.relatedId,
+      });
+      return;
+    }
+    if (notif.category === 'payment') {
+      navigateTo({ mode: 'user', tab: 'tickets', ticketsSubTab: 'orders' });
+      return;
     }
   };
 
-  const unreadNotifsCount = notifications.filter((n) => !n.read).length;
+  const prefetchTab = (tab: UserTabId) => {
+    if (tab === 'explore') loadExploreView();
+    else if (tab === 'tickets') loadTicketsView();
+    else if (tab === 'memories') loadMemoriesView();
+    else if (tab === 'notifications') loadNotificationsView();
+    else if (tab === 'profile') loadProfileView();
+    else if (tab === 'settings') loadSettingsView();
+  };
+
+  const isAdminMode = route.mode === 'admin' && currentUser?.role === 'admin';
+  const activeTab: UserTabId =
+    route.mode === 'user' ? (route.tab as UserTabId) : 'home';
+  const selectedEvent: EventItem | null =
+    route.mode === 'user' && route.tab === 'explore' && route.eventId
+      ? events.find((e) => e.id === route.eventId) || null
+      : null;
+
+  const previousStackRoute =
+    historyCount > 1 ? historyStackRef.current[historyCount - 2] : undefined;
+  const backLabel = previousStackRoute ? getRouteLabel(previousStackRoute) : undefined;
+
+  const canShowUserBackBar =
+    !selectedEvent &&
+    ((historyCount > 1 && activeTab !== 'home') ||
+      (route.mode === 'user' &&
+        route.tab === 'tickets' &&
+        (Boolean(route.ticketId) || route.ticketsSubTab === 'orders')));
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  const navItems: Array<{
+    id: UserTabId;
+    label: string;
+    mobileLabel: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+  }> = [
+    { id: 'home', label: 'Home', mobileLabel: 'Home', icon: Home },
+    { id: 'explore', label: 'Explore Events', mobileLabel: 'Explore', icon: Compass },
+    { id: 'tickets', label: 'My Tickets', mobileLabel: 'Tickets', icon: Ticket },
+    { id: 'memories', label: 'Memories', mobileLabel: 'Memories', icon: Camera },
+    { id: 'notifications', label: 'Alerts', mobileLabel: 'Alerts', icon: Bell, badge: unreadCount },
+    { id: 'profile', label: 'Profile', mobileLabel: 'Profile', icon: UserIcon },
+    { id: 'settings', label: 'Settings', mobileLabel: 'Settings', icon: SettingsIcon },
+  ];
+
+  const mobileBottomItems = navItems.filter(
+    (item) => item.id !== 'notifications' && item.id !== 'settings'
+  );
+
+  const showConnectivityBanner =
+    realtimeStatus === 'offline' || realtimeStatus === 'reconnecting';
+
+  const currentThemeDef = THEMES[activeDisplayTheme.preset] || THEMES['dynamic-original'];
 
   return (
-    <NotificationProvider currentUser={currentUser}>
-      <ShareProvider currentUser={currentUser} showToast={showToast}>
-        <FirebaseProvider setCurrentUser={setCurrentUser}>
-          <NotificationToastBanner onNavigate={handleNavigate} />
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-[100dvh] de-canvas flex flex-col">
+        <ToastStack toasts={toasts} onDismiss={dismissToast} />
+
+        {showConnectivityBanner && (
           <div
-            ref={mainDivRef}
-            className="min-h-screen flex font-sans antialiased bg-zinc-950 text-white selection:bg-emerald-500/30 font-sans"
+            role="status"
+            className="de-bg-accent text-xs font-semibold px-4 py-2 flex items-center justify-center gap-2 z-50"
           >
-
-      {/* Toast Notification Banner */}
-      <AnimatePresence>
-        {toastMessage && (
-          <motion.div 
-            initial={{ opacity: 0, y: -30, scale: 0.95, x: '-50%' }}
-            animate={{ opacity: 1, y: 0, scale: 1, x: '-50%' }}
-            exit={{ opacity: 0, y: -20, scale: 0.95, x: '-50%' }}
-            className="fixed top-20 left-1/2 z-[100] bg-zinc-900/95 backdrop-blur-xl text-white px-5 py-3.5 rounded-2xl font-medium text-[14px] shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex items-center gap-3.5 border border-emerald-500/40 max-w-[92vw] sm:max-w-md text-left"
-          >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/30 to-teal-500/20 flex items-center justify-center shrink-0 border border-emerald-500/30">
-              <span className="material-symbols-outlined text-emerald-400 text-[20px]">
-                auto_awesome
-              </span>
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[12px] uppercase tracking-wider text-emerald-400 font-bold mb-0.5">EUS NEXUS Notice</p>
-              <p className="leading-snug text-zinc-200 text-[13px] font-medium truncate">{toastMessage}</p>
-            </div>
-          </motion.div>
+            <WifiOff className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {realtimeStatus === 'offline'
+                ? 'You are currently offline. Live sync resumes automatically when internet returns.'
+                : 'Reconnecting to live updates...'}
+            </span>
+          </div>
         )}
-      </AnimatePresence>
 
-      {/* Sidebar for Desktop */}
-      <Sidebar
-        currentUser={currentUser}
-        activeView={activeView}
-        onNavigate={handleNavigate}
-        onOpenAuth={() => {
-          setAuthMode('login');
-          setIsAuthModalOpen(true);
-          window.history.pushState({ ...window.history.state, isAuthModalOpen: true }, '');
-        }}
-        onSignOut={handleSignOut}
-        accentColor={accentColor}
-      />
-
-      {/* Main Column */}
-      <div className="flex-1 flex flex-col min-h-screen min-w-0 md:pl-[260px] pb-20 md:pb-0">
-        {/* Top Header */}
-        <Header
-          currentUser={currentUser}
-          unreadNotifsCount={unreadNotifsCount}
-          activeView={activeView}
-          currentTheme={currentTheme}
-          onNavigate={handleNavigate}
-          onToggleNotifs={() => {
-            setIsNotifOpen(true);
-            window.history.pushState({ ...window.history.state, isNotifOpen: true }, '');
-          }}
-          onOpenAuth={() => {
-            setAuthMode('login');
-            setIsAuthModalOpen(true);
-            window.history.pushState({ ...window.history.state, isAuthModalOpen: true }, '');
-          }}
-          onSignOut={handleSignOut}
-          onOpenThemeModal={() => {
-            setIsThemeModalOpen(true);
-            window.history.pushState({ ...window.history.state, isThemeModalOpen: true }, '');
-          }}
-          onToggleDayNight={handleToggleDayNight}
-          onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
-          anonymousAdmin={anonymousAdmin}
-          accentColor={accentColor}
-        />
-
-        {/* Content Area */}
-        <main 
-          className={`flex-1 w-full mx-auto relative pt-[55px] pb-24 md:pb-12 ${
-            activeView === 'admin' 
-              ? 'max-w-[1600px] px-4 sm:px-4 lg:px-6' 
-              : 'max-w-7xl px-4 sm:px-6 lg:px-8'
-          }`}
-        >
-          <PullToRefresh 
-            className="h-full w-full" 
-            disabled={activeView === 'chats' || activeView === 'community'} 
-            onRefresh={async () => { await loadData(); showToast('🔄 Feed Refreshed'); }}
-          >
-          {activeView === 'home' ? (
-          <HomeView
-            currentUser={currentUser}
-            products={products}
-            onSelectProduct={handleSelectProduct}
-            onNavigate={handleNavigate}
-            onQuickOrder={handleOpenOrderModal}
-            onViewSellerProfile={handleViewUserProfile}
-            onOpenAuth={() => {
-              setAuthMode('login');
-              setIsAuthModalOpen(true);
-              window.history.pushState({ ...window.history.state, isAuthModalOpen: true }, '');
-            }}
-            searchQuery={marketplaceSearchQuery}
-            setSearchQuery={setMarketplaceSearchQuery}
-            selectedCategory={marketplaceCategory}
-            setSelectedCategory={setMarketplaceCategory}
-            accentColor={accentColor}
-          />
-        ) : activeView === 'search' ? (
-          <ExploreView
-            currentUser={currentUser}
-            products={products}
-            onSelectProduct={handleSelectProduct}
-            onNavigate={handleNavigate}
-            onQuickOrder={handleOpenOrderModal}
-            onViewSellerProfile={handleViewUserProfile}
-            onOpenAuth={() => {
-              setAuthMode('login');
-              setIsAuthModalOpen(true);
-              window.history.pushState({ ...window.history.state, isAuthModalOpen: true }, '');
-            }}
-            searchQuery={marketplaceSearchQuery}
-            setSearchQuery={setMarketplaceSearchQuery}
-            selectedCategory={marketplaceCategory}
-            setSelectedCategory={setMarketplaceCategory}
-          />
-        ) : activeView === 'community' ? (
-          <CommunityView
-            currentUser={currentUser}
-            onNavigate={handleNavigate}
-            onOpenAuth={() => {
-              setAuthMode('login');
-              setIsAuthModalOpen(true);
-              window.history.pushState({ ...window.history.state, isAuthModalOpen: true }, '');
-            }}
-            onOpenSharedItem={handleOpenSharedItem}
-          />
-        ) : activeView === 'detail' && selectedProduct ? (
-          <ProductDetailView
-            product={selectedProduct}
-            allProducts={products}
-            onBack={handleBack}
-            onSelectProduct={handleSelectProduct}
-            onStartChat={handleStartChat}
-            onOrderNow={handleOpenOrderModal}
-            onViewUserProfile={handleViewUserProfile}
-          />
-        ) : activeView === 'sell' ? (
-          <SellView
-            currentUser={currentUser}
-            onClose={handleBack}
-            onSubmitListing={handleCreateListing}
-            anonymousAdmin={anonymousAdmin}
-          />
-        ) : activeView === 'services' ? (
-          <ServicesView
-            currentUser={currentUser}
-            onNavigate={handleNavigate}
-            onViewUserProfile={handleViewUserProfile}
-            onStartChatWithUser={handleStartChatWithUser}
-          />
-        ) : activeView === 'admin' ? (
-          <AdminView 
-            currentUser={currentUser} 
-            onProductUpdated={loadData} 
-            onViewUserProfile={handleViewUserProfile}
-          />
-        ) : activeView === 'chats' ? (
-          currentUser ? (
-            <ChatView
-              currentUser={currentUser}
-              initialThread={selectedChatThread}
-              onViewOrder={() => handleNavigate('orders')}
-              onViewUserProfile={handleViewUserProfile}
-              onMobileThreadChange={setIsMobileChatThreadOpen}
-              onOpenSharedItem={handleOpenSharedItem}
+        {loading ? (
+          <div className="min-h-[100dvh] de-hero-mesh flex flex-col items-center justify-center gap-4 p-6">
+            <BrandMark
+              size="lg"
+              logoUrl={settings.brandLogoUrl}
+              platformName={settings.platformName}
             />
-          ) : (
-            <div className="py-20 text-center space-y-4">
-              <span className="material-symbols-outlined text-[64px] text-zinc-600">
-                lock
-              </span>
-              <h3 className="text-[20px] font-bold text-zinc-200">
-                Sign In
-              </h3>
-              <p className="text-[14px] text-zinc-400 max-w-sm mx-auto">
-                Connect with buyers and verified sellers on EUS Market.
-              </p>
+            <div className="w-40 h-1 rounded-full de-surface-subtle overflow-hidden">
+              <motion.div
+                initial={{ x: '-100%' }}
+                animate={{ x: '100%' }}
+                transition={{ repeat: Infinity, duration: 1.1, ease: 'easeInOut' }}
+                className="h-full w-1/2 de-bg-accent rounded-full"
+              />
+            </div>
+          </div>
+        ) : !currentUser ? (
+          <AuthGate
+            settings={settings}
+            activePreset={activeDisplayTheme.preset}
+            colorMode={activeDisplayTheme.colorMode}
+            onQuickThemeChange={handleQuickGuestThemeChange}
+            onAuthenticated={(user) => {
+              setCurrentUser(user);
+              navigateTo({ mode: 'user', tab: 'home' }, { replace: true });
+              realtimeClient.refreshAuth();
+              refreshData(false, true);
+            }}
+            onToast={pushToast}
+          />
+        ) : settings.maintenanceMode && currentUser.role !== 'admin' ? (
+          <div className="min-h-[100dvh] de-hero-mesh flex items-center justify-center p-6">
+            <div className="max-w-md w-full rounded-3xl border de-surface p-8 text-center space-y-5 shadow-2xl">
+              <div className="flex justify-center">
+                <BrandMark
+                  size="md"
+                  logoUrl={settings.brandLogoUrl}
+                  platformName={settings.platformName}
+                />
+              </div>
+              <div className="w-12 h-12 rounded-2xl de-bg-accent-soft de-text-accent flex items-center justify-center mx-auto">
+                <Wrench className="w-6 h-6" />
+              </div>
+              <div className="space-y-2">
+                <h1 className="text-2xl font-display font-bold">Scheduled Platform Maintenance</h1>
+                <p className="text-sm text-[var(--text-secondary)]">
+                  {settings.platformName} is temporarily paused for updates. Contact{' '}
+                  <span className="font-medium text-[var(--text-primary)]">
+                    {settings.supportEmail}
+                  </span>
+                  .
+                </p>
+              </div>
               <button
-                onClick={() => {
-                  setAuthMode('login');
-                  setIsAuthModalOpen(true);
-                }}
-                className="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 font-bold rounded-xl text-[14px] text-white shadow-lg"
+                type="button"
+                onClick={handleLogout}
+                className="w-full min-h-[44px] rounded-xl border de-surface-subtle text-sm font-semibold inline-flex items-center justify-center gap-2 hover:border-[var(--accent)]"
               >
-                Sign In
+                <LogOut className="w-4 h-4" />
+                Sign Out
               </button>
             </div>
-          )
-        ) : activeView === 'orders' ? (
-          <OrdersView
-            currentUser={currentUser}
-            onOpenAuth={() => {
-              setAuthMode('login');
-              setIsAuthModalOpen(true);
-              window.history.pushState({ ...window.history.state, isAuthModalOpen: true }, '');
-            }}
-          />
-        ) : activeView === 'settings' ? (
-          <SettingsView
-            currentUser={currentUser}
-            currentTheme={currentTheme}
-            onSelectTheme={setCurrentTheme}
-            onOpenThemeModal={() => {
-              setIsThemeModalOpen(true);
-              window.history.pushState({ ...window.history.state, isThemeModalOpen: true }, '');
-            }}
-            anonymousAdmin={anonymousAdmin}
-            onToggleAnonymousAdmin={setAnonymousAdmin}
-          />
-        ) : activeView === 'workspace' ? (
-          <WorkspaceView
-            currentUser={currentUser}
-            onOpenAuth={() => {
-              setAuthMode('login');
-              setIsAuthModalOpen(true);
-              window.history.pushState({ ...window.history.state, isAuthModalOpen: true }, '');
-            }}
-          />
-        ) : activeView === 'notifications' ? (
-          <NotificationsView onNavigate={handleNavigate} />
-        ) : activeView === 'announcements' ? (
-          <AnnouncementChannelView
-            announcements={notifications.filter(n => n.type === 'announcement' || (n.type === 'system' && n.title.includes('📢')))}
-            onNavigate={handleNavigate}
-            currentUser={currentUser}
-          />
-        ) : activeView === 'profile' ? (
-          <ProfileView
-            currentUser={currentUser}
-            currentTheme={currentTheme}
-            onSelectTheme={handleSelectTheme}
-            onOpenThemeModal={() => {
-              setIsThemeModalOpen(true);
-              window.history.pushState({ ...window.history.state, isThemeModalOpen: true }, '');
-            }}
-            onNavigate={handleNavigate}
-            onOpenAuth={() => {
-              setAuthMode('login');
-              setIsAuthModalOpen(true);
-              window.history.pushState({ ...window.history.state, isAuthModalOpen: true }, '');
-            }}
-            onUserUpdated={(updated) => {
-              setCurrentUser(updated);
-            }}
-            viewingUserId={viewingUserId}
-            onClearViewingUser={() => setViewingUserId(null)}
-            onSelectProduct={handleSelectProduct}
-            onStartChatWithUser={handleStartChatWithUser}
-            onViewUserProfile={handleViewUserProfile}
-            showToast={showToast}
-            anonymousAdmin={anonymousAdmin}
-            accentColor={accentColor}
-          />
-        ) : (
-          <HomeView
-            products={products}
-            onSelectProduct={handleSelectProduct}
-            onNavigate={handleNavigate}
-            onQuickOrder={handleOpenOrderModal}
-            onViewSellerProfile={handleViewUserProfile}
-          />
-        )}
-
-        {/* Global Footer (Only visible on Home View) */}
-        {activeView === 'home' && (
-          <footer className="mt-16 pt-10 pb-16 border-t border-zinc-800/80 bg-zinc-950/80">
-            <div className="max-w-container-max mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-10">
-              <div className="flex flex-col items-center md:items-start gap-4">
-                <Logo size="md" showSlogan={true} accentColor={accentColor} />
-                <div className="space-y-2 text-[13px] text-zinc-400">
-                  <div className="flex items-center gap-2 hover:text-emerald-400 transition-colors cursor-pointer">
-                    <span className="material-symbols-outlined text-[18px]">send</span>
-                    <span>Telegram: @EUSNexus</span>
-                  </div>
-                  <div className="flex items-center gap-2 hover:text-emerald-400 transition-colors cursor-pointer">
-                    <span className="material-symbols-outlined text-[18px]">mail</span>
-                    <span>Eusnexus@eusnexus.com</span>
-                  </div>
-                  <div className="flex items-center gap-2 hover:text-emerald-400 transition-colors cursor-pointer">
-                    <span className="material-symbols-outlined text-[18px]">video_library</span>
-                    <span>TikTok: @eus.nexus</span>
-                  </div>
-                  <div className="flex items-center gap-2 hover:text-emerald-400 transition-colors cursor-pointer">
-                    <span className="material-symbols-outlined text-[18px]">photo_camera</span>
-                    <span>Instagram: @eusnexus</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col items-center gap-4">
-                <h4 className="font-bold text-[14px] text-zinc-100 uppercase tracking-widest">Platform Links</h4>
-                <div className="flex flex-col items-center gap-3 text-[13px] text-zinc-400 font-medium">
-                  <button onClick={() => handleNavigate('home')} className="hover:text-emerald-400 transition-colors">Marketplace Home</button>
-                  <button onClick={() => handleNavigate('search')} className="hover:text-emerald-400 transition-colors">Explore Listings</button>
-                  <button onClick={() => handleNavigate('sell')} className="hover:text-emerald-400 transition-colors">Start Selling</button>
-                  <button onClick={() => handleNavigate('orders')} className="hover:text-emerald-400 transition-colors">Track Dorm Orders</button>
-                </div>
-              </div>
-
-              <div className="flex flex-col items-center md:items-end gap-4 text-center md:text-right">
-                <h4 className="font-bold text-[14px] text-zinc-100 uppercase tracking-widest">About EUS</h4>
-                <p className="text-[12px] text-zinc-500 leading-relaxed max-w-[280px]">
-                  The trusted student-to-student marketplace for campus trading, dorm delivery, and student services.
+          </div>
+        ) : isAdminMode ? (
+          <Suspense
+            fallback={
+              <div className="min-h-[100dvh] de-hero-mesh flex flex-col items-center justify-center gap-4 p-6">
+                <BrandMark
+                  size="lg"
+                  logoUrl={settings.brandLogoUrl}
+                  platformName={settings.platformName}
+                />
+                <p className="text-xs font-mono uppercase tracking-[0.22em] text-[var(--text-muted)]">
+                  Opening Admin Console...
                 </p>
-                <div className="text-[12px] text-zinc-600 mt-2">
-                  <p>© {new Date().getFullYear()} EPSU<span className="text-emerald-400">S</span> NEXUS.</p>
-                  <p className="text-[11px] mt-0.5">Where <span style={{ color: accentColor }} className="font-bold">Smart Students</span> Connect & Thrive.</p>
-                </div>
               </div>
+            }
+          >
+            <AdminPortal
+              currentUser={currentUser}
+              settings={settings}
+              activeTab={route.mode === 'admin' ? (route.tab as AdminTabId) : 'overview'}
+              activePreset={activeDisplayTheme.preset}
+              colorMode={activeDisplayTheme.colorMode}
+              activeAccent={activeDisplayTheme.accentColor}
+              activePresetName={THEMES[activeDisplayTheme.preset].name}
+              onToggleColorMode={handleQuickToggleMode}
+              onPreviewTheme={handlePreviewTheme}
+              onClearPreview={handleClearPreview}
+              onSaveThemePreferences={handleSaveThemePreferences}
+              onNavigateTab={(adminTab: AdminTabId) =>
+                navigateTo({ mode: 'admin', tab: adminTab })
+              }
+              onBackAdmin={goBack}
+              canGoBackAdmin={historyCount > 1}
+              backLabelAdmin={backLabel}
+              onSettingsUpdated={(next) => setSettings(next)}
+              onExitAdmin={() => {
+                navigateTo({ mode: 'user', tab: 'home' });
+                refreshData(false, true);
+              }}
+              onToast={pushToast}
+            />
+          </Suspense>
+        ) : (
+          <div className="min-h-[100dvh] flex flex-col md:flex-row de-ambient-stage">
+            {/* Desktop Architectural Sidebar */}
+            <aside className="hidden md:flex md:w-64 xl:w-72 md:shrink-0 sticky top-0 h-[100dvh] border-r border-[var(--surface-border)] de-surface flex-col justify-between z-30">
+              <div className="p-5 space-y-6 overflow-y-auto no-scrollbar">
+                <button
+                  type="button"
+                  onClick={() => handleNavigateTab('home')}
+                  className="text-left block w-full"
+                  aria-label="Go to home dashboard"
+                >
+                  <BrandMark
+                    size="sm"
+                    showSubtext
+                    logoUrl={settings.brandLogoUrl}
+                    platformName={settings.platformName}
+                  />
+                </button>
+
+                <nav aria-label="Main navigation" className="space-y-1.5">
+                  {navItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onMouseEnter={() => prefetchTab(item.id)}
+                        onFocus={() => prefetchTab(item.id)}
+                        onClick={() => handleNavigateTab(item.id)}
+                        className={`relative w-full min-h-[44px] px-3.5 rounded-2xl text-sm font-semibold flex items-center justify-between gap-2.5 whitespace-nowrap transition-colors ${
+                          active
+                            ? 'text-[var(--accent-foreground)]'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="desktop-nav-active"
+                            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                            className="absolute inset-0 rounded-2xl de-bg-accent -z-0 shadow-sm"
+                          />
+                        )}
+                        <span className="relative z-10 inline-flex items-center gap-3">
+                          <Icon className="w-4 h-4 shrink-0" />
+                          <span>{item.label}</span>
+                        </span>
+                        {item.badge !== undefined && item.badge > 0 && (
+                          <span
+                            className={`relative z-10 font-mono text-[10px] font-bold px-2 py-0.5 rounded-md tabular-nums ${
+                              active ? 'bg-black/20 text-current' : 'de-bg-accent-soft'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
+
+                {currentUser.role === 'admin' && (
+                  <div className="pt-4 border-t border-[var(--surface-border)]">
+                    <button
+                      type="button"
+                      onMouseEnter={() => loadAdminPortal()}
+                      onFocus={() => loadAdminPortal()}
+                      onClick={() => navigateTo({ mode: 'admin', tab: 'overview' })}
+                      className="w-full min-h-[44px] px-3.5 rounded-2xl border de-border-accent de-bg-accent-soft text-xs font-bold flex items-center justify-between gap-2 hover:opacity-90"
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <ShieldCheck className="w-4 h-4" />
+                        Admin Console
+                      </span>
+                      <span className="font-mono text-[10px] uppercase">Manage</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Sidebar Footer: Profile Card */}
+              <div className="p-4 border-t border-[var(--surface-border)] space-y-2.5">
+                <button
+                  type="button"
+                  onMouseEnter={() => loadProfileView()}
+                  onClick={() => handleNavigateTab('profile')}
+                  className="w-full p-2.5 rounded-2xl de-surface-subtle border hover:border-[var(--accent)] flex items-center gap-3 text-left"
+                >
+                  {currentUser.avatar ? (
+                    <img
+                      src={resolveMediaUrl(currentUser.avatar)}
+                      alt={currentUser.fullName}
+                      decoding="async"
+                      className="w-9 h-9 rounded-xl object-cover shrink-0"
+                    />
+                  ) : (
+                    <div className="w-9 h-9 rounded-xl de-bg-accent-soft flex items-center justify-center text-xs font-bold shrink-0">
+                      {currentUser.fullName.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold truncate">{currentUser.fullName}</div>
+                    <div className="text-[11px] font-mono text-[var(--text-muted)] truncate">
+                      @{currentUser.username}
+                    </div>
+                  </div>
+                </button>
+              </div>
+            </aside>
+
+            {/* Right Main Viewport */}
+            <div className="flex-1 min-w-0 flex flex-col">
+              {/* Mobile Sticky Compact App Header */}
+              <header className="md:hidden sticky top-0 z-30 pt-safe border-b border-[var(--surface-border)] de-glass">
+                <div className="h-[52px] px-3.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                    {canShowUserBackBar ? (
+                      <button
+                        type="button"
+                        onClick={goBack}
+                        className="w-11 h-11 -ml-1.5 rounded-xl flex items-center justify-center text-[var(--text-primary)] active:bg-[var(--surface-subtle)] shrink-0"
+                        aria-label="Go back"
+                      >
+                        <ArrowLeft className="w-5 h-5" />
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => handleNavigateTab('home')}
+                      className="text-left min-w-0 truncate"
+                      aria-label="Go to home"
+                    >
+                      <BrandMark
+                        size="sm"
+                        showSubtext={false}
+                        logoUrl={settings.brandLogoUrl}
+                        platformName={settings.platformName}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {currentUser.role === 'admin' && (
+                      <button
+                        type="button"
+                        onClick={() => navigateTo({ mode: 'admin', tab: 'overview' })}
+                        className="min-h-[44px] px-2.5 rounded-xl de-bg-accent-soft text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap active:scale-95"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        Admin
+                      </button>
+                    )}
+
+
+
+                    <button
+                      type="button"
+                      onClick={() => handleNavigateTab('settings')}
+                      className={`w-11 h-11 rounded-xl border flex items-center justify-center active:scale-95 ${
+                        activeTab === 'settings'
+                          ? 'de-bg-accent border-transparent'
+                          : 'de-surface text-[var(--text-secondary)]'
+                      }`}
+                      aria-label="Open settings"
+                    >
+                      <SettingsIcon className="w-4 h-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleNavigateTab('notifications')}
+                      className={`relative w-11 h-11 rounded-xl border flex items-center justify-center active:scale-95 ${
+                        activeTab === 'notifications'
+                          ? 'de-bg-accent border-transparent'
+                          : 'de-surface text-[var(--text-secondary)]'
+                      }`}
+                      aria-label="Notifications"
+                    >
+                      <Bell className="w-4 h-4" />
+                      {unreadCount > 0 && (
+                        <span className="absolute top-1.5 right-1.5 min-w-[16px] h-[16px] px-1 rounded-full de-bg-accent font-mono text-[9px] font-bold flex items-center justify-center">
+                          {unreadCount > 9 ? '9+' : unreadCount}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </header>
+
+              {/* Main Content Area */}
+              <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-24 sm:py-8 md:pb-8">
+                {canShowUserBackBar && (
+                  <div className="hidden md:block mb-5">
+                    <button
+                      type="button"
+                      onClick={goBack}
+                      className="min-h-[38px] px-3.5 rounded-xl border de-surface text-xs font-semibold inline-flex items-center gap-2 hover:border-[var(--accent)]"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5 de-text-accent" />
+                      <span>Back{backLabel ? ` to ${backLabel}` : ''}</span>
+                    </button>
+                  </div>
+                )}
+
+                <Suspense fallback={<ViewSkeleton />}>
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={`${activeTab}:${selectedEvent?.id || ''}`}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.2, ease: EASE_SMOOTH }}
+                    >
+                      {activeTab === 'home' && (
+                        <UserDashboardView
+                          user={currentUser}
+                          settings={settings}
+                          events={events}
+                          categories={categories}
+                          orders={orders}
+                          tickets={tickets}
+                          memories={memories}
+                          notifications={notifications}
+                          announcements={announcements}
+                          onSelectEvent={handleSelectEvent}
+                          onNavigateTab={handleNavigateTab}
+                          onOpenAdmin={
+                            currentUser.role === 'admin'
+                              ? () => navigateTo({ mode: 'admin', tab: 'overview' })
+                              : undefined
+                          }
+                        />
+                      )}
+
+                      {activeTab === 'explore' && (
+                        <ExploreEventsView
+                          user={currentUser}
+                          events={events}
+                          categories={categories}
+                          paymentMethods={paymentMethods}
+                          settings={settings}
+                          selectedEvent={selectedEvent}
+                          search={exploreSearch}
+                          category={exploreCategory}
+                          sortBy={exploreSortBy}
+                          onSearchChange={setExploreSearch}
+                          onCategoryChange={setExploreCategory}
+                          onSortByChange={setExploreSortBy}
+                          onSelectEvent={handleSelectEvent}
+                          onBackFromDetail={goBack}
+                          backLabel={backLabel || 'Explore Events'}
+                          onOrderSubmitted={(order) => {
+                            setOrders((prev) =>
+                              prev.some((o) => o.id === order.id) ? prev : [order, ...prev]
+                            );
+                          }}
+                          onGoToTickets={(subTab) =>
+                            handleNavigateTab('tickets', { ticketsSubTab: subTab || 'orders' })
+                          }
+                          onToast={pushToast}
+                        />
+                      )}
+
+                      {activeTab === 'tickets' && (
+                        <MyTicketsView
+                          tickets={tickets}
+                          orders={orders}
+                          settings={settings}
+                          userAvatar={currentUser.avatar}
+                          subTab={
+                            route.mode === 'user' && route.tab === 'tickets'
+                              ? route.ticketsSubTab
+                              : undefined
+                          }
+                          selectedTicketId={
+                            route.mode === 'user' && route.tab === 'tickets'
+                              ? route.ticketId
+                              : undefined
+                          }
+                          onSubTabChange={(nextSub) =>
+                            navigateTo({ mode: 'user', tab: 'tickets', ticketsSubTab: nextSub })
+                          }
+                          onSelectTicketId={(tid) =>
+                            navigateTo({
+                              mode: 'user',
+                              tab: 'tickets',
+                              ticketsSubTab: 'passes',
+                              ticketId: tid,
+                            })
+                          }
+                          onExploreEvents={() => handleNavigateTab('explore')}
+                          onToast={pushToast}
+                        />
+                      )}
+
+                      {activeTab === 'memories' && (
+                        <EventMemoriesView
+                          user={currentUser}
+                          events={events}
+                          memories={memories}
+                          settings={settings}
+                          hasMoreMemories={hasMoreMemories}
+                          onLoadMoreMemories={handleLoadMoreMemories}
+                          onMemoriesChange={setMemories}
+                          onSelectEvent={(ev) => handleSelectEvent(ev)}
+                          onToast={pushToast}
+                        />
+                      )}
+
+                      {activeTab === 'notifications' && (
+                        <NotificationsView
+                          notifications={notifications}
+                          announcements={announcements}
+                          onNotificationsChange={setNotifications}
+                          onOpenNotificationTarget={handleOpenNotificationTarget}
+                          onToast={pushToast}
+                        />
+                      )}
+
+                      {activeTab === 'profile' && (
+                        <ProfileView
+                          user={currentUser}
+                          onUserUpdated={(updated) => setCurrentUser(updated)}
+                          onOpenSettings={(sec) =>
+                            handleNavigateTab('settings', { settingsSection: sec || 'all' })
+                          }
+                          onLogout={handleLogout}
+                          onToast={pushToast}
+                        />
+                      )}
+
+                      {activeTab === 'settings' && (
+                        <SettingsView
+                          user={currentUser}
+                          settings={settings}
+                          activePreset={activeDisplayTheme.preset}
+                          colorMode={activeDisplayTheme.colorMode}
+                          activeAccent={activeDisplayTheme.accentColor}
+                          activeSection={
+                            route.mode === 'user' && route.tab === 'settings'
+                              ? route.settingsSection || 'all'
+                              : 'all'
+                          }
+                          onSectionChange={(sec) =>
+                            navigateTo({
+                              mode: 'user',
+                              tab: 'settings',
+                              settingsSection: sec,
+                            })
+                          }
+                          onUserUpdated={(updated) => setCurrentUser(updated)}
+                          onPreviewTheme={handlePreviewTheme}
+                          onClearPreview={handleClearPreview}
+                          onSaveThemePreferences={handleSaveThemePreferences}
+                          onOpenProfile={() => handleNavigateTab('profile')}
+                          onLogout={handleLogout}
+                          onToast={pushToast}
+                        />
+                      )}
+                    </motion.div>
+                  </AnimatePresence>
+                </Suspense>
+              </main>
+
+              {/* Clean Quiet Brand Footer */}
+              <footer className="border-t border-[var(--surface-border)] pb-24 md:pb-6 pt-5 px-4 sm:px-6 lg:px-8">
+                <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+                  <div className="flex items-center gap-2">
+                    <span className="font-display font-bold text-[var(--text-primary)]">
+                      {settings.platformName}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>TEAM DYNAMIC</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span>{settings.supportEmail}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>© 2026 TEAM DYNAMIC</span>
+                  </div>
+                </div>
+              </footer>
             </div>
-          </footer>
+
+            {/* Mobile Docked Bottom Navigation */}
+            <nav
+              aria-label="Mobile navigation"
+              className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--surface-border)] de-glass pb-safe"
+            >
+              <div className="grid grid-cols-5 h-[60px] px-1.5 items-center">
+                {mobileBottomItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleNavigateTab(item.id)}
+                      className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold transition-colors ${
+                        active
+                          ? 'text-[var(--accent-foreground)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="mobile-nav-pill"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-x-1.5 inset-y-1 rounded-2xl de-bg-accent -z-0 shadow-sm"
+                        />
+                      )}
+                      <Icon className="relative z-10 w-5 h-5" />
+                      <span className="relative z-10 whitespace-nowrap">{item.mobileLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+          </div>
         )}
-          </PullToRefresh>
-        </main>
       </div>
-
-      {/* PWA App Install Prompt */}
-      <PWAInstallBanner />
-
-      {/* Mobile Bottom Navigation */}
-      <BottomNav
-        currentUser={currentUser}
-        activeView={activeView}
-        onNavigate={handleNavigate}
-        unreadChatsCount={chats.filter(c => c.unreadCount && c.unreadCount > 0).length}
-        onOpenClipUpload={handleOpenClipUpload}
-        anonymousAdmin={anonymousAdmin}
-      />
-
-      {/* Global Dedicated Clip Posting Modal */}
-      <ClipUploadModal
-        isOpen={isClipUploadOpen}
-        onClose={() => setIsClipUploadOpen(false)}
-        onClipCreated={() => {
-          loadData();
-          setIsClipUploadOpen(false);
-          showToast('🎬 Clip published successfully!');
-        }}
-        onReelCreated={() => {
-          loadData();
-          setIsClipUploadOpen(false);
-          showToast('🎬 Reel published successfully!');
-        }}
-        onSuccess={() => {
-          loadData();
-          setIsClipUploadOpen(false);
-          showToast('🎬 Clip published successfully!');
-        }}
-      />
-
-      {/* Theme Selection Modal */}
-      <ThemeModal
-        isOpen={isThemeModalOpen}
-        onClose={handleCloseThemeModal}
-        currentTheme={currentTheme}
-        onSelectTheme={handleSelectTheme}
-      />
-
-      {/* Notifications Modal */}
-      <NotificationModal
-        notifications={notifications}
-        isOpen={isNotifOpen}
-        onClose={handleCloseNotifModal}
-        onMarkRead={handleMarkNotifsRead}
-        onNavigate={handleNavigate}
-      />
-
-      {/* Sign In / Sign Up Modal */}
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={handleCloseAuthModal}
-        initialTab={authMode === 'login' ? 'signin' : 'signup'}
-        onLogin={handleLogin}
-        onRegister={handleRegister}
-        onQuickLogin={handleQuickLogin}
-        onGoogleLogin={handleGoogleLogin}
-        accentColor={accentColor}
-      />
-
-      {/* Order & Dorm Delivery Modal */}
-      {orderModalProduct && currentUser && (
-        <OrderModal
-          product={orderModalProduct}
-          currentUser={currentUser}
-          isOpen={isOrderModalOpen}
-          onClose={handleCloseOrderModal}
-          onSubmitOrder={handleCreateOrder}
-        />
-      )}
-
-      {/* Birthday Surprise Celebratory Modal */}
-      {currentUser && (
-        <BirthdaySurpriseModal
-          user={currentUser}
-          isOpen={isBirthdaySurpriseOpen}
-          onClose={() => {
-            const today = new Date();
-            const dismissedKey = `birthday_dismissed_${currentUser.id}_${today.getFullYear()}_${today.getMonth()}_${today.getDate()}`;
-            localStorage.setItem(dismissedKey, 'true');
-            setIsBirthdaySurpriseOpen(false);
-          }}
-          onNavigateToBirthdayWall={() => {
-            handleNavigate('profile');
-          }}
-          onPostAnnouncementSuccess={() => {
-            showToast('🎉 Birthday Announcement Posted to Campus Feed!');
-          }}
-        />
-      )}
-
-      {/* EUS AI Central Intelligence Floating Assistant & Drawer */}
-      <EusAiCoreAssistant
-        onNavigate={handleNavigate}
-        isOpenExternal={isAiAssistantOpen}
-        onCloseExternal={() => setIsAiAssistantOpen(false)}
-      />
-      </div>
-      </FirebaseProvider>
-    </ShareProvider>
-  </NotificationProvider>
+    </MotionConfig>
   );
 }
 
-
+export default App;

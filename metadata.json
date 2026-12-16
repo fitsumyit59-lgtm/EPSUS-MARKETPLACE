@@ -1,6 +1,6 @@
 {
-  "name": "EUS NEXUS",
-  "description": "The Nexus for Ethiopian University Students. Where Smart Students Connect & Thrive.",
+  "name": "Dynamic Atelier",
+  "description": "Dynamic Atelier — Premier event discovery, manual-verified digital ticketing, and attendee memories marketplace.",
   "requestFramePermissions": ["camera"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

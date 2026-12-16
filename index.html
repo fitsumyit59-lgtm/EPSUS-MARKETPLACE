@@ -1,43 +1,56 @@
 <!doctype html>
-<html lang="en" class="dark bg-[#0A0A0C] text-zinc-100">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>EUS NEXUS™ — Where Smart Students Trade</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Dynamic Atelier — Curated Experiences &amp; Digital Ticketing</title>
+    <meta name="description" content="Dynamic Atelier — Premier event discovery, manual-verified digital ticketing, and attendee memories marketplace." />
+    <meta property="og:title" content="Dynamic Atelier — Curated Experiences &amp; Digital Ticketing" />
+    <meta property="og:description" content="Discover upcoming events, purchase verified digital tickets, and share unforgettable event memories." />
+    <meta property="og:type" content="website" />
 
-    <!-- Mobile App & PWA Web Capabilities -->
+    <!-- PWA & Mobile -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="EUS" />
-    <meta name="theme-color" content="#0A0A0C" />
-    <meta name="description" content="Campus Marketplace, Student Community & Instant Messaging" />
+    <meta name="apple-mobile-web-app-title" content="Dynamic Atelier" />
+    <meta name="theme-color" content="#09090B" />
 
-    <!-- Web Manifest & Icons -->
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/svg+xml" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
 
-    <!-- Fonts & Icons -->
+    <!-- Typography: Bricolage Grotesque + Plus Jakarta Sans + JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Bricolage+Grotesque:wght@700;800&display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('dynamic_atelier_theme_v2');
+          var legacy = localStorage.getItem('dynamic_events_theme');
+          var parsed = raw ? JSON.parse(raw) : null;
+          var mode = (parsed && (parsed.colorMode === 'light' || parsed.colorMode === 'dark'))
+            ? parsed.colorMode
+            : (legacy === 'light' || legacy === 'dark' ? legacy : 'dark');
+          document.documentElement.classList.toggle('dark', mode === 'dark');
+          document.documentElement.style.colorScheme = mode;
+          if (parsed && parsed.preset) {
+            document.documentElement.setAttribute('data-theme-preset', parsed.preset);
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#0A0A0C] text-zinc-100 antialiased min-h-screen select-none md:select-auto overscroll-none">
+  <body class="antialiased min-h-screen">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js').then((reg) => {
-            console.log('EUS PWA ServiceWorker registered successfully:', reg.scope);
-          }).catch((err) => {
-            console.log('ServiceWorker registration failed:', err);
-          });
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
         });
       }
     </script>
   </body>
 </html>
-

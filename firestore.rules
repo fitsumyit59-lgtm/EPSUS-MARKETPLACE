@@ -5,60 +5,303 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    function isSignedIn() { return request.auth != null; }
-    function incoming() { return request.resource.data; }
-    function existing() { return resource.data; }
-    function isValidId(id) { return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function isSignedIn() {
+      return request.auth != null;
+    }
 
-    function isValidUser(data) {
-      return data.keys().hasAll(['id', 'name', 'email', 'role', 'createdAt'])
-        && data.id is string && data.id.size() <= 128
-        && data.name is string && data.name.size() <= 100
-        && data.email is string && data.email.size() <= 255
-        && data.role is string && (data.role == 'student' || data.role == 'seller' || data.role == 'admin' || data.role == 'owner')
-        && data.createdAt == request.time;
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'fitsumyit59@gmail.com'
+      );
+    }
+
+    function isValidUserPublic(data) {
+      return data.keys().hasAll(['id', 'fullName', 'username', 'createdAt'])
+        && data.keys().hasOnly(['id', 'fullName', 'username', 'avatar', 'createdAt'])
+        && data.id is string && isValidId(data.id)
+        && data.fullName is string && data.fullName.size() > 0 && data.fullName.size() <= 120
+        && data.username is string && data.username.size() > 0 && data.username.size() <= 60
+        && (!('avatar' in data) || (data.avatar is string && data.avatar.size() <= 500))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['id', 'email', 'phone', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'email', 'phone', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.id is string && isValidId(data.id)
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 255
+        && data.phone is string && data.phone.size() > 0 && data.phone.size() <= 40
+        && data.role in ['user', 'admin']
+        && data.status in ['active', 'suspended']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'venue', 'price', 'totalTickets', 'soldTickets', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'category', 'venue', 'price', 'totalTickets', 'soldTickets', 'status', 'createdAt', 'updatedAt'])
+        && data.id is string && isValidId(data.id)
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.category is string && data.category.size() > 0 && data.category.size() <= 80
+        && data.venue is string && data.venue.size() > 0 && data.venue.size() <= 200
+        && data.price is number && data.price >= 0
+        && data.totalTickets is number && data.totalTickets >= 0
+        && data.soldTickets is number && data.soldTickets >= 0 && data.soldTickets <= data.totalTickets
+        && data.status in ['draft', 'scheduled', 'published', 'cancelled', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['id', 'userId', 'eventId', 'quantity', 'totalAmount', 'paymentMethodId', 'transactionReference', 'proofUrl', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'eventId', 'quantity', 'totalAmount', 'paymentMethodId', 'transactionReference', 'proofUrl', 'status', 'createdAt', 'updatedAt'])
+        && data.id is string && isValidId(data.id)
+        && data.userId is string && isValidId(data.userId)
+        && data.eventId is string && isValidId(data.eventId)
+        && data.quantity is number && data.quantity >= 1 && data.quantity <= 20
+        && data.totalAmount is number && data.totalAmount >= 0
+        && data.paymentMethodId is string && isValidId(data.paymentMethodId)
+        && data.transactionReference is string && data.transactionReference.size() > 0 && data.transactionReference.size() <= 120
+        && data.proofUrl is string && data.proofUrl.size() > 0 && data.proofUrl.size() <= 500
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTicket(data) {
+      return data.keys().hasAll(['id', 'ticketCode', 'orderId', 'eventId', 'userId', 'status', 'issuedAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ticketCode', 'orderId', 'eventId', 'userId', 'status', 'issuedAt', 'updatedAt'])
+        && data.id is string && isValidId(data.id)
+        && data.ticketCode is string && data.ticketCode.size() > 0 && data.ticketCode.size() <= 80
+        && data.orderId is string && isValidId(data.orderId)
+        && data.eventId is string && isValidId(data.eventId)
+        && data.userId is string && isValidId(data.userId)
+        && data.status in ['valid', 'used', 'cancelled']
+        && data.issuedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemory(data) {
+      return data.keys().hasAll(['id', 'userId', 'eventId', 'caption', 'mediaUrl', 'mediaType', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'eventId', 'caption', 'mediaUrl', 'mediaType', 'createdAt', 'updatedAt'])
+        && data.id is string && isValidId(data.id)
+        && data.userId is string && isValidId(data.userId)
+        && data.eventId is string && isValidId(data.eventId)
+        && data.caption is string && data.caption.size() <= 1000
+        && data.mediaUrl is string && data.mediaUrl.size() > 0 && data.mediaUrl.size() <= 500
+        && data.mediaType in ['image', 'video']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentMethod(data) {
+      return data.keys().hasAll(['id', 'name', 'accountName', 'accountNumber', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'accountName', 'accountNumber', 'isActive', 'createdAt', 'updatedAt'])
+        && data.id is string && isValidId(data.id)
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 120
+        && data.accountName is string && data.accountName.size() > 0 && data.accountName.size() <= 120
+        && data.accountNumber is string && data.accountNumber.size() > 0 && data.accountNumber.size() <= 80
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['id', 'title', 'message', 'priority', 'createdAt'])
+        && data.keys().hasOnly(['id', 'title', 'message', 'priority', 'createdAt'])
+        && data.id is string && isValidId(data.id)
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.message is string && data.message.size() > 0 && data.message.size() <= 2000
+        && data.priority in ['normal', 'important', 'urgent']
+        && data.createdAt is timestamp;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
     }
 
     match /users/{userId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() 
-                    && isValidId(userId) 
-                    && userId == request.auth.uid
-                    && isValidUser(incoming())
-                    && incoming().id == request.auth.uid;
-      
-      allow update: if isSignedIn()
-                    && userId == request.auth.uid
-                    && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role'])
-                    && incoming().id == existing().id
-                    && incoming().email == existing().email
-                    && incoming().createdAt == existing().createdAt;
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserPublic(incoming())
+        && incoming().id == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserPublic(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && (
+          (userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'username', 'avatar'])) ||
+          isAdmin()
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /private/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) && (request.auth.uid == userId || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && userId == request.auth.uid
+          && isValidUserPrivate(incoming())
+          && incoming().id == request.auth.uid
+          && incoming().role == 'user'
+          && incoming().status == 'active'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isValidUserPrivate(incoming())
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'updatedAt']) && incoming().role == existing().role && incoming().status == existing().status) ||
+            isAdmin()
+          );
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(docId);
+      }
     }
 
-    function isValidProduct(data) {
-      return data.keys().hasAll(['id', 'sellerId', 'name', 'price', 'createdAt'])
-        && data.id is string && data.id.size() <= 128
-        && data.sellerId is string && data.sellerId.size() <= 128
-        && data.name is string && data.name.size() <= 200
-        && data.price is number && data.price >= 0
-        && data.createdAt == request.time;
+    match /events/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId) && (existing().status == 'published' || isAdmin());
+      allow list: if isSignedIn() && (resource.data.status == 'published' || isAdmin());
+      allow create: if isAdmin()
+        && isValidId(eventId)
+        && isValidEvent(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(eventId)
+        && isValidEvent(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(eventId);
     }
 
-    match /products/{productId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn()
-                    && isValidId(productId)
-                    && incoming().sellerId == request.auth.uid
-                    && isValidProduct(incoming());
-      
-      allow update: if isSignedIn()
-                    && existing().sellerId == request.auth.uid
-                    && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'price'])
-                    && incoming().sellerId == existing().sellerId
-                    && incoming().id == existing().id
-                    && incoming().createdAt == existing().createdAt;
-                    
-      allow delete: if isSignedIn() && existing().sellerId == request.auth.uid;
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/events/$(incoming().eventId))
+        && exists(/databases/$(database)/documents/paymentMethods/$(incoming().paymentMethodId));
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().eventId == existing().eventId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /tickets/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAdmin()
+        && isValidId(ticketId)
+        && isValidTicket(incoming())
+        && incoming().issuedAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(ticketId)
+        && isValidTicket(incoming())
+        && incoming().id == existing().id
+        && incoming().ticketCode == existing().ticketCode
+        && incoming().orderId == existing().orderId
+        && incoming().eventId == existing().eventId
+        && incoming().userId == existing().userId
+        && incoming().issuedAt == existing().issuedAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(ticketId);
+    }
+
+    match /memories/{memoryId} {
+      allow get: if isSignedIn() && isValidId(memoryId);
+      allow list: if isSignedIn();
+      allow create: if isVerifiedUser()
+        && isValidId(memoryId)
+        && isValidMemory(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/events/$(incoming().eventId));
+      allow update: if isVerifiedUser()
+        && isValidId(memoryId)
+        && isValidMemory(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().eventId == existing().eventId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isSignedIn() && isValidId(memoryId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /paymentMethods/{methodId} {
+      allow get: if isSignedIn() && isValidId(methodId) && (existing().isActive == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.isActive == true || isAdmin());
+      allow create: if isAdmin()
+        && isValidId(methodId)
+        && isValidPaymentMethod(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(methodId)
+        && isValidPaymentMethod(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(methodId);
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isSignedIn() && isValidId(announcementId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(announcementId);
     }
   }
 }

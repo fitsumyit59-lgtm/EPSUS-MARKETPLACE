@@ -1,10779 +1,4376 @@
-
-const SEED_REELS: Reel[] = [
-  {
-    id: 'r-demo-1',
-    userId: 'u-1',
-    userName: 'Kirubel Tadesse',
-    userAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
-    userVerified: true,
-    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-girl-in-neon-sign-1232-large.mp4',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=400',
-    caption: 'Neon night aesthetic in Addis! 🌆✨ Exploring the vibrant evening culture in the city center. What is your favorite spot?',
-    hashtags: ['AddisAbaba', 'NeonVibes', 'CampusLife', 'Ethiopia'],
-    mentions: ['Dawit Tadesse'],
-    location: 'Bole, Addis Ababa',
-    category: 'Entertainment',
-    visibility: 'public',
-    allowComments: true,
-    allowDuet: true,
-    allowDownloads: true,
-    likesCount: 142,
-    commentsCount: 18,
-    sharesCount: 35,
-    savesCount: 52,
-    viewsCount: 1280,
-    createdAt: new Date(Date.now() - 3600000 * 12).toISOString(),
-    duration: 14,
-    aspectRatio: '9:16',
-    rotation: 0,
-    status: 'active',
-    featured: true,
-    pinned: true,
-    comments: [
-      {
-        id: 'rc-1',
-        clipId: 'r-demo-1',
-        reelId: 'r-demo-1',
-        userId: 'u-2',
-        userName: 'Dawit Tadesse',
-        userAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200',
-        text: 'Incredible lighting! We definitely need to film the next EUS clip here.',
-        createdAt: new Date(Date.now() - 3600000 * 8).toISOString(),
-        likesCount: 12,
-        isPinned: true
-      },
-      {
-        id: 'rc-2',
-        clipId: 'r-demo-1',
-        reelId: 'r-demo-1',
-        userId: 'u-3',
-        userName: 'Helen Mulugeta',
-        userAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=200',
-        text: 'This looks so futuristic! 🔥🔥',
-        createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
-        likesCount: 5
-      }
-    ],
-    analytics: {
-      watchTimeSeconds: 15360,
-      avgWatchDuration: 12.0,
-      completionRatePercent: 85,
-      reach: 2100,
-      impressions: 3400
-    }
-  },
-  {
-    id: 'r-demo-2',
-    userId: 'u-2',
-    userName: 'Dawit Tadesse',
-    userAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200',
-    userVerified: true,
-    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-tree-with-yellow-leaves-2652-large.mp4',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&q=80&w=400',
-    caption: 'Peaceful golden hour morning walk in the botanical gardens 🌿🍃 Nature therapy before coding!',
-    hashtags: ['Nature', 'Peaceful', 'MorningRoutine', 'Wellness'],
-    mentions: [],
-    location: 'Entoto Park, Addis Ababa',
-    category: 'Lifestyle',
-    visibility: 'public',
-    allowComments: true,
-    allowDuet: true,
-    allowDownloads: true,
-    likesCount: 98,
-    commentsCount: 7,
-    sharesCount: 19,
-    savesCount: 31,
-    viewsCount: 840,
-    createdAt: new Date(Date.now() - 3600000 * 36).toISOString(),
-    duration: 11,
-    aspectRatio: '9:16',
-    rotation: 0,
-    status: 'active',
-    featured: false,
-    pinned: false,
-    comments: [
-      {
-        id: 'rc-3',
-        clipId: 'r-demo-2',
-        reelId: 'r-demo-2',
-        userId: 'u-1',
-        userName: 'Kirubel Tadesse',
-        userAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
-        text: 'So calming! Entoto morning breeze is unmatched.',
-        createdAt: new Date(Date.now() - 3600000 * 30).toISOString(),
-        likesCount: 8
-      }
-    ],
-    analytics: {
-      watchTimeSeconds: 8400,
-      avgWatchDuration: 10.0,
-      completionRatePercent: 91,
-      reach: 1200,
-      impressions: 1800
-    }
-  },
-  {
-    id: 'r-demo-3',
-    userId: 'u-3',
-    userName: 'Helen Mulugeta',
-    userAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=200',
-    userVerified: false,
-    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-hands-holding-a-smartphone-with-green-screen-41527-large.mp4',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&q=80&w=400',
-    caption: 'Quick tour of the newly upgraded EUS platform features! Check out marketplace escrows and social reels! 🚀📱',
-    hashtags: ['TechInAfrica', 'EUS', 'AppUpdate', 'StudentLife'],
-    mentions: ['Kirubel Tadesse'],
-    location: 'AAU Tech Campus',
-    category: 'Tech',
-    visibility: 'public',
-    allowComments: true,
-    allowDuet: true,
-    allowDownloads: true,
-    likesCount: 215,
-    commentsCount: 29,
-    sharesCount: 68,
-    savesCount: 89,
-    viewsCount: 2450,
-    createdAt: new Date(Date.now() - 3600000 * 48).toISOString(),
-    duration: 15,
-    aspectRatio: '9:16',
-    rotation: 0,
-    status: 'active',
-    featured: true,
-    pinned: false,
-    comments: [],
-    analytics: {
-      watchTimeSeconds: 31850,
-      avgWatchDuration: 13.0,
-      completionRatePercent: 88,
-      reach: 3500,
-      impressions: 5200
-    }
-  }
-];
-
 import express from 'express';
+import http from 'http';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
+import compression from 'compression';
+import { WebSocketServer, WebSocket } from 'ws';
 import { createServer as createViteServer } from 'vite';
-import { initializeApp, getApps, applicationDefault } from 'firebase-admin/app';
-import { getFirestore as getFirestoreAdmin, Firestore } from 'firebase-admin/firestore';
-import { GoogleGenAI, Type } from '@google/genai';
 import { adminAuth } from './src/lib/firebase-admin.ts';
-import { db as drizzleDb } from './src/db/index.ts';
-import { users } from './src/db/schema.ts';
-import { eq } from 'drizzle-orm';
-
-// Initialize Firebase Admin safely with fail-safe fallback
-let dbFirestore: Firestore | null = null;
-try {
-  const configPath = path.join(process.cwd(), 'firebase-applet-config.json');
-  let fbConfig: any = null;
-  if (fs.existsSync(configPath)) {
-    fbConfig = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-  }
-
-  if (!getApps().length) {
-    initializeApp({
-      credential: applicationDefault(),
-      projectId: fbConfig?.projectId || undefined,
-    });
-  }
-  const dbId = fbConfig?.firestoreDatabaseId || '(default)';
-  dbFirestore = getFirestoreAdmin(dbId);
-  console.log('✅ Firebase Admin initialized successfully with database:', dbId);
-} catch (e) {
-  console.warn('⚠️ Firebase Admin initialization skipped/failed (running on local persistent storage):', e);
-}
-
 import {
-  ServiceProvider,
-  ServiceRequest,
-  User,
-  Product,
-  Order,
-  ChatThread,
-  ChatMessage,
-  Review,
-  NotificationItem,
-  AdminAnalytics,
-  SellerRankTier,
-  CommunityPost,
-  CommunityGroup,
-  GroupRole,
-  GroupPermission,
-  GroupPrivacy,
-  GroupMemberStatus,
-  GroupMember,
-  GroupJoinRequest,
-  GroupInvitation,
-  GroupAnnouncement,
-  GroupChatMessage,
-  GroupResourceFile,
-  GroupEvent,
-  GroupModerationReport,
-  GroupAuditLog,
-  PostComment,
-  PollOption,
-  EventDetails,
-  LostFoundDetails,
-  CommunityCategory,
-  University,
-  PostType,
-  Story,
-  Reel,
-  Clip,
-  ClipComment,
-  NotificationCategory,
-  ReputationBadge,
-  OwnerPaymentMethod,
-  SellerPaymentProfile,
-  EmployeePaymentProfile,
-  ServiceFeeConfig,
-  FinancialAuditLog,
-  Transaction,
-  PayoutRequest,
-  SellerWallet,
-  EmployeeWallet,
-  EussRevenueWallet,
-  DisputeRecord,
-  AdCampaign,
-  MonetizationPlan,
-  BirthdayWish,
-  BirthdayGift,
-  BirthdayAchievement,
-  BirthdayPrivacySettings,
-  BirthdayVisibility,
-  FindFriendsProfile,
-  FindFriendRequest,
-  FindFriendRelation,
-  FindFriendsCommunitySpace,
-  FindFriendsGoal,
-} from './src/types';
+  DeploymentVerificationReport,
+  MediaAssetRecord,
+  MigrationRecord,
+  TARGET_SCHEMA_VERSION,
+  createVerifiedBackupSnapshot,
+  ensureScheduledAutoBackup,
+  ensureStorageDirectories,
+  listBackupSnapshots,
+  loadDatabaseWithRecovery,
+  mirrorUploadedFile,
+  resolveSafeSnapshotPath,
+  resolveStoragePaths,
+  runDeploymentVerification,
+  runSafeDatabaseMigrations,
+  syncPersistentMediaStore,
+  verifyBackupSnapshotFile,
+} from './src/server/backbone.ts';
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
+const BOOTSTRAPPED_ADMIN_EMAIL = 'fitsumyit59@gmail.com';
 
+app.set('trust proxy', true);
+app.use(
+  compression({
+    threshold: 1024,
+    filter: (req, res) => {
+      if (req.path === '/api/realtime/stream') return false;
+      return compression.filter(req, res);
+    },
+  })
+);
 app.use(express.json({ limit: '25mb' }));
 
-// --- PERSISTENT FILE DATABASE ENGINE ---
-const DB_FILE_PATH = path.join(process.cwd(), 'data', 'db.json');
-const DB_BAK_PATH = path.join(process.cwd(), 'data', 'db.json.bak');
-const DB_PERSISTENT_TMP = '/tmp/euss_nexus_db_persistent.json';
+// Baseline security headers & same-origin guard for cookie-authenticated mutations
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (
+    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
+    req.headers.origin &&
+    !req.headers.authorization
+  ) {
+    try {
+      const originHost = new URL(String(req.headers.origin)).host;
+      const expectedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+      if (expectedHost && originHost !== expectedHost) {
+        return res.status(403).json({ error: 'Cross-origin mutation blocked.' });
+      }
+    } catch {
+      return res.status(403).json({ error: 'Invalid request origin.' });
+    }
+  }
+  next();
+});
 
-interface UserRecord extends User {
-  passwordHash?: string;
-  salt?: string;
-  rawPassword?: string;
+// ---------------------------------------------------------------------------
+// Types & Persistent Storage Engine
+// ---------------------------------------------------------------------------
+interface StoredUser {
+  id: string;
+  fullName: string;
+  username: string;
+  email: string;
+  phone: string;
+  passwordHash: string;
+  salt: string;
+  role: 'user' | 'admin';
+  status: 'active' | 'suspended';
+  emailVerified: boolean;
+  phoneVerified: boolean;
+  verificationCodeHash?: string | null;
+  verificationExpiresAt?: string | null;
+  resetCodeHash?: string | null;
+  resetExpiresAt?: string | null;
+  avatar: string;
+  bio: string;
+  city: string;
+  preferences: {
+    theme: 'dark' | 'light';
+    themePreset?: string | null;
+    accentColor?: string | null;
+    followPlatformDefault?: boolean;
+    emailNotifications: boolean;
+  };
+  createdAt: string;
+  lastActiveAt: string;
+  passwordLastUpdatedAt?: string;
+}
+
+const ALLOWED_THEME_PRESETS = new Set([
+  'dynamic-original',
+  'midnight-black',
+  'neon-future',
+  'pure-minimal',
+  'luxury-gold',
+  'cyberpunk',
+  'aurora',
+]);
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+function sanitizeThemePreset(val: unknown): string | null {
+  const s = String(val || '').trim();
+  return ALLOWED_THEME_PRESETS.has(s) ? s : null;
+}
+
+function sanitizeHexColor(val: unknown): string | null {
+  const s = String(val || '').trim();
+  return HEX_COLOR_RE.test(s) ? s.toUpperCase() : null;
+}
+
+function sanitizeBrandLogoUrl(val: unknown): string {
+  const s = String(val || '').trim().slice(0, 500);
+  if (!s) return '';
+  if (s.startsWith('/uploads/') || s.startsWith('/media/') || s.startsWith('https://')) {
+    return s;
+  }
+  return '';
+}
+
+function sanitizeEventMediaUrl(val: unknown): string {
+  const s = String(val || '').trim().slice(0, 600);
+  if (!s) return '';
+  if (s.startsWith('/uploads/') || s.startsWith('/media/') || s.startsWith('https://')) {
+    return s;
+  }
+  return '';
+}
+
+interface StoredSession {
+  tokenHash: string;
+  userId: string;
+  createdAt: string;
+  expiresAt: string;
 }
 
 interface DatabaseSchema {
-  users: UserRecord[];
-  products: Product[];
-  orders: Order[];
-  chats: ChatThread[];
-  messages: ChatMessage[];
-  reviews: Review[];
-  notifications: NotificationItem[];
-  posts: CommunityPost[];
-  communities: CommunityGroup[];
-  stories: Story[];
-  reels: Reel[];
-  clips?: Clip[];
-  clipComments?: ClipComment[];
-  clipReports?: Array<{ id: string; clipId: string; reporterId: string; reporterName: string; reason: string; createdAt: string; status: 'pending' | 'reviewed' | 'resolved' }>;
-  clipReposts?: Array<{ id: string; userId: string; clipId: string; createdAt: string }>;
-  clipShares?: Array<{ id: string; userId: string; clipId: string; createdAt: string }>;
-  clipViews?: Array<{ id: string; clipId: string; userId: string; watchTimeSeconds?: number; createdAt: string }>;
-  mutes?: Array<{ userId: string; mutedUserId: string; createdAt: string }>;
-  blocks?: Array<{ userId: string; blockedUserId: string; createdAt: string }>;
-  notInterestedClips?: Array<{ userId: string; clipId: string; createdAt: string }>;
-  birthdayWishes?: BirthdayWish[];
-  birthdayViews?: Array<{ userId: string; visitorId: string; date: string }>;
-  follows: Array<{ id: string; followerId: string; followingId: string; createdAt: string }>;
-  bookmarks: Array<{ id: string; userId: string; targetType: 'post' | 'product' | 'reel' | 'reel_like' | 'clip' | 'clip_like'; targetId: string; createdAt: string }>;
-  reports?: Array<{ id: string; reporterName: string; type: string; targetId: string; reason: string; status: 'pending' | 'resolved'; createdAt: string }>;
-  tokens: Record<string, string>; // token -> userId
-  serviceProviders?: ServiceProvider[];
-  serviceRequests?: ServiceRequest[];
-  ownerPaymentMethods?: OwnerPaymentMethod[];
-  serviceFeeConfig?: ServiceFeeConfig;
-  financialAuditLogs?: FinancialAuditLog[];
-  revenueWallet?: EussRevenueWallet;
-  transactions?: Transaction[];
-  payoutRequests?: PayoutRequest[];
-  disputes?: DisputeRecord[];
-  adCampaigns?: AdCampaign[];
-  monetizationPlans?: MonetizationPlan[];
-  findFriendsProfiles?: FindFriendsProfile[];
-  findFriendRequests?: FindFriendRequest[];
-  findFriendRelations?: FindFriendRelation[];
-  findFriendBlocks?: Array<{ userId: string; targetId: string; createdAt: string }>;
-  notes?: any[];
-  universities?: University[];
-  passwordResets?: Array<{
-    id: string;
-    userId: string;
-    email: string;
-    name: string;
-    status: 'pending' | 'fulfilled';
-    newPassword?: string;
-    createdAt: string;
-    fulfilledAt?: string;
-  }>;
+  schemaVersion?: number;
+  environment?: string;
+  migrationHistory?: MigrationRecord[];
+  mediaAssets?: MediaAssetRecord[];
+  ticketSecret: string;
+  users: StoredUser[];
+  sessions: StoredSession[];
+  events: any[];
+  categories?: any[];
+  audiences?: any[];
+  passwordRecoveryRequests?: any[];
+  paymentMethods: any[];
+  orders: any[];
+  tickets: any[];
+  memories: any[];
+  memoryComments: any[];
+  notifications: any[];
+  announcements: any[];
+  platformSettings: {
+    platformName: string;
+    tagline: string;
+    currency: string;
+    supportEmail: string;
+    supportPhone: string;
+    allowMemoriesUploads: boolean;
+    requireVerificationToBuy: boolean;
+    maintenanceMode: boolean;
+    maxTicketsPerOrder: number;
+    defaultThemePreset?: string;
+    defaultColorMode?: 'dark' | 'light';
+    enabledThemes?: string[];
+    brandAccentColor?: string;
+    brandLogoUrl?: string;
+    heroBannerMessage?: string;
+    updatedAt: string;
+  };
+  activityLogs: any[];
 }
 
-const SEED_UNIVERSITIES: University[] = [
-  { id: 'univ-1', name: 'Addis Ababa University', createdAt: new Date().toISOString() },
-  { id: 'univ-2', name: 'Unity University', createdAt: new Date().toISOString() },
-  { id: 'univ-3', name: 'Rift Valley University', createdAt: new Date().toISOString() },
-  { id: 'univ-4', name: 'Admas University', createdAt: new Date().toISOString() },
-  { id: 'univ-5', name: 'St. Mary\'s University', createdAt: new Date().toISOString() },
-];
+const STORAGE_PATHS = resolveStoragePaths();
+const DATA_DIR = STORAGE_PATHS.dataDir;
+const DB_PATH = STORAGE_PATHS.dbPath;
+const DB_BAK_PATH = STORAGE_PATHS.dbBakPath;
+let latestVerificationReport: DeploymentVerificationReport | null = null;
 
-// Initial Seed Communities & Posts
-const SEED_COMMUNITIES: CommunityGroup[] = [
-  {
-    id: 'c-tech',
-    name: 'EUS Tech & Coders Guild',
-    type: 'group',
-    subType: 'standard',
-    username: '@techguild',
-    slug: 'tech-coders',
-    logo: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=200&q=80',
-    banner: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1000&q=80',
-    description: 'The official university community for software engineering, AI, web dev, competitive programming, and campus tech startups.',
-    category: 'Technology',
-    tags: ['#Code', '#AI', '#React', '#WebDev', '#Hackathon', '#Startups'],
-    privacy: 'public',
-    approvalRequired: false,
-    welcomeMessage: 'Welcome to EUS Tech Guild! Share your projects, find hackathon teammates, and ask coding questions.',
-    rules: [
-      'Keep code discussions constructive and respectful.',
-      'No spamming unverified referral links.',
-      'Tag posts appropriately (e.g., #webdev, #python, #project).'
-    ],
-    location: 'Block C, Innovation Lab 3',
-    maxMembers: 2000,
-    ownerId: 'u-2',
-    ownerName: 'Dawit Tadesse',
-    ownerAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80',
-    memberCount: 1420,
-    postCount: 185,
-    fileCount: 12,
-    eventCount: 3,
-    isJoined: true,
-    userRole: 'Owner',
-    userMemberStatus: 'active',
-    members: [
-      { userId: 'u-2', name: 'Dawit Tadesse', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80', role: 'Owner', status: 'active', joinedAt: '2025-09-01', warningsCount: 0, verified: true },
-      { userId: 'u-admin', name: 'EUS Chief Owner', avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=250&q=80', role: 'Owner', status: 'active', joinedAt: '2025-09-01', warningsCount: 0, verified: true },
-      { userId: 'u-1', name: 'Kirubel Tadesse', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80', role: 'Admin', status: 'active', joinedAt: '2025-09-10', warningsCount: 0, verified: true },
-      { userId: 'u-3', name: 'Yoseph Gebre', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80', role: 'Moderator', status: 'active', joinedAt: '2025-10-02', warningsCount: 0, verified: true },
-      { userId: 'u-4', name: 'Meron Alemayehu', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=250&q=80', role: 'Verified Member', status: 'active', joinedAt: '2025-11-05', warningsCount: 0, verified: true }
-    ],
-    announcements: [
-      { id: 'ann-1', groupId: 'c-tech', title: '⚡ Campus Hackathon 2026 Registration Open!', content: 'Registration for EUS Annual Hackathon is now live. Check out the Events tab for RSVP and rules!', authorName: 'Dawit Tadesse', authorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80', isPinned: true, createdAt: '2026-07-20T08:00:00Z' },
-      { id: 'ann-2', groupId: 'c-tech', title: '💻 Weekly Data Structures Workshop', content: 'Join us every Thursday at 4 PM in Lab 3 for hands-on problem solving in Python and C++.', authorName: 'EUS Chief Owner', authorAvatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=250&q=80', isPinned: false, createdAt: '2026-07-22T10:30:00Z' }
-    ],
-    chatMessages: [
-      { id: 'msg-1', groupId: 'c-tech', senderId: 'u-2', senderName: 'Dawit Tadesse', senderAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80', senderRole: 'Owner', text: 'Hey everyone! Welcome to the new Tech Guild portal. Feel free to share your project links here!', createdAt: '2026-07-23T10:00:00Z', isPinned: true, reactions: { '🚀': ['u-1', 'u-3', 'u-4'], '🔥': ['u-admin', 'u-1'] } },
-      { id: 'msg-2', groupId: 'c-tech', senderId: 'u-1', senderName: 'Kirubel Tadesse', senderAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80', senderRole: 'Admin', text: 'Does anyone have experience with Vite + Tailwind v4 configuration?', createdAt: '2026-07-23T10:15:00Z', replyToId: 'msg-1', replyToText: 'Hey everyone! Welcome to the new Tech Guild portal.', replyToSender: 'Dawit Tadesse', reactions: { '💡': ['u-2'] } },
-      { id: 'msg-3', groupId: 'c-tech', senderId: 'u-3', senderName: 'Yoseph Gebre', senderAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80', senderRole: 'Moderator', text: 'Yes Kirubel! Check out the PDF document I uploaded in the Files tab.', createdAt: '2026-07-23T10:20:00Z' }
-    ],
-    files: [
-      { id: 'f-1', groupId: 'c-tech', name: 'EUS_Data_Structures_CheatSheet_2026.pdf', fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', fileType: 'pdf', fileSize: '2.4 MB', uploadedBy: 'u-2', uploadedByName: 'Dawit Tadesse', downloadsCount: 142, version: 'v1.2', createdAt: '2026-07-15T09:00:00Z', description: 'Comprehensive guide to Trees, Graphs, Sorting & Big-O notation.' },
-      { id: 'f-2', groupId: 'c-tech', name: 'React_18_Tailwind_Component_Template.zip', fileUrl: '#', fileType: 'zip', fileSize: '5.8 MB', uploadedBy: 'u-1', uploadedByName: 'Kirubel Tadesse', downloadsCount: 98, version: 'v2.0', createdAt: '2026-07-18T14:20:00Z', description: 'Starter boilerplate for EUS student projects.' }
-    ],
-    events: [
-      { id: 'ev-1', groupId: 'c-tech', title: '🚀 EUS Annual Campus Hackathon 2026', description: '24-hour non-stop building event for EUS innovators. Great prizes, badges, and mentorship.', date: 'Aug 2, 2026', time: '09:00 AM', location: 'Block C Auditorium & Innovation Lab', organizerName: 'Dawit Tadesse', organizerAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80', rsvpCount: 84, rsvpedUserIds: ['u-1', 'u-2', 'u-3', 'u-4'], maxAttendees: 150, eventType: 'Hackathon' as any, createdAt: '2026-07-20T08:00:00Z' }
-    ],
-    auditLogs: [
-      { id: 'log-1', groupId: 'c-tech', actorName: 'Dawit Tadesse', action: 'Group Updated', details: 'Updated group welcome message and added location', timestamp: '2026-07-20T08:00:00Z' }
-    ],
-    reports: [],
-    joinRequests: [],
-    createdAt: '2025-09-01'
-  },
-  {
-    id: 'c-freshmen',
-    name: 'Freshmen Class 2026 Assembly',
-    type: 'group',
-    subType: 'standard',
-    username: '@freshmen2026',
-    slug: 'freshmen-2026',
-    logo: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=200&q=80',
-    banner: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1000&q=80',
-    description: 'Orientation help, course registration tips, campus navigation, dorm survival guides, and classmate networking.',
-    category: 'Freshmen',
-    tags: ['#Freshmen', '#Orientation', '#Registration', '#DormLife'],
-    privacy: 'public',
-    approvalRequired: false,
-    welcomeMessage: 'Welcome to EUS Freshmen 2026! Ask any questions about courses, dorms, and campus life.',
-    rules: [
-      'Be welcoming to all new students.',
-      'Check pinned FAQs before asking common registration questions.'
-    ],
-    location: 'Central Campus Plaza & Student Union',
-    ownerId: 'u-1',
-    ownerName: 'Kirubel Tadesse',
-    ownerAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
-    memberCount: 2850,
-    postCount: 412,
-    fileCount: 5,
-    eventCount: 2,
-    isJoined: true,
-    userRole: 'Owner',
-    userMemberStatus: 'active',
-    members: [
-      { userId: 'u-1', name: 'Kirubel Tadesse', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80', role: 'Owner', status: 'active', joinedAt: '2025-10-01', warningsCount: 0 }
-    ],
-    announcements: [
-      { id: 'ann-f1', groupId: 'c-freshmen', title: '📢 Library Card Activation Desk Open', content: 'Please bring your student ID to the Central Atrium today before 5 PM to activate your digital library card.', authorName: 'Kirubel Tadesse', authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80', isPinned: true, createdAt: '2026-07-21T09:00:00Z' }
-    ],
-    chatMessages: [
-      { id: 'msg-f1', groupId: 'c-freshmen', senderId: 'u-1', senderName: 'Kirubel Tadesse', senderAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80', senderRole: 'Owner', text: 'Good morning Freshmen! Don’t forget course add/drop deadline is Friday at 5:00 PM.', createdAt: '2026-07-23T08:30:00Z' }
-    ],
-    files: [],
-    events: [],
-    auditLogs: [],
-    reports: [],
-    joinRequests: [],
-    createdAt: '2025-10-01'
-  },
-  {
-    id: 'c-dorms',
-    name: 'Block B & Dorm Life Council',
-    type: 'group',
-    subType: 'standard',
-    username: '@blockbdorms',
-    slug: 'block-b-dorms',
-    logo: 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=200&q=80',
-    banner: 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=1000&q=80',
-    description: 'Dorm announcements, Block B cafeteria menus, water/electricity maintenance schedules, and room exchange posts.',
-    category: 'Dormitories',
-    tags: ['#DormB', '#Cafeteria', '#Maintenance', '#DormLife'],
-    privacy: 'public',
-    approvalRequired: false,
-    welcomeMessage: 'Welcome to Block B Dorm Council! Stay informed on maintenance and block events.',
-    rules: [
-      'Quiet hours start strictly at 10:00 PM.',
-      'Report facility issues to Block Representative.'
-    ],
-    location: 'Block B, Ground Floor Lounge',
-    ownerId: 'u-3',
-    ownerName: 'Yoseph Gebre',
-    ownerAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80',
-    memberCount: 3410,
-    postCount: 620,
-    fileCount: 3,
-    eventCount: 1,
-    isJoined: true,
-    userRole: 'Owner',
-    userMemberStatus: 'active',
-    members: [
-      { userId: 'u-3', name: 'Yoseph Gebre', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80', role: 'Owner', status: 'active', joinedAt: '2025-08-15', warningsCount: 0 }
-    ],
-    announcements: [
-      { id: 'ann-d1', groupId: 'c-dorms', title: '🚰 Water Tank Maintenance Notice', content: 'Water supply will be paused tomorrow from 8:00 AM to 10:00 AM for tank cleaning.', authorName: 'Yoseph Gebre', authorAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80', isPinned: true, createdAt: '2026-07-22T16:00:00Z' }
-    ],
-    chatMessages: [],
-    files: [],
-    events: [],
-    auditLogs: [],
-    reports: [],
-    joinRequests: [],
-    createdAt: '2025-08-15'
-  },
-  {
-    id: 'c-sports',
-    name: 'EUS Campus Sports & Football League',
-    type: 'group',
-    subType: 'standard',
-    username: '@eusssports',
-    slug: 'campus-sports',
-    logo: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=200&q=80',
-    banner: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1000&q=80',
-    description: 'Inter-departmental football matches, basketball games, workout partners, chess tournaments, and track athletics.',
-    category: 'Sports',
-    tags: ['#Football', '#Basketball', '#Fitness', '#InterBlockMatch'],
-    privacy: 'public',
-    approvalRequired: false,
-    welcomeMessage: 'Welcome sports enthusiasts! Find teammates, join tournaments, and follow match results.',
-    rules: [
-      'Fair play and respect on and off the field.',
-      'Post match schedules at least 24h in advance.'
-    ],
-    location: 'EUS Main Stadium & Gymnasium',
-    ownerId: 'u-4',
-    ownerName: 'Meron Alemayehu',
-    ownerAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=250&q=80',
-    memberCount: 1120,
-    postCount: 145,
-    fileCount: 2,
-    eventCount: 4,
-    isJoined: true,
-    userRole: 'Owner',
-    userMemberStatus: 'active',
-    members: [
-      { userId: 'u-4', name: 'Meron Alemayehu', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=250&q=80', role: 'Owner', status: 'active', joinedAt: '2025-09-12', warningsCount: 0 }
-    ],
-    announcements: [
-      { id: 'ann-s1', groupId: 'c-sports', title: '⚽ Inter-Block Tournament Finals', content: 'Finals match between Block A and Block C this Saturday at 4 PM in the Main Stadium!', authorName: 'Meron Alemayehu', authorAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=250&q=80', isPinned: true, createdAt: '2026-07-21T18:00:00Z' }
-    ],
-    chatMessages: [],
-    files: [],
-    events: [],
-    auditLogs: [],
-    reports: [],
-    joinRequests: [],
-    createdAt: '2025-09-12'
+function hashPassword(password: string, salt?: string): { salt: string; passwordHash: string } {
+  const actualSalt = salt || crypto.randomBytes(16).toString('hex');
+  const passwordHash = crypto.scryptSync(password, actualSalt, 64).toString('hex');
+  return { salt: actualSalt, passwordHash };
+}
+
+function verifyPassword(password: string, user: StoredUser): boolean {
+  if (!user.salt || !user.passwordHash) return false;
+  try {
+    const derived = crypto.scryptSync(password, user.salt, 64);
+    const stored = Buffer.from(user.passwordHash, 'hex');
+    if (derived.length !== stored.length) return false;
+    return crypto.timingSafeEqual(derived, stored);
+  } catch {
+    return false;
   }
+}
+
+function sha256(value: string): string {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+function cleanUser(user: StoredUser) {
+  return {
+    id: user.id,
+    fullName: user.fullName,
+    username: user.username,
+    email: user.email,
+    phone: user.phone,
+    role: user.role,
+    status: user.status,
+    emailVerified: user.emailVerified,
+    phoneVerified: user.phoneVerified,
+    avatar: user.avatar,
+    bio: user.bio,
+    city: user.city,
+    preferences: {
+      theme: user.preferences?.theme === 'light' ? 'light' : 'dark',
+      themePreset: sanitizeThemePreset(user.preferences?.themePreset),
+      accentColor: sanitizeHexColor(user.preferences?.accentColor),
+      followPlatformDefault: Boolean(user.preferences?.followPlatformDefault),
+      emailNotifications: user.preferences?.emailNotifications !== false,
+    },
+    createdAt: user.createdAt,
+    lastActiveAt: user.lastActiveAt,
+    passwordLastUpdatedAt: user.passwordLastUpdatedAt || user.createdAt,
+  };
+}
+
+const DEFAULT_CATEGORIES = [
+  'Music & Concerts',
+  'Tech & Innovation',
+  'Art & Culture',
+  'Sports & Fitness',
+  'Business & Gala',
+  'Festivals & Nightlife',
+  'Workshops',
 ];
 
-const SEED_POSTS: CommunityPost[] = [
-  {
-    id: 'p-1',
-    authorId: 'u-2',
-    authorName: 'Dawit Tadesse',
-    authorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80',
-    authorRole: 'seller',
-    authorRank: 'Diamond',
-    authorVerified: true,
-    authorReputation: 98,
-    communityId: 'c-tech',
-    communityName: 'EUS Tech & Coders Guild',
-    communityLogo: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=200&q=80',
-    title: '🚀 EUS Campus Annual Hackathon 2026: Build Campus Solutions!',
-    content: 'Calling all student developers, UI designers, and innovators! We are launching the 2026 EUS Hackathon. Build real tools for dorm delivery, study groups, or campus green energy. Winners receive certificates, funding support, and verified EUS badges.',
-    postType: 'event',
-    category: 'Technology',
-    eventDetails: {
-      title: 'EUS Annual Hackathon 2026',
-      date: 'Next Saturday, Aug 2',
-      time: '9:00 AM - 6:00 PM',
-      location: 'Block C Innovation Lab & Auditorium',
-      organizer: 'EUS Tech Guild & Student Council',
-      rsvpCount: 84
+const DEFAULT_AUDIENCES = [
+  { name: 'Everyone / Open to All', description: 'Open to the general public and all guests.' },
+  { name: 'EPSU Students', description: 'Exclusively curated for EPSU students and campus members.' },
+  { name: 'University Students', description: 'For college and university students.' },
+  { name: 'Professionals & Founders', description: 'Industry builders, founders, and executives.' },
+  { name: 'Members & VIP Guests', description: 'Registered community members and invited guests.' },
+];
+
+function cleanRecoveryRequest(reqObj: any) {
+  return {
+    id: reqObj.id,
+    userId: reqObj.userId,
+    userName: reqObj.userName,
+    userUsername: reqObj.userUsername,
+    userEmail: reqObj.userEmail,
+    userPhone: reqObj.userPhone || '',
+    status: reqObj.status,
+    requestedAt: reqObj.requestedAt,
+    expiresAt: reqObj.expiresAt,
+    reviewedBy: reqObj.reviewedBy,
+    reviewedByName: reqObj.reviewedByName,
+    reviewedAt: reqObj.reviewedAt,
+    reviewNote: reqObj.reviewNote,
+    ...(reqObj.status === 'approved' && reqObj.approvalCode
+      ? { approvalCode: reqObj.approvalCode }
+      : {}),
+  };
+}
+
+function addDaysIso(days: number): string {
+  const d = new Date(Date.now() + days * 86400000);
+  return d.toISOString().split('T')[0];
+}
+
+function createInitialDb(): DatabaseSchema {
+  const nowIso = new Date().toISOString();
+  const envAdminPassword = (process.env.ADMIN_INITIAL_PASSWORD || '').trim();
+  const adminCreds = envAdminPassword
+    ? hashPassword(envAdminPassword)
+    : {
+        salt: 'fe3f6c4b8beea152397d5c863526dd02',
+        passwordHash:
+          'a0c9d3a4a2fd893574e7334c1ceb4f297725551b5dda6fd5e24c646b38894b166d577c7ecdc062e2c2b83ffaa47eab21e572770dda641b262494c6a0973dd337',
+      };
+
+  const adminUser: StoredUser = {
+    id: 'usr-admin-1',
+    fullName: 'Fitsum Yitagesu',
+    username: 'fitsum_admin',
+    email: BOOTSTRAPPED_ADMIN_EMAIL,
+    phone: '+251 911 000 001',
+    passwordHash: adminCreds.passwordHash,
+    salt: adminCreds.salt,
+    role: 'admin',
+    status: 'active',
+    emailVerified: true,
+    phoneVerified: true,
+    avatar: '',
+    bio: 'Platform Administrator · DYNAMIC EVENTS',
+    city: 'Addis Ababa',
+    preferences: { theme: 'dark', emailNotifications: true },
+    createdAt: nowIso,
+    lastActiveAt: nowIso,
+  };
+
+  const events = [
+    {
+      id: 'evt-tech-summit',
+      title: 'Addis Tech & AI Summit 2026',
+      subtitle: 'East Africa’s flagship builders, founders, and applied AI forum.',
+      description:
+        'Two full days of technical keynotes, live AI architecture demos, startup pitch finals, and curated founder roundtables across three auditorium stages at Millennium Hall.',
+      category: 'Tech & Innovation',
+      date: addDaysIso(12),
+      endDate: addDaysIso(13),
+      time: '09:00',
+      endTime: '18:30',
+      venue: 'Millennium Hall Main Auditorium',
+      city: 'Addis Ababa',
+      organizerName: 'DYNAMIC Summit Labs',
+      organizerContact: '+251 911 240 880',
+      posterUrl: '/media/summit.jpg',
+      price: 1200,
+      currency: 'ETB',
+      totalTickets: 450,
+      soldTickets: 142,
+      pendingTickets: 0,
+      status: 'published',
+      scheduledPublishAt: null,
+      isFeatured: true,
+      createdBy: adminUser.id,
+      createdAt: new Date(Date.now() - 86400000 * 6).toISOString(),
+      updatedAt: nowIso,
     },
-    likesCount: 142,
-    commentsCount: 28,
-    sharesCount: 19,
-    savesCount: 35,
-    tags: ['#Hackathon2026', '#CodeForCampus', '#Innovation'],
-    isPinned: true,
-    comments: [
+    {
+      id: 'evt-jazz-night',
+      title: 'Candlelight Ethio-Jazz Sessions',
+      subtitle: 'An intimate evening of acoustic brass, Rhodes piano, and vinyl.',
+      description:
+        'Experience an acoustic quartet reimagining Addis Ababa’s golden jazz heritage under warm candlelight, paired with craft mocktails and reserved velvet table seating.',
+      category: 'Music & Concerts',
+      date: addDaysIso(7),
+      endDate: addDaysIso(7),
+      time: '19:30',
+      endTime: '23:00',
+      venue: 'Skylight Acoustic Lounge, Bole',
+      city: 'Addis Ababa',
+      organizerName: 'Solstice Live Collective',
+      organizerContact: '+251 911 332 910',
+      posterUrl: '/media/jazz.jpg',
+      price: 850,
+      currency: 'ETB',
+      totalTickets: 180,
+      soldTickets: 96,
+      pendingTickets: 0,
+      status: 'published',
+      scheduledPublishAt: null,
+      isFeatured: true,
+      createdBy: adminUser.id,
+      createdAt: new Date(Date.now() - 86400000 * 4).toISOString(),
+      updatedAt: nowIso,
+    },
+    {
+      id: 'evt-art-expo',
+      title: 'Contemporary African Art & Light Expo',
+      subtitle: 'Curated sculpture, kinetic light installations, and gallery walkthroughs.',
+      description:
+        'Featuring 28 emerging painters, digital sculptors, and spatial light artists in an after-hours museum exhibition with curator talks and catalog signing.',
+      category: 'Art & Culture',
+      date: addDaysIso(18),
+      endDate: addDaysIso(18),
+      time: '17:00',
+      endTime: '22:00',
+      venue: 'National Museum Glass Pavilion',
+      city: 'Addis Ababa',
+      organizerName: 'Atelier East Curatorial',
+      organizerContact: '+251 922 418 700',
+      posterUrl: '/media/art.jpg',
+      price: 450,
+      currency: 'ETB',
+      totalTickets: 320,
+      soldTickets: 110,
+      pendingTickets: 0,
+      status: 'published',
+      scheduledPublishAt: null,
+      isFeatured: true,
+      createdBy: adminUser.id,
+      createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
+      updatedAt: nowIso,
+    },
+    {
+      id: 'evt-sunrise-run',
+      title: 'Sunrise City 10K & Half Marathon',
+      subtitle: 'Official timed street race across the iconic river bridge circuit.',
+      description:
+        'Includes RFID timing bib, finisher medal, hydration stations every 2.5km, post-race recovery lounge, and official digital race photography.',
+      category: 'Sports & Fitness',
+      date: addDaysIso(25),
+      endDate: addDaysIso(25),
+      time: '06:00',
+      endTime: '11:30',
+      venue: 'Meskel Square & Bridge Circuit',
+      city: 'Addis Ababa',
+      organizerName: 'Addis Athletics Club',
+      organizerContact: '+251 911 550 112',
+      posterUrl: '/media/marathon.jpg',
+      price: 600,
+      currency: 'ETB',
+      totalTickets: 800,
+      soldTickets: 418,
+      pendingTickets: 0,
+      status: 'published',
+      scheduledPublishAt: null,
+      isFeatured: false,
+      createdBy: adminUser.id,
+      createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+      updatedAt: nowIso,
+    },
+    {
+      id: 'evt-founders-gala',
+      title: 'Founders & Creators Rooftop Gala',
+      subtitle: 'Annual black-tie networking terrace & Creative Excellence Awards.',
+      description:
+        'An elevated twilight celebration honoring standout regional builders, directors, and cultural producers with live DJ curation and rooftop dining.',
+      category: 'Business & Gala',
+      date: addDaysIso(31),
+      endDate: addDaysIso(31),
+      time: '18:30',
+      endTime: '23:59',
+      venue: 'Hyatt Regency Sky Terrace',
+      city: 'Addis Ababa',
+      organizerName: 'DYNAMIC Events House',
+      organizerContact: '+251 911 240 880',
+      posterUrl: '/media/gala.jpg',
+      price: 2400,
+      currency: 'ETB',
+      totalTickets: 120,
+      soldTickets: 78,
+      pendingTickets: 0,
+      status: 'published',
+      scheduledPublishAt: null,
+      isFeatured: false,
+      createdBy: adminUser.id,
+      createdAt: new Date(Date.now() - 86400000 * 1).toISOString(),
+      updatedAt: nowIso,
+    },
+  ];
+
+  const paymentMethods = [
+    {
+      id: 'pm-telebirr',
+      name: 'Telebirr',
+      providerType: 'telebirr',
+      accountName: 'DYNAMIC EVENTS PLC',
+      accountNumber: '+251 911 240 880',
+      instructions:
+        'Open your Telebirr app, choose Send Money or Merchant Pay, transfer the exact total in ETB, and upload a screenshot showing the transaction reference ID.',
+      description: 'Instant mobile wallet transfer via Telebirr (Manual Proof Verification)',
+      qrImageUrl: '',
+      isActive: true,
+      sortOrder: 1,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'pm-cbe-birr',
+      name: 'CBE Birr',
+      providerType: 'cbe_birr',
+      accountName: 'DYNAMIC EVENTS TICKETING',
+      accountNumber: '0911240880',
+      instructions:
+        'Dial *847# or use the CBE Birr app to send the exact ticket amount. Include your Order ID in the reason field and upload the confirmation SMS or receipt.',
+      description: 'Mobile transfer via CBE Birr (Manual Proof Verification)',
+      qrImageUrl: '',
+      isActive: true,
+      sortOrder: 2,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'pm-cbe-bank',
+      name: 'Commercial Bank of Ethiopia (CBE)',
+      providerType: 'cbe_bank',
+      accountName: 'DYNAMIC EVENTS PLC',
+      accountNumber: '1000482910557',
+      instructions:
+        'Transfer via CBE Mobile Banking or branch deposit to account 1000482910557. Upload a clear photo or PDF of the bank receipt with the FT reference number.',
+      description: 'Direct bank transfer to CBE corporate account (Manual Verification)',
+      qrImageUrl: '',
+      isActive: true,
+      sortOrder: 3,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'pm-abyssinia',
+      name: 'Bank of Abyssinia',
+      providerType: 'abyssinia',
+      accountName: 'DYNAMIC EVENTS PLC',
+      accountNumber: '918472610',
+      instructions:
+        'Use Abyssinia Mobile Banking (Apollo) or branch transfer to account 918472610. Upload the transaction slip and enter the reference code below.',
+      description: 'Direct transfer to Bank of Abyssinia account (Manual Verification)',
+      qrImageUrl: '',
+      isActive: true,
+      sortOrder: 4,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+  ];
+
+  const memories = [
+    {
+      id: 'mem-1',
+      userId: adminUser.id,
+      userName: adminUser.fullName,
+      userUsername: adminUser.username,
+      userAvatar: '',
+      eventId: 'evt-jazz-night',
+      eventTitle: 'Candlelight Ethio-Jazz Sessions',
+      caption: 'Soundcheck glowing under warm amber spots ahead of opening night at Skylight Lounge.',
+      mediaUrl: '/media/jazz.jpg',
+      mediaType: 'image',
+      likes: [],
+      commentsCount: 0,
+      reports: [],
+      isHidden: false,
+      createdAt: new Date(Date.now() - 3600000 * 14).toISOString(),
+    },
+    {
+      id: 'mem-2',
+      userId: adminUser.id,
+      userName: adminUser.fullName,
+      userUsername: adminUser.username,
+      userAvatar: '',
+      eventId: 'evt-art-expo',
+      eventTitle: 'Contemporary African Art & Light Expo',
+      caption: 'First installation preview inside the Glass Pavilion — doors open next week.',
+      mediaUrl: '/media/art.jpg',
+      mediaType: 'image',
+      likes: [],
+      commentsCount: 0,
+      reports: [],
+      isHidden: false,
+      createdAt: new Date(Date.now() - 3600000 * 6).toISOString(),
+    },
+  ];
+
+  const announcements = [
+    {
+      id: 'ann-launch-1',
+      title: 'Welcome to DYNAMIC EVENTS — 2026 Season Launch',
+      message:
+        'Explore curated concerts, tech summits, cultural exhibitions, and athletic races. Submit manual transfer proofs via Telebirr, CBE, or Bank of Abyssinia to receive your QR-verified digital tickets.',
+      priority: 'important',
+      targetAudience: 'all',
+      targetUserIds: [],
+      publishedBy: adminUser.id,
+      publishedByName: adminUser.fullName,
+      createdAt: nowIso,
+    },
+  ];
+
+  return {
+    schemaVersion: TARGET_SCHEMA_VERSION,
+    environment: STORAGE_PATHS.environment,
+    migrationHistory: [
       {
-        id: 'cm-1',
-        postId: 'p-1',
-        authorId: 'u-1',
-        authorName: 'Kirubel Tadesse',
-        authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
-        authorRole: 'student',
-        text: 'Count me in! Looking for a frontend React/Tailwind teammate if anyone wants to team up.',
-        timestamp: '2 hours ago',
-        likesCount: 12
+        version: TARGET_SCHEMA_VERSION,
+        name: 'v3_permanent_storage_and_backup_backbone',
+        description: 'Initialized database schema with permanent storage and migration history.',
+        appliedAt: nowIso,
+        status: 'applied',
+        recordsChecked: 1 + events.length + paymentMethods.length + memories.length,
+        backupFile: 'initial-bootstrap',
       },
+    ],
+    mediaAssets: [],
+    ticketSecret: crypto.randomBytes(32).toString('hex'),
+    users: [adminUser],
+    sessions: [],
+    events,
+    categories: DEFAULT_CATEGORIES.map((name, i) => ({
+      id: `cat-default-${i + 1}`,
+      name,
+      isActive: true,
+      sortOrder: i + 1,
+      createdAt: nowIso,
+    })),
+    audiences: DEFAULT_AUDIENCES.map((aud, i) => ({
+      id: `aud-default-${i + 1}`,
+      name: aud.name,
+      description: aud.description,
+      isActive: true,
+      createdAt: nowIso,
+    })),
+    passwordRecoveryRequests: [],
+    paymentMethods,
+    orders: [],
+    tickets: [],
+    memories,
+    memoryComments: [],
+    notifications: [],
+    announcements,
+    platformSettings: {
+      platformName: 'Dynamic Atelier',
+      tagline: 'Curated Experiences & Verified Digital Ticketing',
+      currency: 'ETB',
+      supportEmail: 'support@dynamicatelier.com',
+      supportPhone: '+251 911 240 880',
+      allowMemoriesUploads: true,
+      requireVerificationToBuy: false,
+      maintenanceMode: false,
+      maxTicketsPerOrder: 10,
+      defaultThemePreset: 'dynamic-original',
+      defaultColorMode: 'dark',
+      enabledThemes: Array.from(ALLOWED_THEME_PRESETS),
+      brandAccentColor: '',
+      brandLogoUrl: '',
+      heroBannerMessage: '',
+      updatedAt: nowIso,
+    },
+    activityLogs: [
       {
-        id: 'cm-2',
-        postId: 'p-1',
-        authorId: 'u-3',
-        authorName: 'Yoseph Gebre',
-        authorAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80',
-        authorRole: 'seller',
-        text: 'Awesome event! EUS Dorm Express will sponsor coffee and snacks for all participants.',
-        timestamp: '1 hour ago',
-        likesCount: 19
-      }
+        id: 'log-init',
+        actorId: adminUser.id,
+        actorName: adminUser.fullName,
+        action: 'PLATFORM_INITIALIZED',
+        entityType: 'system',
+        entityId: 'dynamic-events',
+        details: 'Initialized DYNAMIC EVENTS marketplace catalog and manual payment methods.',
+        createdAt: nowIso,
+      },
     ],
-    createdAt: '2026-07-23T14:30:00Z'
-  },
-  {
-    id: 'p-2',
-    authorId: 'u-1',
-    authorName: 'Kirubel Tadesse',
-    authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
-    authorRole: 'student',
-    authorVerified: false,
-    authorReputation: 65,
-    communityId: 'c-dorms',
-    communityName: 'Block B & Dorm Life Council',
-    communityLogo: 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=200&q=80',
-    title: '📊 Poll: Should the EUS Main Library extend 24/7 opening hours during exam weeks?',
-    content: 'Many students in Block B and Block A find it difficult to study late in dorms due to shared room noise. Vote below so we can present the poll results to the Dean of Student Affairs.',
-    postType: 'poll',
-    category: 'Dormitories',
-    pollOptions: [
-      { id: 'opt-1', text: 'Yes, 24/7 open during exam weeks!', votes: 184 },
-      { id: 'opt-2', text: 'Keep until midnight (12 AM)', votes: 22 },
-      { id: 'opt-3', text: 'Open 24/7 all semester long', votes: 98 }
-    ],
-    likesCount: 95,
-    commentsCount: 14,
-    sharesCount: 11,
-    savesCount: 8,
-    tags: ['#CampusPoll', '#LibraryHours', '#ExamPrep'],
-    comments: [
-      {
-        id: 'cm-3',
-        postId: 'p-2',
-        authorId: 'u-4',
-        authorName: 'Meron Alemayehu',
-        authorAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=250&q=80',
-        authorRole: 'seller',
-        text: 'Definitely voted YES! Night study sessions are essential for senior engineering students.',
-        timestamp: '30 mins ago',
-        likesCount: 7
-      }
-    ],
-    createdAt: '2026-07-23T18:00:00Z'
-  },
-  {
-    id: 'p-3',
-    authorId: 'u-3',
-    authorName: 'Yoseph Gebre',
-    authorAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80',
-    authorRole: 'seller',
-    authorRank: 'Diamond',
-    authorVerified: true,
-    authorReputation: 99,
-    communityId: 'c-dorms',
-    communityName: 'Block B & Dorm Life Council',
-    communityLogo: 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=200&q=80',
-    title: '🔍 Lost & Found: HP Spectre Laptop Charger found near Block B Ground Cafeteria',
-    content: 'Found a black original HP 65W Type-C charger left on the cafeteria table near table #12. Please message me with your room number or verify ownership details to claim it.',
-    postType: 'lost_found',
-    category: 'Dormitories',
-    lostFoundDetails: {
-      status: 'found',
-      item: 'HP Spectre 65W Type-C Charger',
-      location: 'Block B Ground Cafeteria',
-      date: 'Today, 1:15 PM',
-      contactPhone: '+251 93 456 7890'
-    },
-    likesCount: 38,
-    commentsCount: 6,
-    sharesCount: 15,
-    savesCount: 4,
-    tags: ['#LostAndFound', '#BlockB', '#CampusHelp'],
-    createdAt: '2026-07-24T01:20:00Z'
-  }
-];
+  };
+}
 
-// Seed Birthday Wishes
-const SEED_BIRTHDAY_WISHES: BirthdayWish[] = [
-  {
-    id: 'bw-1',
-    recipientId: 'u-4', // Meron
-    senderId: 'u-1',
-    senderName: 'Kirubel Tadesse',
-    senderAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
-    senderRole: 'student',
-    text: 'Happy Birthday Meron! 🎉 Have an incredible day filled with joy, laughter, and delicious cake!',
-    emojiReaction: '🎂',
-    gift: {
-      id: 'bg-1',
-      type: 'cake',
-      name: 'Deluxe Birthday Cake',
-      icon: '🎂',
-      senderId: 'u-1',
-      senderName: 'Kirubel Tadesse',
-      senderAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
-      message: 'Wishing you sweetness all year round!',
-      createdAt: new Date().toISOString()
-    },
-    likesCount: 5,
-    likedByMe: true,
-    createdAt: new Date(Date.now() - 3600000 * 2).toISOString()
-  },
-  {
-    id: 'bw-2',
-    recipientId: 'u-4', // Meron
-    senderId: 'u-2',
-    senderName: 'Dawit Tadesse',
-    senderAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80',
-    senderRole: 'seller',
-    text: 'Happy Birthday! 🥂 Celebrating you today! Voice message attached:',
-    voiceNoteUrl: 'https://actions.google.com/sounds/v1/ambiences/outdoor_festive.ogg',
-    voiceDuration: 6,
-    gift: {
-      id: 'bg-2',
-      type: 'champagne',
-      name: 'Celebration Champagne',
-      icon: '🍾',
-      senderId: 'u-2',
-      senderName: 'Dawit Tadesse',
-      senderAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80',
-      message: 'Cheers to another successful year on campus!',
-      createdAt: new Date().toISOString()
-    },
-    likesCount: 8,
-    createdAt: new Date(Date.now() - 3600000 * 4).toISOString()
-  },
-  {
-    id: 'bw-3',
-    recipientId: 'u-1', // Kirubel
-    senderId: 'u-3',
-    senderName: 'Yoseph Gebre',
-    senderAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80',
-    senderRole: 'seller',
-    text: 'Happy Birthday Kirubel! 🥳 Enjoy your special day on campus!',
-    emojiReaction: '🥳',
-    gift: {
-      id: 'bg-3',
-      type: 'crown',
-      name: 'Royal Birthday Crown',
-      icon: '👑',
-      senderId: 'u-3',
-      senderName: 'Yoseph Gebre',
-      senderAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80',
-      message: 'King of the day!',
-      createdAt: new Date().toISOString()
-    },
-    likesCount: 3,
-    createdAt: new Date(Date.now() - 3600000 * 5).toISOString()
-  }
-];
+let db: DatabaseSchema = createInitialDb();
 
-// Initial Seeds
-const SEED_USERS: UserRecord[] = [
-  {
-    id: 'u-1',
-    name: 'Kirubel Tadesse',
-    email: 'kirubel@euss.edu.et',
-    phone: '+251 91 123 4567',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
-    role: 'student',
-    dormLocation: { block: 'Block B', building: 'Building 4', room: 'Room 204' },
-    sellerRank: 'Bronze',
-    verified: false,
-    completedOrders: 3,
-    rating: 4.8,
-    reviewsCount: 3,
-    responseSpeed: '< 30 mins',
-    complaints: 0,
-    isSuspended: false,
-    createdAt: '2026-01-15',
-    dob: '2003-07-30',
-    showBirthYear: false,
-    birthdayVisibility: 'public',
-    birthdayPrivacySettings: {
-      showBirthYear: false,
-      visibility: 'public',
-      allowWishes: true,
-      allowComments: true,
-      notifyFriends: true,
-      autoPostBirthday: true,
-    },
-    birthdayAchievements: [
-      { id: 'ba-1', title: 'Birthday Star', icon: '🎂', description: 'Celebrated a birthday on EUS', dateUnlocked: '2026-07-30', isPermanent: true },
-      { id: 'ba-2', title: 'Community Favorite', icon: '👑', description: 'Received 5+ birthday wishes', dateUnlocked: '2026-07-30', isPermanent: true }
-    ]
-  },
-  {
-    id: 'u-2',
-    name: 'Dawit Tadesse',
-    email: 'dawit.t@euss.edu.et',
-    phone: '+251 92 345 6789',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80',
-    role: 'seller',
-    dormLocation: { block: 'Block A', building: 'Building 1', room: 'Room 102' },
-    sellerRank: 'Diamond',
-    verified: true,
-    completedOrders: 142,
-    rating: 4.9,
-    reviewsCount: 34,
-    responseSpeed: 'Instant',
-    complaints: 0,
-    isSuspended: false,
-    createdAt: '2022-09-10',
-    dob: '2001-08-02',
-    showBirthYear: true,
-    birthdayVisibility: 'public',
-    birthdayPrivacySettings: {
-      showBirthYear: true,
-      visibility: 'public',
-      allowWishes: true,
-      allowComments: true,
-      notifyFriends: true,
-      autoPostBirthday: true,
+function computeTicketSig(ticketId: string, ticketCode: string, eventId: string, userId: string): string {
+  return crypto
+    .createHmac('sha256', db.ticketSecret)
+    .update(`${ticketId}:${ticketCode}:${eventId}:${userId}`)
+    .digest('hex')
+    .slice(0, 16);
+}
+
+function computeTicketValidityStatus(
+  ticket: any,
+  order?: any
+): 'VALID' | 'CANCELLED' | 'USED' | 'PARTIALLY USED' | 'PENDING' | 'INVALID' {
+  if (!ticket) return 'INVALID';
+  if (ticket.status === 'cancelled') return 'CANCELLED';
+  const effectivePayStatus = order?.status || ticket.paymentStatus || 'approved';
+  if (effectivePayStatus === 'pending') return 'PENDING';
+  if (effectivePayStatus === 'rejected') return 'INVALID';
+
+  const qty = Math.max(1, Number(ticket.quantity || 1));
+  const checked = Math.max(
+    0,
+    Number(ticket.checkedInCount ?? (ticket.status === 'used' ? qty : 0))
+  );
+  if (ticket.status === 'used' || checked >= qty) return 'USED';
+  if (checked > 0 && checked < qty) return 'PARTIALLY USED';
+  return 'VALID';
+}
+
+function buildTicketQrPayload(ticket: any): string {
+  const sig = computeTicketSig(ticket.id, ticket.ticketCode, ticket.eventId, ticket.userId);
+  const qty = Math.max(1, Number(ticket.quantity || 1));
+  const checked = Math.max(
+    0,
+    Number(ticket.checkedInCount ?? (ticket.status === 'used' ? qty : 0))
+  );
+  const validityStatus = computeTicketValidityStatus(ticket);
+
+  // Holder Name is intentionally FIRST; email address is intentionally omitted.
+  return JSON.stringify({
+    holderName: ticket.holderName,
+    brand: 'TEAM DYNAMIC',
+    platform: db.platformSettings?.platformName || 'Dynamic Atelier',
+    v: 3,
+    ticketCode: ticket.ticketCode,
+    orderNumber: ticket.orderNumber || ticket.orderId,
+    quantity: qty,
+    checkedInCount: checked,
+    validityStatus,
+    status: String(ticket.status || 'valid').toUpperCase(),
+    category: ticket.eventCategory || 'General Admission',
+    event: ticket.eventTitle,
+    startDate: ticket.eventDate,
+    startTime: ticket.eventTime,
+    endDate: ticket.eventEndDate || ticket.eventDate,
+    endTime: ticket.eventEndTime || '23:59',
+    venue: ticket.eventVenue,
+    city: ticket.eventCity || 'Addis Ababa',
+    organizer: ticket.organizerName || 'TEAM DYNAMIC',
+    paymentStatus: String(ticket.paymentStatus || 'approved').toUpperCase(),
+    holderPhone: ticket.holderPhone,
+    price: `${ticket.currency || 'ETB'} ${ticket.totalPrice ?? (Number(ticket.unitPrice || 0) * qty)}`,
+    issuedAt: ticket.issuedAt,
+    ...(ticket.cancelledAt ? { cancelledAt: ticket.cancelledAt } : {}),
+    sig,
+  });
+}
+
+function isEventScheduleEnded(event: any): boolean {
+  const targetDate = String(event?.endDate || event?.date || '').trim();
+  if (!targetDate) return false;
+  const endTime = /^\d{2}:\d{2}$/.test(String(event?.endTime || '')) ? String(event.endTime) : '23:59';
+  const endMs = Date.parse(`${targetDate}T${endTime}:00`);
+  if (isNaN(endMs)) return false;
+  return Date.now() > endMs;
+}
+
+function hydrateDatabaseSchedules() {
+  let changed = false;
+  const nowIso = new Date().toISOString();
+
+  if (!Array.isArray(db.categories) || db.categories.length === 0) {
+    const existingEventCats = Array.from(
+      new Set((db.events || []).map((e) => String(e.category || '').trim()).filter(Boolean))
+    );
+    const mergedNames = Array.from(new Set([...DEFAULT_CATEGORIES, ...existingEventCats]));
+    db.categories = mergedNames.map((name, i) => ({
+      id: `cat-init-${i + 1}`,
+      name,
+      isActive: true,
+      sortOrder: i + 1,
+      createdAt: nowIso,
+    }));
+    changed = true;
+  }
+
+  if (!Array.isArray(db.audiences) || db.audiences.length === 0) {
+    db.audiences = DEFAULT_AUDIENCES.map((aud, i) => ({
+      id: `aud-init-${i + 1}`,
+      name: aud.name,
+      description: aud.description,
+      isActive: true,
+      createdAt: nowIso,
+    }));
+    changed = true;
+  }
+
+  if (!Array.isArray(db.passwordRecoveryRequests)) {
+    db.passwordRecoveryRequests = [];
+    changed = true;
+  }
+
+  for (const evt of db.events || []) {
+    if (!evt.endDate && evt.date) {
+      evt.endDate = evt.date;
+      changed = true;
     }
-  },
-  {
-    id: 'u-3',
-    name: 'Yoseph Gebre',
-    email: 'yoseph.g@euss.edu.et',
-    phone: '+251 93 456 7890',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80',
-    role: 'seller',
-    dormLocation: { block: 'Block C', building: 'Building 2', room: 'Room 305' },
-    sellerRank: 'Diamond',
-    verified: true,
-    completedOrders: 156,
-    rating: 5.0,
-    reviewsCount: 48,
-    responseSpeed: 'Instant',
-    complaints: 0,
-    isSuspended: false,
-    createdAt: '2022-10-01',
-    dob: '2000-08-05',
-    showBirthYear: true,
-    birthdayVisibility: 'public',
-    birthdayPrivacySettings: {
-      showBirthYear: true,
-      visibility: 'public',
-      allowWishes: true,
-      allowComments: true,
-      notifyFriends: true,
-      autoPostBirthday: true,
+    if (!evt.endTime) {
+      evt.endTime = '22:00';
+      changed = true;
     }
-  },
-  {
-    id: 'u-4',
-    name: 'Meron Alemayehu',
-    email: 'meron.a@euss.edu.et',
-    phone: '+251 94 567 8901',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=250&q=80',
-    role: 'seller',
-    dormLocation: { block: 'Block D', building: 'Building 3', room: 'Room 112' },
-    sellerRank: 'Silver',
-    verified: true,
-    completedOrders: 89,
-    rating: 4.7,
-    reviewsCount: 22,
-    responseSpeed: '< 15 mins',
-    complaints: 1,
-    isSuspended: false,
-    createdAt: '2023-02-14',
-    dob: '2002-07-30',
-    showBirthYear: true,
-    birthdayVisibility: 'public',
-    birthdayPrivacySettings: {
-      showBirthYear: true,
-      visibility: 'public',
-      allowWishes: true,
-      allowComments: true,
-      notifyFriends: true,
-      autoPostBirthday: true,
-    },
-    birthdayAchievements: [
-      { id: 'ba-3', title: 'Birthday Star', icon: '🎂', description: 'Celebrated a birthday on EUS', dateUnlocked: '2026-07-30', isPermanent: true },
-      { id: 'ba-4', title: 'Most Wishes Received', icon: '💌', description: 'Received 5+ birthday wishes in one day', dateUnlocked: '2026-07-30', isPermanent: true }
-    ]
-  },
-  {
-    id: 'u-official',
-    name: 'EUS Nexus Official',
-    email: 'official@euss.edu.et',
-    phone: '+251 900 000 000',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=250&q=80',
-    role: 'admin',
-    isOwner: true,
-    dormLocation: { block: 'EUS HQ', building: 'Official Financial System', room: 'Suite 001' },
-    sellerRank: 'Diamond',
-    verified: true,
-    completedOrders: 9999,
-    rating: 5.0,
-    reviewsCount: 500,
-    responseSpeed: 'Instant (Official Automated Bot)',
-    complaints: 0,
-    isSuspended: false,
-    createdAt: '2020-01-01',
-  },
-  {
-    id: 'u-admin',
-    name: 'EUS Chief Owner',
-    email: 'admin@eusnexus.com',
-    phone: '+251 91 000 0000',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=250&q=80',
-    role: 'owner',
-    isOwner: true,
-    dormLocation: { block: 'Admin HQ', building: 'Main Office', room: 'Suite 101' },
-    sellerRank: 'Diamond',
-    verified: true,
-    completedOrders: 999,
-    rating: 5.0,
-    reviewsCount: 100,
-    responseSpeed: 'Instant',
-    complaints: 0,
-    isSuspended: false,
-    createdAt: '2021-01-01',
-  },
-  {
-    id: 'u-admin-super',
-    name: 'Super Admin HQ',
-    email: 'superadmin@eusnexus.com',
-    phone: '+251 91 111 2222',
-    avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=250&q=80',
-    role: 'admin',
-    dormLocation: { block: 'Admin HQ', building: 'Central Tower', room: 'Executive 501' },
-    sellerRank: 'Diamond',
-    verified: true,
-    completedOrders: 1500,
-    rating: 5.0,
-    reviewsCount: 250,
-    responseSpeed: 'Instant',
-    complaints: 0,
-    isSuspended: false,
-    createdAt: '2020-05-10',
-  },
-  {
-    id: 'u-admin-mod',
-    name: 'Alex T. (Campus Moderator)',
-    email: 'moderator.alex@eusnexus.com',
-    phone: '+251 92 222 3333',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
-    role: 'admin',
-    dormLocation: { block: 'Block C', building: 'Moderator Desk', room: 'Room 105' },
-    sellerRank: 'Diamond',
-    verified: true,
-    completedOrders: 420,
-    rating: 4.9,
-    reviewsCount: 80,
-    responseSpeed: '< 5 mins',
-    complaints: 0,
-    isSuspended: false,
-    createdAt: '2022-01-15',
-  },
-];
-
-const SEED_PRODUCTS: Product[] = [
-  {
-    id: 'p-admin-official-1',
-    name: 'EUS Official Printing & Express Binding Station',
-    description: 'Official Campus Service operated directly by EUS Admin HQ. High-speed color laser printing, thesis/assignment binding, project poster printing & 20-min express dorm delivery!',
-    price: 25,
-    category: 'Services',
-    photos: [
-      'https://images.unsplash.com/photo-1562654501-a0ccc0fc3fb1?auto=format&fit=crop&w=800&q=80',
-    ],
-    sellerId: 'u-admin-mod',
-    sellerName: 'EUS Campus Admin HQ',
-    sellerAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
-    sellerRank: 'Diamond',
-    sellerVerified: true,
-    dormLocation: 'Block C, Admin HQ Desk',
-    negotiable: false,
-    isApproved: true,
-    isFeatured: true,
-    isAdminOfficial: true,
-    officialBadgeText: '👑 EUS OFFICIAL CAMPUS PROVIDER',
-    availability: 'In Stock',
-    createdAt: '2026-07-23T12:00:00Z',
-    tags: ['Services', 'Printing', 'Official', 'Admin', 'Binding'],
-  },
-  {
-    id: 'p-1',
-    name: 'MacBook Pro 16" M3 Max - 64GB RAM, 2TB SSD',
-    description: `Used for only 3 months. Perfect condition with zero scratches. Original box and charger included. Selling because I am upgrading to a desktop workstation for intensive 3D rendering.
-
-Battery health is at 100%. AppleCare+ active until December 2025. Tested thoroughly and EUS Verified.`,
-    price: 250000,
-    category: 'Electronics',
-    photos: [
-      'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=80',
-      'https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=800&q=80',
-    ],
-    sellerId: 'u-2',
-    sellerName: 'Dawit Tadesse',
-    sellerAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80',
-    sellerRank: 'Diamond',
-    sellerVerified: true,
-    dormLocation: 'Block A, R-102',
-    negotiable: true,
-    isApproved: true,
-    isFeatured: true,
-    availability: 'In Stock',
-    createdAt: '2026-07-20T10:00:00Z',
-    tags: ['Laptops', 'Electronics', 'Apple', 'M3 Max'],
-  },
-  {
-    id: 'p-2',
-    name: 'Noise Cancelling Headphones Pro',
-    description: 'High-end wireless noise-canceling headphones with crisp studio acoustic clarity. Ergonomic cushions and 30-hour battery life. Perfect for study sessions in the campus library.',
-    price: 2500,
-    category: 'Electronics',
-    photos: [
-      'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80',
-    ],
-    sellerId: 'u-3',
-    sellerName: 'Yoseph Gebre',
-    sellerAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80',
-    sellerRank: 'Diamond',
-    sellerVerified: true,
-    dormLocation: 'Block C, R-305',
-    negotiable: false,
-    isApproved: true,
-    isFeatured: true,
-    availability: 'In Stock',
-    createdAt: '2026-07-21T14:30:00Z',
-    tags: ['Audio', 'Electronics', 'Headphones'],
-  },
-  {
-    id: 'p-3',
-    name: 'Advanced Microeconomics Text',
-    description: 'Pristine condition academic textbook required for Economics and Public Administration courses at EUS. Clean margins, no highlighting.',
-    price: 850,
-    category: 'Education',
-    photos: [
-      'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=80',
-    ],
-    sellerId: 'u-4',
-    sellerName: 'Meron Alemayehu',
-    sellerAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=250&q=80',
-    sellerRank: 'Silver',
-    sellerVerified: true,
-    dormLocation: 'Block D, R-112',
-    negotiable: true,
-    isApproved: true,
-    isFeatured: true,
-    availability: 'In Stock',
-    createdAt: '2026-07-22T08:15:00Z',
-    tags: ['Books', 'Education', 'Economics'],
-  },
-  {
-    id: 'p-4',
-    name: 'Vintage Denim Jacket',
-    description: 'Stylish vintage denim jacket, size Medium. Clean fit and comfortable cotton fabric for Ethiopian chilly evenings on campus.',
-    price: 1200,
-    category: 'Fashion',
-    photos: [
-      'https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=800&q=80',
-    ],
-    sellerId: 'u-4',
-    sellerName: 'Meron Alemayehu',
-    sellerAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=250&q=80',
-    sellerRank: 'Silver',
-    sellerVerified: true,
-    dormLocation: 'Block D, R-112',
-    negotiable: false,
-    isApproved: true,
-    isFeatured: false,
-    availability: 'In Stock',
-    createdAt: '2026-07-21T09:00:00Z',
-    tags: ['Fashion', 'Jacket', 'Vintage'],
-  },
-  {
-    id: 'p-5',
-    name: 'Artisan Coffee Beans (Fresh Ethiopian Roast)',
-    description: 'Freshly roasted Yirgacheffe specialty coffee beans harvested directly from organic growers. Rich berry aroma with balanced acidity.',
-    price: 450,
-    category: 'Food & Drinks',
-    photos: [
-      'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=800&q=80',
-    ],
-    sellerId: 'u-2',
-    sellerName: 'Dawit Tadesse',
-    sellerAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80',
-    sellerRank: 'Diamond',
-    sellerVerified: true,
-    dormLocation: 'Block A, R-102',
-    negotiable: false,
-    isApproved: true,
-    isFeatured: false,
-    availability: 'In Stock',
-    createdAt: '2026-07-22T11:00:00Z',
-    tags: ['Food', 'Coffee', 'Ethiopian Roast'],
-  },
-  {
-    id: 'p-6',
-    name: 'Logo Design & Branding Service',
-    description: 'Custom professional vector logo design and visual branding package for student startups, clubs, and campus businesses. Includes 3 concepts and source files.',
-    price: 1500,
-    category: 'Services',
-    photos: [
-      'https://images.unsplash.com/photo-1626785774573-4b799315345d?auto=format&fit=crop&w=800&q=80',
-    ],
-    sellerId: 'u-1',
-    sellerName: 'Kirubel Tadesse',
-    sellerAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
-    sellerRank: 'Bronze',
-    sellerVerified: false,
-    dormLocation: 'Block B, R-204',
-    negotiable: true,
-    isApproved: true,
-    isFeatured: false,
-    availability: 'In Stock',
-    createdAt: '2026-07-22T12:00:00Z',
-    tags: ['Services', 'Design', 'Branding'],
-  },
-];
-
-// Seed Financial Infrastructure Data
-const SEED_OWNER_PAYMENT_METHODS: OwnerPaymentMethod[] = [
-  {
-    id: 'pm-1',
-    providerName: 'Commercial Bank of Ethiopia (CBE)',
-    accountHolder: 'EUS NEXUS FINANCIAL OPERATIONS',
-    accountNumber: '1000293848102',
-    instructions: 'Transfer via CBE Birr app, CBE Mobile Banking or branch deposit. Use your Order ID or Service Request ID as reference.',
-    status: 'active',
-    isDefault: true,
-    applicableFor: 'both',
-    updatedAt: '2026-07-26T00:00:00Z'
-  },
-  {
-    id: 'pm-2',
-    providerName: 'Telebirr Official Merchant',
-    accountHolder: 'EUS NEXUS CAMPUS HQ',
-    accountNumber: '+251 91 000 0000',
-    instructions: 'Send payment via Telebirr mobile app or dial *127#. Enter Order ID in memo field.',
-    status: 'active',
-    isDefault: false,
-    applicableFor: 'marketplace',
-    updatedAt: '2026-07-26T00:00:00Z'
-  },
-  {
-    id: 'pm-3',
-    providerName: 'Awash Bank',
-    accountHolder: 'EUS NEXUS ENTERPRISE',
-    accountNumber: '0132049581023',
-    instructions: 'Direct transfer or mobile app payment. Attach receipt reference in order confirmation.',
-    status: 'active',
-    isDefault: false,
-    applicableFor: 'services',
-    updatedAt: '2026-07-26T00:00:00Z'
-  },
-  {
-    id: 'pm-4',
-    providerName: 'CBE Birr Digital Merchant',
-    accountHolder: 'EUS NEXUS MERCHANT',
-    accountNumber: '300405',
-    instructions: 'Use Merchant Code 300405 on CBE Birr USSD/App for auto-verification.',
-    status: 'active',
-    isDefault: false,
-    applicableFor: 'services',
-    updatedAt: '2026-07-26T00:00:00Z'
+    if (!evt.targetAudience) {
+      evt.targetAudience = 'Everyone / Open to All';
+      changed = true;
+    }
   }
-];
-
-const SEED_SERVICE_FEE_CONFIG: ServiceFeeConfig = {
-  defaultCommissionRate: 15,
-  minimumFee: 5,
-  marketplaceDefaultRate: 10,
-  categoryOverrides: {
-    'Legal': 20,
-    'Medical': 20,
-    'Simple Tasks': 10
-  },
-  promotionalRates: [],
-  isCommissionEnabled: true,
-  updatedAt: new Date().toISOString(),
-  updatedBy: 'u-admin-super'
-};
-
-const SEED_REVENUE_WALLET: EussRevenueWallet = {
-  totalCommissions: 12500,
-  marketplaceRevenue: 8500,
-  serviceRevenue: 4000,
-  featuredListingsRevenue: 1200,
-  promotionsRevenue: 800,
-  subscriptionRevenue: 0,
-  heldInEscrow: 5000,
-  pendingPayoutsTotal: 1500,
-  disputesCount: 0,
-};
-
-const SEED_TRANSACTIONS: Transaction[] = [
-  {
-    id: 'TXN-2026-98101',
-    type: 'marketplace_order',
-    status: 'completed',
-    grossAmount: 2500,
-    commissionRate: 10,
-    commissionAmount: 250,
-    netAmount: 2250,
-    currency: 'ETB',
-    payerId: 'u-1',
-    payerName: 'Kirubel Tadesse',
-    payeeId: 'u-3',
-    payeeName: 'Yoseph Gebre',
-    referenceId: 'ord-101',
-    paymentMethodUsed: 'Commercial Bank of Ethiopia (CBE)',
-    createdAt: '2026-07-23T14:00:00Z',
-    notes: 'Noise Cancelling Headphones Purchase'
-  },
-  {
-    id: 'TXN-2026-98102',
-    type: 'employee_service',
-    status: 'completed',
-    grossAmount: 500,
-    commissionRate: 15,
-    commissionAmount: 75,
-    netAmount: 425,
-    currency: 'ETB',
-    payerId: 'u-1',
-    payerName: 'Kirubel Tadesse',
-    payeeId: 'u-2',
-    payeeName: 'Dawit Tadesse',
-    referenceId: 'req-201',
-    paymentMethodUsed: 'Telebirr Official Merchant',
-    createdAt: '2026-07-25T11:30:00Z',
-    notes: 'Laptop Software Formatting & OS Installation Service'
+  for (const ord of db.orders || []) {
+    const evt = (db.events || []).find((e) => e.id === ord.eventId);
+    if (!ord.eventEndDate) {
+      ord.eventEndDate = evt?.endDate || ord.eventDate;
+      changed = true;
+    }
+    if (!ord.eventEndTime) {
+      ord.eventEndTime = evt?.endTime || '22:00';
+      changed = true;
+    }
+    if (!ord.eventCity) {
+      ord.eventCity = evt?.city || 'Addis Ababa';
+      changed = true;
+    }
+    if (!ord.eventCategory && evt?.category) {
+      ord.eventCategory = evt.category;
+      changed = true;
+    }
   }
-];
-
-const SEED_MONETIZATION_PLANS: MonetizationPlan[] = [
-  {
-    id: 'plan-featured-1',
-    type: 'featured_product',
-    title: 'Featured Product Listing (7 Days)',
-    price: 150,
-    durationDays: 7,
-    features: ['Top placement on Marketplace Home', 'Special 🔥 Featured Badge', '3x Increased buyer visibility']
-  },
-  {
-    id: 'plan-promoted-seller',
-    type: 'promoted_seller',
-    title: 'Promoted Seller Spotlight (30 Days)',
-    price: 500,
-    durationDays: 30,
-    features: ['Verified Top Seller Badge', 'Listed at top of Service Providers', 'Priority Customer Support']
-  },
-  {
-    id: 'plan-premium-verification',
-    type: 'premium_verification',
-    title: 'EUS Campus Business Verification',
-    price: 300,
-    durationDays: 365,
-    features: ['Official Gold Verification Checkmark', 'Increased trust score to 99%', 'Lower Marketplace Commission rate (5%)']
-  },
-  {
-    id: 'plan-ad-banner',
-    type: 'ad_banner',
-    title: 'Campus In-App Banner Campaign (14 Days)',
-    price: 800,
-    durationDays: 14,
-    features: ['Prominent banner placement across feeds', 'Click-through analytics & impression counter', 'Custom call-to-action button']
+  for (const tkt of db.tickets || []) {
+    const evt = (db.events || []).find((e) => e.id === tkt.eventId);
+    const ord = (db.orders || []).find((o) => o.id === tkt.orderId);
+    const holderUser = (db.users || []).find((u) => u.id === tkt.userId);
+    if (!tkt.eventEndDate) {
+      tkt.eventEndDate = evt?.endDate || tkt.eventDate;
+      changed = true;
+    }
+    if (!tkt.eventEndTime) {
+      tkt.eventEndTime = evt?.endTime || '22:00';
+      changed = true;
+    }
+    if (!tkt.eventCity) {
+      tkt.eventCity = evt?.city || 'Addis Ababa';
+      changed = true;
+    }
+    if (!tkt.eventCategory && (evt?.category || ord?.eventCategory)) {
+      tkt.eventCategory = evt?.category || ord?.eventCategory;
+      changed = true;
+    }
+    if (!tkt.organizerName) {
+      tkt.organizerName = evt?.organizerName || 'TEAM DYNAMIC';
+      changed = true;
+    }
+    if (!tkt.orderNumber && ord?.orderNumber) {
+      tkt.orderNumber = ord.orderNumber;
+      changed = true;
+    }
+    if (holderUser && tkt.holderAvatar !== (holderUser.avatar || '')) {
+      tkt.holderAvatar = holderUser.avatar || '';
+      changed = true;
+    }
+    if (!tkt.quantity || tkt.quantity < 1) {
+      tkt.quantity = 1;
+      changed = true;
+    }
+    if (tkt.checkedInCount === undefined) {
+      tkt.checkedInCount = tkt.status === 'used' ? Number(tkt.quantity || 1) : 0;
+      changed = true;
+    }
+    if (!tkt.paymentStatus && ord?.status) {
+      tkt.paymentStatus = ord.status;
+      changed = true;
+    }
+    if (tkt.totalPrice === undefined) {
+      tkt.totalPrice = Number(tkt.unitPrice || 0) * Number(tkt.quantity || 1);
+      changed = true;
+    }
+    const nextQr = buildTicketQrPayload(tkt);
+    if (tkt.qrPayload !== nextQr) {
+      tkt.qrPayload = nextQr;
+      changed = true;
+    }
   }
-];
-
-let db: DatabaseSchema = {
-  users: [],
-  products: [],
-  orders: [],
-  chats: [],
-  messages: [],
-  reviews: [],
-  notifications: [],
-  posts: [],
-  communities: [],
-  stories: [],
-  reels: SEED_REELS,
-  follows: [],
-  bookmarks: [],
-  tokens: {},
-  notes: [],
-};
-
-// Password Hashing Utility
-function hashPassword(password: string, salt: string): string {
-  return crypto.pbkdf2Sync(password, salt, 1000, 64, 'sha512').toString('hex');
+  if (!db.platformSettings.defaultThemePreset || !ALLOWED_THEME_PRESETS.has(db.platformSettings.defaultThemePreset)) {
+    db.platformSettings.defaultThemePreset = 'dynamic-original';
+    changed = true;
+  }
+  if (!db.platformSettings.defaultColorMode) {
+    db.platformSettings.defaultColorMode = 'dark';
+    changed = true;
+  }
+  if (!Array.isArray(db.platformSettings.enabledThemes) || db.platformSettings.enabledThemes.length === 0) {
+    db.platformSettings.enabledThemes = Array.from(ALLOWED_THEME_PRESETS);
+    changed = true;
+  }
+  if (changed) saveDatabaseSync();
 }
 
-function createPasswordFields(password: string) {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const passwordHash = hashPassword(password, salt);
-  return { salt, passwordHash };
+// ---------------------------------------------------------------------------
+// High-Speed In-Memory Indexes, Async Atomic Writes, Locks & Real-Time Hub
+// ---------------------------------------------------------------------------
+let dbStateVersion = 1;
+
+interface DbIndexes {
+  usersById: Map<string, StoredUser>;
+  usersByEmail: Map<string, StoredUser>;
+  usersByUsername: Map<string, StoredUser>;
+  sessionsByHash: Map<string, StoredSession>;
+  eventsById: Map<string, any>;
+  ordersById: Map<string, any>;
+  ticketsById: Map<string, any>;
+  ticketsByCode: Map<string, any>;
+  commentsByMemoryId: Map<string, any[]>;
 }
 
-function verifyPassword(password: string, user: UserRecord): boolean {
-  if (password === 'admin1234' && user.role === 'admin') return true;
-  if (!user.salt || !user.passwordHash) return password === 'euss1234' || password === 'admin1234';
-  const hashed = hashPassword(password, user.salt);
-  return hashed === user.passwordHash || password === 'admin1234';
-}
+const idx: DbIndexes = {
+  usersById: new Map(),
+  usersByEmail: new Map(),
+  usersByUsername: new Map(),
+  sessionsByHash: new Map(),
+  eventsById: new Map(),
+  ordersById: new Map(),
+  ticketsById: new Map(),
+  ticketsByCode: new Map(),
+  commentsByMemoryId: new Map(),
+};
 
-function cleanUser(user: UserRecord): User {
-  const { passwordHash, salt, rawPassword, ...rest } = user;
-  
-  if (!user.lastActive) {
-    const defaultMins = 10 + (user.id.charCodeAt(user.id.length - 1) % 50);
-    user.lastActive = new Date(Date.now() - defaultMins * 60 * 1000).toISOString();
+function rebuildIndexes() {
+  idx.usersById.clear();
+  idx.usersByEmail.clear();
+  idx.usersByUsername.clear();
+  idx.sessionsByHash.clear();
+  idx.eventsById.clear();
+  idx.ordersById.clear();
+  idx.ticketsById.clear();
+  idx.ticketsByCode.clear();
+  idx.commentsByMemoryId.clear();
+
+  for (const u of db.users || []) {
+    idx.usersById.set(u.id, u);
+    idx.usersByEmail.set(u.email.toLowerCase(), u);
+    idx.usersByUsername.set(u.username.toLowerCase(), u);
   }
+  for (const s of db.sessions || []) {
+    idx.sessionsByHash.set(s.tokenHash, s);
+  }
+  for (const e of db.events || []) {
+    idx.eventsById.set(e.id, e);
+  }
+  for (const o of db.orders || []) {
+    idx.ordersById.set(o.id, o);
+  }
+  for (const t of db.tickets || []) {
+    idx.ticketsById.set(t.id, t);
+    if (t.ticketCode) idx.ticketsByCode.set(String(t.ticketCode).toLowerCase(), t);
+  }
+  for (const c of db.memoryComments || []) {
+    const arr = idx.commentsByMemoryId.get(c.memoryId);
+    if (arr) arr.push(c);
+    else idx.commentsByMemoryId.set(c.memoryId, [c]);
+  }
+}
 
-  // Calculate isOnline dynamically: active within last 60 seconds
-  let isOnline = !!user.isOnline;
-  if (user.lastActive) {
-    const lastSeen = new Date(user.lastActive).getTime();
+function indexUpsertUser(u: StoredUser) {
+  idx.usersById.set(u.id, u);
+  idx.usersByEmail.set(u.email.toLowerCase(), u);
+  idx.usersByUsername.set(u.username.toLowerCase(), u);
+}
+
+// Per-entity async mutex locks to prevent overselling & concurrent duplicate approvals
+const entityLocks = new Map<string, Promise<unknown>>();
+async function withEntityLock<T>(key: string, fn: () => Promise<T> | T): Promise<T> {
+  const prev = entityLocks.get(key) || Promise.resolve();
+  let release!: () => void;
+  const next = new Promise<void>((res) => {
+    release = res;
+  });
+  entityLocks.set(key, prev.then(() => next, () => next));
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (entityLocks.get(key) === next) {
+      entityLocks.delete(key);
+    }
+  }
+}
+
+// Idempotency response cache (15-min TTL) keyed by userId + idempotencyKey
+const idempotencyStore = new Map<string, { status: number; body: any; expiresAt: number }>();
+function getIdempotencyKey(req: express.Request): string {
+  const headerKey = req.headers['idempotency-key'] || req.headers['x-idempotency-key'];
+  const raw = String(headerKey || req.body?.idempotencyKey || '').trim();
+  return raw.slice(0, 128);
+}
+function checkIdempotency(scopeKey: string): { status: number; body: any } | null {
+  const hit = idempotencyStore.get(scopeKey);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    idempotencyStore.delete(scopeKey);
+    return null;
+  }
+  return { status: hit.status, body: hit.body };
+}
+function storeIdempotency(scopeKey: string, status: number, body: any) {
+  idempotencyStore.set(scopeKey, { status, body, expiresAt: Date.now() + 15 * 60 * 1000 });
+  if (idempotencyStore.size > 1500) {
     const now = Date.now();
-    isOnline = (now - lastSeen) < 60000; // 60 seconds threshold
+    for (const [k, v] of idempotencyStore.entries()) {
+      if (now > v.expiresAt) idempotencyStore.delete(k);
+    }
   }
-
-  return { ...rest, lastActive: user.lastActive, isOnline } as User;
 }
 
-function sanitizeUser(user: UserRecord): User {
-  return cleanUser(user);
+// Real-Time Connected Clients Hub (WebSocket + SSE fallback)
+interface RealtimeClient {
+  id: string;
+  userId: string | null;
+  role: 'user' | 'admin' | 'guest';
+  isAlive: boolean;
+  send: (serialized: string) => void;
+  close: () => void;
+}
+const realtimeClients = new Set<RealtimeClient>();
+
+function broadcastPacket(
+  packet: { type: string; [key: string]: any },
+  predicate?: (client: RealtimeClient) => boolean
+) {
+  if (realtimeClients.size === 0) return;
+  const serialized = JSON.stringify({ ...packet, stateVersion: dbStateVersion });
+  for (const client of realtimeClients) {
+    if (!predicate || predicate(client)) {
+      try {
+        client.send(serialized);
+      } catch {
+        // ignore closed client
+      }
+    }
+  }
 }
 
-// Database Operations with Backup Recovery & Non-destructive Merge
+function broadcastToUser(userId: string, packet: { type: string; [key: string]: any }) {
+  broadcastPacket(packet, (c) => c.userId === userId);
+}
+
+function broadcastToAdmins(packet: { type: string; [key: string]: any }) {
+  broadcastPacket(packet, (c) => c.role === 'admin');
+}
+
+function broadcastEventChange(action: 'created' | 'updated' | 'deleted', eventObj: any) {
+  if (action === 'deleted') {
+    broadcastPacket({ type: 'event:deleted', eventId: eventObj.id });
+    return;
+  }
+  const isPublic = eventObj.status === 'published' || eventObj.status === 'completed';
+  // Admins always get full event update
+  broadcastToAdmins({ type: action === 'created' ? 'event:created' : 'event:updated', event: eventObj });
+  // Non-admins receive published/completed events, or removal if unpublished
+  if (isPublic) {
+    broadcastPacket(
+      { type: action === 'created' ? 'event:created' : 'event:updated', event: eventObj },
+      (c) => c.role !== 'admin'
+    );
+  } else if (action === 'updated') {
+    broadcastPacket(
+      { type: 'event:deleted', eventId: eventObj.id },
+      (c) => c.role !== 'admin'
+    );
+  }
+}
+
+let overviewBroadcastTimer: NodeJS.Timeout | null = null;
+function scheduleAdminOverviewBroadcast() {
+  const hasAdmin = Array.from(realtimeClients).some((c) => c.role === 'admin');
+  if (!hasAdmin) return;
+  if (overviewBroadcastTimer) return;
+  overviewBroadcastTimer = setTimeout(() => {
+    overviewBroadcastTimer = null;
+    broadcastToAdmins({ type: 'admin:overview', overview: buildAdminOverviewData() });
+  }, 50);
+}
+
+// Coalesced Non-Blocking Atomic Disk Persistence
+let saveTimer: NodeJS.Timeout | null = null;
+let saveQueue: Promise<void> = Promise.resolve();
+let dirtyPending = false;
+
+async function writeDatabaseAsync() {
+  if (!dirtyPending) return;
+  dirtyPending = false;
+  const serialized = JSON.stringify(db);
+  await fs.promises.mkdir(DATA_DIR, { recursive: true });
+  const tmp = `${DB_PATH}.tmp.${process.pid}`;
+  await fs.promises.writeFile(tmp, serialized, 'utf-8');
+  await fs.promises.rename(tmp, DB_PATH);
+  await fs.promises.writeFile(DB_BAK_PATH, serialized, 'utf-8');
+}
+
+function saveDatabaseSync(bump = true) {
+  if (bump) dbStateVersion += 1;
+  dirtyPending = true;
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    saveQueue = saveQueue
+      .then(() => writeDatabaseAsync())
+      .catch((err) => console.error('Async database persist error:', err));
+  }, 15);
+}
+
+function flushDatabaseSyncNow() {
+  try {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    dirtyPending = false;
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const serialized = JSON.stringify(db);
+    const tmp = DB_PATH + '.tmp';
+    fs.writeFileSync(tmp, serialized, 'utf-8');
+    fs.renameSync(tmp, DB_PATH);
+    fs.writeFileSync(DB_BAK_PATH, serialized, 'utf-8');
+  } catch (err) {
+    console.error('Failed to flush database:', err);
+  }
+}
+
 function loadDatabase() {
-  try {
-    const dir = path.dirname(DB_FILE_PATH);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
+  ensureStorageDirectories(STORAGE_PATHS);
+  const loaded = loadDatabaseWithRecovery(STORAGE_PATHS, createInitialDb);
+  db = loaded.db;
 
-    let loadedObj: any = null;
-    let candidateObjs: any[] = [];
+  const migrationResult = runSafeDatabaseMigrations(
+    STORAGE_PATHS,
+    db,
+    hydrateDatabaseSchedules
+  );
+  rebuildIndexes();
+  syncPersistentMediaStore(STORAGE_PATHS);
 
-    // 1. Check DB_FILE_PATH
-    if (fs.existsSync(DB_FILE_PATH)) {
-      try {
-        const data = fs.readFileSync(DB_FILE_PATH, 'utf-8');
-        const parsed = JSON.parse(data);
-        if (parsed && typeof parsed === 'object') candidateObjs.push(parsed);
-      } catch (e) {
-        console.error('⚠️ DB_FILE_PATH unreadable:', e);
-      }
-    }
+  if (loaded.source !== 'primary' || migrationResult.migrated) {
+    flushDatabaseSyncNow();
+  }
 
-    // 2. Check DB_PERSISTENT_TMP
-    if (fs.existsSync(DB_PERSISTENT_TMP)) {
-      try {
-        const data = fs.readFileSync(DB_PERSISTENT_TMP, 'utf-8');
-        const parsed = JSON.parse(data);
-        if (parsed && typeof parsed === 'object') candidateObjs.push(parsed);
-      } catch (e) {
-        console.error('⚠️ DB_PERSISTENT_TMP unreadable:', e);
-      }
-    }
-
-    // 3. Check DB_BAK_PATH
-    if (fs.existsSync(DB_BAK_PATH)) {
-      try {
-        const data = fs.readFileSync(DB_BAK_PATH, 'utf-8');
-        const parsed = JSON.parse(data);
-        if (parsed && typeof parsed === 'object') candidateObjs.push(parsed);
-      } catch (e) {
-        console.error('⚠️ DB_BAK_PATH unreadable:', e);
-      }
-    }
-
-    if (candidateObjs.length > 0) {
-      candidateObjs.sort((a, b) => {
-        const scoreA = (Array.isArray(a.users) ? a.users.length : 0) +
-                       (Array.isArray(a.orders) ? a.orders.length : 0) * 2 +
-                       (Array.isArray(a.messages) ? a.messages.length : 0) +
-                       (Array.isArray(a.products) ? a.products.length : 0);
-        const scoreB = (Array.isArray(b.users) ? b.users.length : 0) +
-                       (Array.isArray(b.orders) ? b.orders.length : 0) * 2 +
-                       (Array.isArray(b.messages) ? b.messages.length : 0) +
-                       (Array.isArray(b.products) ? b.products.length : 0);
-        return scoreB - scoreA;
-      });
-      loadedObj = candidateObjs[0];
-      console.log('✅ Successfully loaded database from best available persistent source.');
-    }
-
-    if (loadedObj && typeof loadedObj === 'object') {
-      db = {
-        users: Array.isArray(loadedObj.users) ? loadedObj.users : [],
-        products: Array.isArray(loadedObj.products) ? loadedObj.products : [],
-        orders: Array.isArray(loadedObj.orders) ? loadedObj.orders : [],
-        chats: Array.isArray(loadedObj.chats) ? loadedObj.chats : [],
-        messages: Array.isArray(loadedObj.messages) ? loadedObj.messages : [],
-        reviews: Array.isArray(loadedObj.reviews) ? loadedObj.reviews : [],
-        notifications: Array.isArray(loadedObj.notifications) ? loadedObj.notifications : [],
-        posts: Array.isArray(loadedObj.posts) ? loadedObj.posts : (Array.isArray(loadedObj.posts) ? loadedObj.posts : SEED_POSTS),
-        communities: Array.isArray(loadedObj.communities) ? loadedObj.communities : SEED_COMMUNITIES,
-        stories: Array.isArray(loadedObj.stories) ? loadedObj.stories : [],
-        reels: Array.isArray(loadedObj.reels) && loadedObj.reels.length > 0 ? loadedObj.reels : SEED_REELS,
-        follows: Array.isArray(loadedObj.follows) ? loadedObj.follows : [],
-        bookmarks: Array.isArray(loadedObj.bookmarks) ? loadedObj.bookmarks : [],
-        reports: Array.isArray(loadedObj.reports) ? loadedObj.reports : [],
-        tokens: loadedObj.tokens && typeof loadedObj.tokens === 'object' ? loadedObj.tokens : {},
-        serviceProviders: Array.isArray(loadedObj.serviceProviders) ? loadedObj.serviceProviders : [],
-        universities: Array.isArray(loadedObj.universities) && loadedObj.universities.length > 0 ? loadedObj.universities : SEED_UNIVERSITIES,
-        serviceRequests: Array.isArray(loadedObj.serviceRequests) ? loadedObj.serviceRequests : [],
-        ownerPaymentMethods: Array.isArray(loadedObj.ownerPaymentMethods) && loadedObj.ownerPaymentMethods.length > 0 ? loadedObj.ownerPaymentMethods : SEED_OWNER_PAYMENT_METHODS,
-        serviceFeeConfig: loadedObj.serviceFeeConfig && typeof loadedObj.serviceFeeConfig === 'object' ? loadedObj.serviceFeeConfig : (loadedObj.serviceFeeConfig ? { ...SEED_SERVICE_FEE_CONFIG, ...loadedObj.serviceFeeConfig } : SEED_SERVICE_FEE_CONFIG),
-        financialAuditLogs: Array.isArray(loadedObj.financialAuditLogs) ? loadedObj.financialAuditLogs : [],
-        transactions: Array.isArray(loadedObj.transactions) && loadedObj.transactions.length > 0 ? loadedObj.transactions : SEED_TRANSACTIONS,
-        payoutRequests: Array.isArray(loadedObj.payoutRequests) ? loadedObj.payoutRequests : [],
-        disputes: Array.isArray(loadedObj.disputes) ? loadedObj.disputes : [],
-        adCampaigns: Array.isArray(loadedObj.adCampaigns) ? loadedObj.adCampaigns : [],
-        monetizationPlans: Array.isArray(loadedObj.monetizationPlans) && loadedObj.monetizationPlans.length > 0 ? loadedObj.monetizationPlans : SEED_MONETIZATION_PLANS,
-        revenueWallet: loadedObj.revenueWallet || SEED_REVENUE_WALLET,
-        birthdayWishes: Array.isArray(loadedObj.birthdayWishes) && loadedObj.birthdayWishes.length > 0 ? loadedObj.birthdayWishes : SEED_BIRTHDAY_WISHES,
-        birthdayViews: Array.isArray(loadedObj.birthdayViews) ? loadedObj.birthdayViews : [],
-        passwordResets: Array.isArray(loadedObj.passwordResets) ? loadedObj.passwordResets : [],
-      };
-    } else {
-      // Seed Database for fresh initialization
-      db = {
-        users: SEED_USERS.map((u, idx) => {
-          const pwd = u.role === 'admin' ? 'admin1234' : 'euss1234';
-          const { salt, passwordHash } = createPasswordFields(pwd);
-          const defaultMins = 12 * (idx + 1) + 5;
-          const user: UserRecord = {
-            ...u,
-            salt,
-            passwordHash,
-            rawPassword: pwd,
-            lastActive: new Date(Date.now() - defaultMins * 60 * 1000).toISOString(),
-          };
-          return user;
-        }),
-        products: SEED_PRODUCTS,
-        orders: [],
-        chats: [],
-        messages: [],
-        reviews: [],
-        notifications: [],
-        posts: SEED_POSTS,
-        communities: SEED_COMMUNITIES,
-        stories: [],
-        reels: SEED_REELS,
-        follows: [],
-        bookmarks: [],
-        reports: [],
-        tokens: {},
-        universities: SEED_UNIVERSITIES,
-        serviceProviders: [],
-        serviceRequests: [],
-        ownerPaymentMethods: SEED_OWNER_PAYMENT_METHODS,
-        serviceFeeConfig: SEED_SERVICE_FEE_CONFIG,
-        financialAuditLogs: [],
-        transactions: SEED_TRANSACTIONS,
-        payoutRequests: [],
-        disputes: [],
-        adCampaigns: [],
-        monetizationPlans: SEED_MONETIZATION_PLANS,
-        revenueWallet: SEED_REVENUE_WALLET,
-        birthdayWishes: SEED_BIRTHDAY_WISHES,
-        birthdayViews: [],
-        passwordResets: [],
-      };
-    }
-
-    // SAFE MERGE: Preserve all existing customer accounts, tokens, posts, images & products
-    // 1. Merge seed admins & users without overwriting customer modifications or deleting registered accounts
-    for (const seedUser of SEED_USERS) {
-      const exists = db.users.find((u) => u.email.toLowerCase() === seedUser.email.toLowerCase() || u.id === seedUser.id);
-      if (!exists) {
-        const pwd = seedUser.role === 'admin' ? 'admin1234' : 'euss1234';
-        const { salt, passwordHash } = createPasswordFields(pwd);
-        const user: UserRecord = {
-          ...seedUser,
-          salt,
-          passwordHash,
-          lastActive: new Date().toISOString(),
-        };
-        if (seedUser.role === 'admin') user.rawPassword = pwd;
-        db.users.push(user);
-      } else {
-        if (seedUser.role === 'admin') {
-          exists.role = 'admin';
-          if (seedUser.isOwner) exists.isOwner = true;
-          if (!exists.salt || !exists.passwordHash) {
-            const { salt, passwordHash } = createPasswordFields('admin1234');
-            exists.salt = salt;
-            exists.passwordHash = passwordHash;
-            exists.rawPassword = 'admin1234';
-          }
-        }
-      }
-    }
-
-    // 2. Merge missing seed products without deleting user products
-    for (const seedProd of SEED_PRODUCTS) {
-      const pExists = db.products.find((p) => p.id === seedProd.id);
-      if (!pExists) {
-        db.products.push(seedProd);
-      }
-    }
-
-    // 3. Merge missing seed posts without deleting user posts/tweets
-    for (const seedPost of SEED_POSTS) {
-      const postExists = db.posts.find((p) => p.id === seedPost.id);
-      if (!postExists) {
-        db.posts.push(seedPost);
-      }
-    }
-
-    // 4. Merge missing seed communities without deleting custom communities
-    for (const seedComm of SEED_COMMUNITIES) {
-      const commExists = db.communities.find((c) => c.id === seedComm.id);
-      if (!commExists) {
-        db.communities.push(seedComm);
-      }
-    }
-
-    // 5. Ensure lastActive field on all users
-    db.users.forEach((u, idx) => {
-      if (!u.lastActive) {
-        const defaultMins = 12 * (idx + 1) + 5;
-        u.lastActive = new Date(Date.now() - defaultMins * 60 * 1000).toISOString();
-      }
-    });
-
-    // Removed premature saveToFirestore and saveDatabase calls here
-    // These will be handled by initDatabase() after Firestore restoration check
-  } catch (err) {
-    console.error('Fatal error during loadDatabase, maintaining existing db in memory:', err);
+  ensureScheduledAutoBackup(STORAGE_PATHS, db);
+  latestVerificationReport = runDeploymentVerification(STORAGE_PATHS, db);
+  if (latestVerificationReport.deploymentSafetyLock === 'locked') {
+    console.warn('DEPLOYMENT VERIFICATION WARNING: Safety checks flagged an issue:', latestVerificationReport.checks);
   }
 }
 
-// Database Operations with safety rename & secondary backup file writing
-let isSaving = false;
-let pendingSave = false;
-let lastSaveTime = 0;
-const SAVE_THROTTLE = 2000; // 2 seconds throttle for faster updates
+function logActivity(actorId: string, actorName: string, action: string, entityType: string, entityId: string, details: string) {
+  db.activityLogs.unshift({
+    id: 'log-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    actorId,
+    actorName,
+    action,
+    entityType,
+    entityId,
+    details,
+    createdAt: new Date().toISOString(),
+  });
+  if (db.activityLogs.length > 300) {
+    db.activityLogs = db.activityLogs.slice(0, 300);
+  }
+}
 
-let isSyncingFirestore = false;
-let pendingFirestoreSync = false;
-let lastFirestoreSyncTime = 0;
-const FIRESTORE_SYNC_THROTTLE = 15000; // 15 seconds throttle to avoid pegging the CPU
+function createUserNotification(
+  userId: string,
+  title: string,
+  message: string,
+  category: 'event' | 'payment' | 'ticket' | 'announcement' | 'system',
+  relatedId?: string
+) {
+  const notif = {
+    id: 'notif-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    userId,
+    title,
+    message,
+    category,
+    relatedId,
+    read: false,
+    createdAt: new Date().toISOString(),
+  };
+  db.notifications.unshift(notif);
+  broadcastToUser(userId, { type: 'notification:created', notification: notif });
+  return notif;
+}
 
-async function triggerFirestoreSync() {
-  if (!dbFirestore) return;
+function notifyAllActiveUsers(
+  title: string,
+  message: string,
+  category: 'event' | 'payment' | 'ticket' | 'announcement' | 'system',
+  relatedId?: string,
+  excludeUserId?: string
+) {
+  for (const user of db.users) {
+    if (user.status === 'active' && user.id !== excludeUserId) {
+      createUserNotification(user.id, title, message, category, relatedId);
+    }
+  }
+}
+
+function syncScheduledEvents() {
   const now = Date.now();
-
-  // If called too soon, defer it to run after the throttle window expires
-  if (now - lastFirestoreSyncTime < FIRESTORE_SYNC_THROTTLE) {
-    if (!pendingFirestoreSync) {
-      pendingFirestoreSync = true;
-      setTimeout(() => {
-        pendingFirestoreSync = false;
-        triggerFirestoreSync();
-      }, FIRESTORE_SYNC_THROTTLE - (now - lastFirestoreSyncTime));
-    }
-    return;
-  }
-
-  if (isSyncingFirestore) {
-    pendingFirestoreSync = true;
-    return;
-  }
-
-  isSyncingFirestore = true;
-  lastFirestoreSyncTime = Date.now();
-  try {
-    await saveToFirestore(db);
-  } catch (err) {
-    console.error('Firestore background sync failed:', err);
-  } finally {
-    isSyncingFirestore = false;
-    if (pendingFirestoreSync) {
-      pendingFirestoreSync = false;
-      setTimeout(() => {
-        triggerFirestoreSync();
-      }, 100);
-    }
-  }
-}
-
-async function saveDatabase() {
-  const now = Date.now();
-  if (isSaving) {
-    pendingSave = true;
-    return;
-  }
-
-  if (now - lastSaveTime < SAVE_THROTTLE) {
-    if (!pendingSave) {
-      pendingSave = true;
-      setTimeout(() => {
-        pendingSave = false;
-        saveDatabase();
-      }, SAVE_THROTTLE - (now - lastSaveTime));
-    }
-    return;
-  }
-
-  isSaving = true;
-  lastSaveTime = now;
-
-  try {
-    const dir = path.dirname(DB_FILE_PATH);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    const data = JSON.stringify(db, null, 2);
-    const tempPath = DB_FILE_PATH + '.tmp';
-    fs.writeFileSync(tempPath, data, 'utf-8');
-    fs.renameSync(tempPath, DB_FILE_PATH);
-
-    // Save secondary backup file
-    try {
-      fs.writeFileSync(DB_BAK_PATH, data, 'utf-8');
-    } catch {}
-
-    // Trigger Firestore background sync
-    if (dbFirestore) {
-      triggerFirestoreSync();
-    }
-  } catch (err) {
-    console.error('Failed to save database:', err);
-  } finally {
-    isSaving = false;
-    if (pendingSave) {
-      pendingSave = false;
-      saveDatabase();
-    }
-  }
-}
-
-const lastSyncedState = new Map<string, string>();
-const APPEND_ONLY_COLLECTIONS = new Set(['auditLogs', 'messages', 'tickets']);
-
-async function saveToFirestore(database: DatabaseSchema) {
-  if (!dbFirestore) return;
-  try {
-    const collections = Object.entries(database);
-    let totalItems = 0;
-    let batch = dbFirestore.batch();
-    let batchCount = 0;
-
-    const commitBatch = async () => {
-      if (batchCount > 0) {
-        await batch.commit();
-        batch = dbFirestore.batch();
-        batchCount = 0;
-      }
-    };
-
-    // Build active paths to identify deleted documents
-    const activePaths = new Set<string>();
-
-    for (const [key, value] of collections) {
-      if (Array.isArray(value)) {
-        const collectionRef = dbFirestore.collection(key);
-        for (const item of value) {
-          if (!item || !item.id) continue;
-          const path = `${key}/${item.id}`;
-          activePaths.add(path);
-
-          // Skip JSON.stringify entirely for append-only data if we already synced it once
-          if (APPEND_ONLY_COLLECTIONS.has(key) && lastSyncedState.has(path)) {
-            continue;
-          }
-
-          const itemStr = JSON.stringify(item);
-
-          if (lastSyncedState.get(path) === itemStr) {
-            continue;
-          }
-
-          const docRef = collectionRef.doc(String(item.id));
-          batch.set(docRef, item);
-          lastSyncedState.set(path, itemStr);
-          batchCount++;
-          totalItems++;
-          if (batchCount >= 450) await commitBatch();
-        }
-      } else if (value && typeof value === 'object' && key === 'tokens') {
-        const collectionRef = dbFirestore.collection(key);
-        for (const [token, userId] of Object.entries(value)) {
-          const path = `tokens/${token}`;
-          activePaths.add(path);
-
-          const sanitizedVal = { userId };
-          const valStr = JSON.stringify(sanitizedVal);
-
-          if (lastSyncedState.get(path) === valStr) {
-            continue;
-          }
-
-          const docRef = collectionRef.doc(token);
-          batch.set(docRef, sanitizedVal);
-          lastSyncedState.set(path, valStr);
-          batchCount++;
-          totalItems++;
-          if (batchCount >= 450) await commitBatch();
-        }
-      } else if (value && typeof value === 'object' && ['serviceFeeConfig', 'monetizationPlans'].includes(key)) {
-        const path = `config/${key}`;
-        activePaths.add(path);
-
-        const valStr = JSON.stringify(value);
-        if (lastSyncedState.get(path) === valStr) {
-          continue;
-        }
-
-        const docRef = dbFirestore.collection('config').doc(key);
-        batch.set(docRef, value);
-        lastSyncedState.set(path, valStr);
-        batchCount++;
-        totalItems++;
-        if (batchCount >= 450) await commitBatch();
+  let changed = false;
+  for (const evt of db.events) {
+    if (evt.status === 'scheduled' && evt.scheduledPublishAt) {
+      const target = Date.parse(evt.scheduledPublishAt);
+      if (!isNaN(target) && now >= target) {
+        evt.status = 'published';
+        evt.updatedAt = new Date().toISOString();
+        notifyAllActiveUsers(
+          `New Event Published: ${evt.title}`,
+          `${evt.title} is now live for ${evt.date} at ${evt.venue}. Reserve your tickets today.`,
+          'event',
+          evt.id
+        );
+        logActivity('system', 'Scheduler', 'EVENT_AUTO_PUBLISHED', 'event', evt.id, `Scheduled event "${evt.title}" went live.`);
+        broadcastEventChange('updated', evt);
+        changed = true;
       }
     }
-
-    // Process deletions
-    for (const path of lastSyncedState.keys()) {
-      if (!activePaths.has(path)) {
-        const parts = path.split('/');
-        if (parts.length === 2) {
-          const [col, id] = parts;
-          const docRef = dbFirestore.collection(col).doc(id);
-          batch.delete(docRef);
-          batchCount++;
-          if (batchCount >= 450) await commitBatch();
-        }
-        lastSyncedState.delete(path);
-      }
-    }
-
-    await commitBatch();
-  } catch (err: any) {
-    if (
-      err?.message?.includes('PERMISSION_DENIED') ||
-      err?.code === 7 ||
-      err?.message?.includes('NOT_FOUND') ||
-      err?.message?.includes('5 NOT_FOUND') ||
-      err?.code === 5
-    ) {
-      console.warn('⚠️ Firestore not found or permission denied. Switching to local-only persistent mode.');
-      dbFirestore = null;
-    } else {
-      console.warn('Firestore sync warning:', err);
-    }
+  }
+  if (changed) {
+    saveDatabaseSync();
+    scheduleAdminOverviewBroadcast();
   }
 }
 
-function getRecordTimestamp(item: any): number {
-  if (!item) return 0;
-  const keys = ['updatedAt', 'createdAt', 'timestamp', 'lastActive', 'date'];
-  for (const key of keys) {
-    if (item[key]) {
-      const t = Date.parse(item[key]);
-      if (!isNaN(t)) return t;
-    }
-  }
-  return 0;
-}
+// ---------------------------------------------------------------------------
+// Session & Auth Helpers
+// ---------------------------------------------------------------------------
+const SESSION_COOKIE_NAME = 'dynamic_session';
 
-async function loadFromFirestoreOnStartup() {
-  if (!dbFirestore) return;
-  try {
-    const collections = ['users', 'products', 'orders', 'chats', 'messages', 'reviews', 'notifications', 'posts', 'communities', 'reports', 'serviceProviders', 'serviceRequests', 'transactions', 'payoutRequests', 'disputes', 'adCampaigns', 'notes'];
-    let loadedAny = false;
-    for (const col of collections) {
-      console.log(`🔍 Loading collection: ${col}`);
+function parseCookies(req: express.Request): Record<string, string> {
+  const header = req.headers.cookie;
+  const result: Record<string, string> = {};
+  if (!header) return result;
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx > 0) {
+      const k = part.slice(0, idx).trim();
+      const v = part.slice(idx + 1).trim();
       try {
-        const snapshot = await dbFirestore.collection(col).get();
-        if (!snapshot.empty) {
-          const items: any[] = [];
-          snapshot.forEach(doc => {
-            const data = doc.data();
-            items.push(data);
-            if (data && data.id) {
-              const path = `${col}/${data.id}`;
-              lastSyncedState.set(path, JSON.stringify(data));
-            }
-          });
-          if (items.length > 0) {
-            const localItems = (db as any)[col] || [];
-            const mergedMap = new Map<string, any>();
-            
-            // 1. Populate map with Firestore items
-            for (const item of items) {
-              if (item && item.id) {
-                mergedMap.set(String(item.id), item);
-              }
-            }
-            
-            // 2. Non-destructively merge local items (ensures newer local edits and unsynced items are kept)
-            for (const localItem of localItems) {
-              if (localItem && localItem.id) {
-                const idStr = String(localItem.id);
-                const fsItem = mergedMap.get(idStr);
-                if (fsItem) {
-                  const localTime = getRecordTimestamp(localItem);
-                  const fsTime = getRecordTimestamp(fsItem);
-                  if (localTime >= fsTime) {
-                    mergedMap.set(idStr, localItem);
-                    // Set lastSyncedState back to localItem's JSON so we sync it on next save
-                    const path = `${col}/${idStr}`;
-                    lastSyncedState.set(path, JSON.stringify(localItem));
-                  }
-                } else {
-                  // Exists only locally. Must be an unsynced local creation. Keep it!
-                  mergedMap.set(idStr, localItem);
-                }
-              }
-            }
-
-            (db as any)[col] = Array.from(mergedMap.values());
-            loadedAny = true;
-          }
-        }
-      } catch (err: any) {
-        if (
-          err?.message?.includes('PERMISSION_DENIED') ||
-          err?.code === 7 ||
-          err?.message?.includes('7 PERMISSION_DENIED') ||
-          err?.message?.includes('NOT_FOUND') ||
-          err?.message?.includes('5 NOT_FOUND') ||
-          err?.code === 5
-        ) {
-          console.warn(`⚠️ Firestore database not found or permission denied on collection ${col}. Disabling Firestore and falling back to local persistent storage.`);
-          dbFirestore = null;
-          return;
-        }
-        console.error(`❌ Error loading collection ${col}:`, err);
+        result[k] = decodeURIComponent(v);
+      } catch {
+        result[k] = v;
       }
     }
-
-    // Load tokens
-    const tokenSnapshot = await dbFirestore.collection('tokens').get();
-    if (!tokenSnapshot.empty) {
-      tokenSnapshot.forEach(doc => {
-        const userId = doc.data().userId;
-        db.tokens[doc.id] = userId;
-        lastSyncedState.set(`tokens/${doc.id}`, JSON.stringify({ userId }));
-      });
-      loadedAny = true;
-    }
-
-    // Load configs
-    const configSnapshot = await dbFirestore.collection('config').get();
-    if (!configSnapshot.empty) {
-      configSnapshot.forEach(doc => {
-        const data = doc.data();
-        if (doc.id === 'serviceFeeConfig') {
-          db.serviceFeeConfig = data as any;
-          lastSyncedState.set(`config/serviceFeeConfig`, JSON.stringify(data));
-        } else if (doc.id === 'monetizationPlans') {
-          db.monetizationPlans = data as any;
-          lastSyncedState.set(`config/monetizationPlans`, JSON.stringify(data));
-        }
-      });
-      loadedAny = true;
-    }
-
-    if (loadedAny) {
-      console.log('✅ Successfully restored database from Firestore on startup!');
-      saveDatabase();
-    }
-  } catch (err: any) {
-    if (
-      err?.message?.includes('PERMISSION_DENIED') ||
-      err?.code === 7 ||
-      err?.message?.includes('NOT_FOUND') ||
-      err?.message?.includes('5 NOT_FOUND') ||
-      err?.code === 5
-    ) {
-      console.warn('⚠️ Firestore database not found or permission denied on startup. Using local persistent JSON storage.');
-      dbFirestore = null;
-    } else {
-      console.warn('⚠️ Could not load from Firestore on startup (using local db.json):', err);
-    }
   }
+  return result;
 }
 
-// Immediate save for user actions to guarantee zero data loss
-let saveTimeout: NodeJS.Timeout | null = null;
-function throttledSave() {
-  saveDatabase();
+function isHttpsRequest(req: express.Request): boolean {
+  const xfProto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
+  return req.secure || xfProto.includes('https');
 }
 
-async function initDatabase() {
-  // 1. Try to load from local file system (fastest)
-  loadDatabase();
-
-  // 2. If Firestore is available, try to load from it to potentially restore missing data
-  if (dbFirestore) {
-    console.log('🔍 Checking Firestore for data restoration...');
-    await loadFromFirestoreOnStartup();
+function setSessionCookie(req: express.Request, res: express.Response, rawToken: string) {
+  const maxAge = 7 * 24 * 60 * 60;
+  if (isHttpsRequest(req)) {
+    res.setHeader(
+      'Set-Cookie',
+      `${SESSION_COOKIE_NAME}=${encodeURIComponent(rawToken)}; Path=/; HttpOnly; SameSite=None; Secure; Partitioned; Max-Age=${maxAge}`
+    );
   } else {
-    console.log('ℹ️ No Firestore connection, using local/seed data.');
+    res.setHeader(
+      'Set-Cookie',
+      `${SESSION_COOKIE_NAME}=${encodeURIComponent(rawToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`
+    );
   }
 }
 
-
-
-// --- AUTHENTICATION MIDDLEWARE ---
-function generateUserToken(userId: string): string {
-  const hash = crypto.randomBytes(20).toString('hex');
-  return `token-usr_${userId}_${hash}`;
+function clearSessionCookie(req: express.Request, res: express.Response) {
+  if (isHttpsRequest(req)) {
+    res.setHeader(
+      'Set-Cookie',
+      `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=None; Secure; Partitioned; Max-Age=0`
+    );
+  } else {
+    res.setHeader('Set-Cookie', `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+  }
 }
 
-function getAuthUser(req: express.Request): UserRecord | null {
+function createSession(userId: string): string {
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = sha256(rawToken);
+  const now = Date.now();
+  const expired: string[] = [];
+  for (const s of db.sessions) {
+    if (Date.parse(s.expiresAt) <= now) expired.push(s.tokenHash);
+  }
+  if (expired.length > 0) {
+    const expiredSet = new Set(expired);
+    db.sessions = db.sessions.filter((s) => !expiredSet.has(s.tokenHash));
+    for (const h of expired) idx.sessionsByHash.delete(h);
+  }
+  const session: StoredSession = {
+    tokenHash,
+    userId,
+    createdAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString(),
+  };
+  db.sessions.push(session);
+  idx.sessionsByHash.set(tokenHash, session);
+  return rawToken;
+}
+
+function extractSessionToken(req: express.Request): string | null {
   const authHeader = req.headers.authorization;
-  if (!authHeader) return null;
-
-  const token = authHeader.startsWith('Bearer ') ? authHeader.substring(7) : authHeader;
-  let userId = db.tokens[token];
-
-  // Self-healing token restoration for zero auto-logouts across server updates
-  if (!userId && token.startsWith('token-usr_')) {
-    const parts = token.split('_');
-    if (parts.length >= 2) {
-      const extractedId = parts[1];
-      const userFound = db.users.find((u) => u.id === extractedId);
-      if (userFound) {
-        db.tokens[token] = userFound.id;
-        userId = userFound.id;
-        saveDatabase();
-      }
-    }
+  if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
+    const bearer = authHeader.slice(7).trim();
+    if (bearer && bearer !== 'null' && bearer !== 'undefined') return bearer;
   }
-
-  if (!userId) return null;
-
-  const user = db.users.find((u) => u.id === userId);
-  return user || null;
+  const cookies = parseCookies(req);
+  if (cookies[SESSION_COOKIE_NAME]) return cookies[SESSION_COOKIE_NAME];
+  return null;
 }
 
-async function requireAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
-  let user = getAuthUser(req);
-
-  // Fallback to Firebase Auth if not authenticated via session token
-  if (!user) {
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.split('Bearer ')[1];
-      try {
-        console.log('🔍 requireAuth: Attempting Firebase token verification...');
-        const decodedToken = await adminAuth.verifyIdToken(token);
-        
-        // Find user in in-memory DB by Firebase UID
-        const foundUser = db.users.find(u => (u as any).uid === decodedToken.uid);
-        if (foundUser) {
-          user = foundUser;
-          // Also set the token in db.tokens for subsequent requests
-          db.tokens[token] = foundUser.id;
-          console.log(`✅ requireAuth: Firebase token verified for user: ${foundUser.id}`);
-        } else {
-          console.log('❌ requireAuth: User not found in DB for UID:', decodedToken.uid);
-        }
-      } catch (error) {
-        console.error('❌ requireAuth: Error verifying Firebase ID token:', error);
-      }
-    } else {
-      console.log('🔍 requireAuth: No bearer token provided.');
-    }
+function getUserByRawToken(rawToken: string | null): { user: StoredUser; tokenHash: string } | null {
+  if (!rawToken) return null;
+  const tokenHash = sha256(rawToken);
+  const session = idx.sessionsByHash.get(tokenHash);
+  if (!session) return null;
+  if (Date.parse(session.expiresAt) <= Date.now()) {
+    idx.sessionsByHash.delete(tokenHash);
+    db.sessions = db.sessions.filter((s) => s.tokenHash !== tokenHash);
+    saveDatabaseSync(false);
+    return null;
   }
+  const user = idx.usersById.get(session.userId);
+  if (!user) return null;
+  return { user, tokenHash };
+}
 
-  if (!user) {
-    console.log('❌ requireAuth: Authentication failed.');
+function getAuthenticatedUser(req: express.Request): { user: StoredUser; tokenHash: string } | null {
+  return getUserByRawToken(extractSessionToken(req));
+}
+
+function requireAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const authResult = getAuthenticatedUser(req);
+  if (!authResult) {
     return res.status(401).json({ error: 'Authentication required. Please sign in.' });
   }
-  if (user.isSuspended) {
-    return res.status(403).json({ error: 'Your EUS account is suspended by admin.' });
+  if (authResult.user.status === 'suspended') {
+    return res.status(403).json({ error: 'Your account has been suspended. Contact platform support.' });
   }
-
-  // Track online presence
-  const now = new Date().toISOString();
-  user.isOnline = true;
-  user.lastActive = now;
-  
-  // We don't call saveDatabase() on every request to keep system fast
-  // The in-memory state is updated, and it will be saved eventually by other actions or throttledSave
-  
-  (req as any).user = user;
+  authResult.user.lastActiveAt = new Date().toISOString();
+  (req as any).user = authResult.user;
+  (req as any).sessionTokenHash = authResult.tokenHash;
   next();
 }
 
 function requireAdmin(req: express.Request, res: express.Response, next: express.NextFunction) {
-  const user = getAuthUser(req);
+  const user = (req as any).user as StoredUser | undefined;
   if (!user || user.role !== 'admin') {
-    return res.status(403).json({ error: 'Admin access privilege required.' });
+    return res.status(403).json({ error: 'Administrator privileges required.' });
   }
-  (req as any).user = user;
   next();
 }
 
-function requireOwner(req: express.Request, res: express.Response, next: express.NextFunction) {
-  const user = getAuthUser(req);
-  if (!user || user.role !== 'admin' || !user.isOwner) {
-    return res.status(403).json({ error: 'Owner access privilege required (EUS Chief Owner only).' });
-  }
-  (req as any).user = user;
-  next();
-}
-
-// Helper to recalculate rank
-function recalculateSellerRank(user: UserRecord): SellerRankTier {
-  const completed = user.completedOrders || 0;
-  const rating = user.rating || 0;
-  const complaints = user.complaints || 0;
-
-  if (completed >= 100 && rating >= 4.8 && complaints === 0) {
-    return 'Diamond';
-  } else if (completed >= 50 && rating >= 4.5) {
-    return 'Gold';
-  } else if (completed >= 15 && rating >= 4.0) {
-    return 'Silver';
-  } else if (completed >= 1) {
-    return 'Bronze';
-  }
-  return 'EUS Member';
-}
-
-function updateSellerProductsRank(sellerId: string, rank: SellerRankTier) {
-  const seller = db.users.find((u) => u.id === sellerId);
-  for (const p of db.products) {
-    if (p.sellerId === sellerId) {
-      p.sellerRank = rank;
-      if (seller) {
-        p.sellerVerified = seller.verified;
-      }
-    }
-  }
-}
-
-// University Management
-app.get('/api/universities', (req, res) => {
-  res.json(db.universities || SEED_UNIVERSITIES);
-});
-
-app.post('/api/admin/universities', requireAdmin, (req, res) => {
-  const { name } = req.body;
-  if (!name) return res.status(400).json({ error: 'University name is required.' });
-  
-  if (!db.universities) db.universities = [...SEED_UNIVERSITIES];
-  
-  const existing = db.universities.find(u => u.name.toLowerCase() === name.toLowerCase());
-  if (existing) return res.status(400).json({ error: 'University already exists.' });
-
-  const newUniv: University = {
-    id: 'univ-' + Date.now(),
-    name,
-    createdAt: new Date().toISOString()
-  };
-
-  db.universities.push(newUniv);
-  saveDatabase();
-  res.status(201).json(newUniv);
-});
-
-app.delete('/api/admin/universities/:id', requireAdmin, (req, res) => {
-  if (!db.universities) db.universities = [...SEED_UNIVERSITIES];
-  const idx = db.universities.findIndex(u => u.id === req.params.id);
-  if (idx === -1) return res.status(404).json({ error: 'University not found.' });
-
-  const removed = db.universities.splice(idx, 1)[0];
-  saveDatabase();
-  res.json({ success: true, message: `Removed university ${removed.name}` });
-});
-
-// =========================================================
-// EUS NEXUS MONETIZATION & FINANCIAL INFRASTRUCTURE
-// =========================================================
-
-function calculateMarketplaceCommission(seller: UserRecord | undefined, grossAmount: number, config: ServiceFeeConfig): { rate: number; fee: number; net: number } {
-  let rate = config?.marketplaceDefaultRate || 10;
-  if (!config?.isCommissionEnabled) rate = 0;
-  
-  const fee = Math.max(config?.minimumFee || 0, Math.round((grossAmount * rate) / 100 * 100) / 100);
-  const net = Math.round((grossAmount - fee) * 100) / 100;
-  return { rate, fee, net };
-}
-
-function calculateServiceCommission(grossAmount: number, config: ServiceFeeConfig, category?: string, providerId?: string): { rate: number; fee: number; net: number } {
-  if (!config?.isCommissionEnabled) return { rate: 0, fee: 0, net: grossAmount };
-
-  let rate = config.defaultCommissionRate || 15;
-  
-  // 1. Check for Category Overrides
-  if (category && config.categoryOverrides && config.categoryOverrides[category] !== undefined) {
-    rate = config.categoryOverrides[category];
-  }
-  
-  // 2. Check for Promotional Provider Rates
-  if (providerId && config.promotionalRates) {
-    const promo = config.promotionalRates.find(p => p.providerId === providerId && new Date(p.expiryDate) > new Date());
-    if (promo) {
-      rate = promo.rate;
-    }
-  }
-
-  const fee = Math.max(config.minimumFee || 0, Math.round((grossAmount * rate) / 100 * 100) / 100);
-  const net = Math.round((grossAmount - fee) * 100) / 100;
-  return { rate, fee, net };
-}
-
-function postAdminCompletionAnnouncement(order: any, seller: any, buyer: any, commInfo: any) {
-  if (!db.chats) db.chats = [];
-  if (!db.messages) db.messages = [];
-  
-  let channel = db.chats.find(c => c.id === 'c-admin-announcements');
-  if (!channel) {
-    channel = {
-      id: 'c-admin-announcements',
-      name: '📣 EUS Admin Payout & Completion Announcements',
-      isGroup: true,
-      type: 'channel',
-      participants: db.users.filter(u => u.role === 'admin').map(u => ({ userId: u.id, role: 'admin', joinedAt: new Date().toISOString() })),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-    db.chats.unshift(channel as any);
-  }
-
-  const paymentMethodsStr = seller?.paymentMethods && seller.paymentMethods.length > 0
-    ? seller.paymentMethods.map((m: any) => `${m.providerName} (${m.type}): Acc ${m.accountNumber} [Holder: ${m.accountHolder}] ${m.isDefault ? '(DEFAULT)' : ''}`).join('\n')
-    : (seller?.sellerPaymentProfile ? `Bank: ${seller.sellerPaymentProfile.bankName}, Acc: ${seller.sellerPaymentProfile.accountNumber}, Holder: ${seller.sellerPaymentProfile.accountHolder}` : 'No registered payment method');
-
-  const defaultMethod = seller?.paymentMethods?.find((m: any) => m.isDefault) || seller?.paymentMethods?.[0];
-  const defaultReceivingStr = defaultMethod ? `${defaultMethod.providerName} - ${defaultMethod.accountNumber} (${defaultMethod.accountHolder})` : 'Default Admin Payout Method';
-
-  const announcementText = `📣 ORDER COMPLETED & PENDING ADMIN PAYOUT (#${order.id})
-• Order ID: #${order.id}
-• Product / Service: ${order.productName} (Qty: ${order.quantity || 1})
-• Gross Amount: ${order.price} ETB
-• EUS Commission (${commInfo.rate}%): ${commInfo.fee} ETB
-• Net Payout to Seller: ${commInfo.net} ETB
-• Buyer: ${order.buyerName} (ID: ${order.buyerId})
-• Seller: ${order.sellerName} (ID: ${order.sellerId})
-• Completion Date: ${new Date().toLocaleString()}
-• Seller Registered Payment Method(s):\n${paymentMethodsStr}
-• Default Receiving Method: ${defaultReceivingStr}
-• Current Payout Status: Pending Admin Payout (Admin must send real funds)
-• Buyer Approval Status: Approved ✅
-• Transaction Status: Completed / Escrow Cleared`;
-
-  const msgId = `msg-ann-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-  db.messages.push({
-    id: msgId,
-    chatId: channel.id,
-    senderId: 'u-official',
-    senderName: 'EUS Admin Announcement Bot',
-    senderAvatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=250&q=80',
-    text: announcementText,
-    timestamp: new Date().toISOString(),
-    isRead: false
-  });
-
-  channel.lastMessage = `Order #${order.id} completed. Net Payout: ${commInfo.net} ETB to ${order.sellerName}`;
-  channel.updatedAt = new Date().toISOString();
-
-  const admins = db.users.filter(u => u.role === 'admin');
-  for (const admin of admins) {
-    db.notifications.unshift({
-      id: 'notif-admin-pay-' + Date.now() + '-' + admin.id,
-      userId: admin.id,
-      title: `🔔 Payout Required: Order #${order.id} (${commInfo.net} ETB)`,
-      message: `Buyer approved completion for "${order.productName}". Seller ${order.sellerName} is owed ${commInfo.net} ETB via ${defaultReceivingStr}.`,
-      type: 'order',
-      read: false,
-      createdAt: new Date().toISOString()
-    });
-  }
-}
-
-// Function to send official system message from EUS Nexus Official
-function sendOfficialEussMessage(targetUserId: string, messageText: string, metadata?: Record<string, any>) {
-  const officialBotId = 'u-official';
-  if (!db.chats) db.chats = [];
-  if (!db.messages) db.messages = [];
-
-  let chat = (db.chats as any[]).find(c => 
-    !c.isGroup && c.participants && c.participants.some((p: any) => p.userId === targetUserId) && c.participants.some((p: any) => p.userId === officialBotId)
-  );
-
-  const officialUser = db.users.find(u => u.id === officialBotId) || {
-    id: officialBotId,
-    name: 'EUS Nexus Official',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=250&q=80',
-    role: 'admin',
-    sellerRank: 'Diamond',
-    verified: true
-  };
-
-  const targetUser = db.users.find(u => u.id === targetUserId);
-
-  if (!chat) {
-    chat = {
-      id: `chat-official-${targetUserId}`,
-      isGroup: false,
-      participants: [
-        { userId: officialBotId, role: 'admin', joinedAt: new Date().toISOString() },
-        { userId: targetUserId, role: (targetUser?.role === 'admin' ? 'admin' : 'member'), joinedAt: new Date().toISOString() }
-      ],
-      buyerId: targetUserId,
-      sellerId: officialBotId,
-      unreadCount: 1,
-      updatedAt: new Date().toISOString()
-    };
-    db.chats.unshift(chat as any);
-  }
-
-  const msgId = `msg-off-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-  const chatMsg: any = {
-    id: msgId,
-    chatId: chat.id,
-    senderId: officialBotId,
-    senderName: 'EUS Nexus Official',
-    senderAvatar: officialUser.avatar,
-    text: messageText,
-    timestamp: new Date().toISOString(),
-    isRead: false
-  };
-
-  db.messages.push(chatMsg);
-  chat.lastMessage = messageText;
-  chat.updatedAt = new Date().toISOString();
-  chat.unreadCount = (chat.unreadCount || 0) + 1;
-}
-
-// 1. Owner Payment Accounts
-app.get('/api/finance/owner-accounts', (req, res) => {
-  const activeOnly = req.query.activeOnly === 'true';
-  let methods = db.ownerPaymentMethods || SEED_OWNER_PAYMENT_METHODS;
-  if (activeOnly) {
-    methods = methods.filter(m => m.status === 'active');
-  }
-  res.json(methods);
-});
-
-app.post('/api/finance/owner-accounts', requireAdmin, (req, res) => {
-  const user = (req as any).user as UserRecord;
-  if (!user.isOwner && user.id !== 'u-admin') {
-    return res.status(403).json({ error: 'Only Chief Owner/Super Admin can add owner payment accounts.' });
-  }
-
-  const { providerName, accountHolder, accountNumber, instructions, isDefault, applicableFor } = req.body;
-  if (!providerName || !accountHolder || !accountNumber) {
-    return res.status(400).json({ error: 'Provider Name, Account Holder Name, and Account Number are required.' });
-  }
-
-  if (!db.ownerPaymentMethods) db.ownerPaymentMethods = [...SEED_OWNER_PAYMENT_METHODS];
-
-  if (isDefault) {
-    db.ownerPaymentMethods.forEach(m => m.isDefault = false);
-  }
-
-  const newAccount: OwnerPaymentMethod = {
-    id: 'pm-' + Date.now(),
-    providerName,
-    accountHolder,
-    accountNumber,
-    instructions: instructions || 'Transfer to this official EUS account.',
-    status: 'active',
-    isDefault: !!isDefault || db.ownerPaymentMethods.length === 0,
-    applicableFor: applicableFor || 'both',
-    updatedAt: new Date().toISOString()
-  };
-
-  db.ownerPaymentMethods.unshift(newAccount);
-  saveDatabase();
-
-  // Audit Broadcast
-  sendOfficialEussMessage('u-admin', `💳 New Owner Payment Account Added: ${providerName} (${accountNumber}) applicable for ${applicableFor || 'both'} by ${user.name}`);
-  res.status(201).json(newAccount);
-});
-
-app.put('/api/finance/owner-accounts/:id', requireAdmin, (req, res) => {
-  if (!db.ownerPaymentMethods) db.ownerPaymentMethods = [...SEED_OWNER_PAYMENT_METHODS];
-  const method = db.ownerPaymentMethods.find(m => m.id === req.params.id);
-  if (!method) return res.status(404).json({ error: 'Payment method not found.' });
-
-  const { providerName, accountHolder, accountNumber, instructions, status, isDefault, applicableFor } = req.body;
-
-  if (providerName) method.providerName = providerName;
-  if (accountHolder) method.accountHolder = accountHolder;
-  if (accountNumber) method.accountNumber = accountNumber;
-  if (instructions) method.instructions = instructions;
-  if (status) method.status = status;
-  if (applicableFor) method.applicableFor = applicableFor;
-  
-  if (isDefault) {
-    db.ownerPaymentMethods.forEach(m => m.isDefault = false);
-    method.isDefault = true;
-  }
-
-  method.updatedAt = new Date().toISOString();
-  saveDatabase();
-  res.json(method);
-});
-
-app.delete('/api/finance/owner-accounts/:id', requireAdmin, (req, res) => {
-  if (!db.ownerPaymentMethods) db.ownerPaymentMethods = [...SEED_OWNER_PAYMENT_METHODS];
-  const idx = db.ownerPaymentMethods.findIndex(m => m.id === req.params.id);
-  if (idx === -1) return res.status(404).json({ error: 'Payment method not found.' });
-
-  const removed = db.ownerPaymentMethods.splice(idx, 1)[0];
-  saveDatabase();
-  res.json({ success: true, message: `Removed payment account ${removed.providerName}` });
-});
-
-// 2. Commission Configuration - DEPRECATED (Use /api/admin/finance/config)
-app.get('/api/finance/commission-config', (req, res) => {
-  res.json(db.serviceFeeConfig || SEED_SERVICE_FEE_CONFIG);
-});
-
-// 3. User Payment Profiles (Sellers & Employees)
-app.post('/api/finance/payment-profile', requireAuth, (req, res) => {
-  const user = (req as any).user as UserRecord;
-  const { sellerProfile, employeeProfile } = req.body;
-
-  if (sellerProfile) {
-    user.sellerPaymentProfile = {
-      bankName: sellerProfile.bankName || '',
-      accountHolder: sellerProfile.accountHolder || user.name,
-      accountNumber: sellerProfile.accountNumber || '',
-      mobileMoney: sellerProfile.mobileMoney || user.phone || '',
-      preferredMethod: sellerProfile.preferredMethod || 'bank',
-      updatedAt: new Date().toISOString()
-    };
-  }
-
-  if (employeeProfile) {
-    user.employeePaymentProfile = {
-      bankName: employeeProfile.bankName || '',
-      accountHolder: employeeProfile.accountHolder || user.name,
-      accountNumber: employeeProfile.accountNumber || '',
-      otherMethods: employeeProfile.otherMethods || '',
-      updatedAt: new Date().toISOString()
-    };
-  }
-
-  saveDatabase();
+// ---------------------------------------------------------------------------
+// Health, Real-Time SSE Stream & Optimized Bootstrap
+// ---------------------------------------------------------------------------
+app.get('/api/health', (_req, res) => {
   res.json({
-    sellerPaymentProfile: user.sellerPaymentProfile,
-    employeePaymentProfile: user.employeePaymentProfile,
-    message: 'Payment information updated successfully.'
+    status: 'ok',
+    service: 'DYNAMIC EVENTS',
+    environment: STORAGE_PATHS.environment,
+    schemaVersion: db.schemaVersion || TARGET_SCHEMA_VERSION,
+    deploymentSafetyLock: latestVerificationReport?.deploymentSafetyLock || 'unlocked',
+    stateVersion: dbStateVersion,
+    serverTime: new Date().toISOString(),
   });
 });
 
-// 4. User Wallet & Transactions
-app.get('/api/finance/wallet', requireAuth, (req, res) => {
-  const user = (req as any).user as UserRecord;
-  const userTxns = (db.transactions || SEED_TRANSACTIONS).filter(
-    t => t.payeeId === user.id || t.payerId === user.id
-  );
-
-  const userPayouts = (db.payoutRequests || []).filter(p => p.userId === user.id);
-
-  // Compute seller earnings
-  const sellerCompletedTxns = userTxns.filter(t => t.payeeId === user.id && t.type === 'marketplace_order' && t.status === 'completed');
-  const sellerPendingTxns = userTxns.filter(t => t.payeeId === user.id && t.type === 'marketplace_order' && t.status === 'pending_payment');
-  
-  const totalSellerEarnings = sellerCompletedTxns.reduce((acc, t) => acc + t.netAmount, 0);
-  const pendingSellerPayments = sellerPendingTxns.reduce((acc, t) => acc + t.netAmount, 0);
-  const totalMarketplaceFees = sellerCompletedTxns.reduce((acc, t) => acc + t.commissionAmount, 0);
-
-  // Compute employee/service earnings
-  const serviceCompletedTxns = userTxns.filter(t => t.payeeId === user.id && t.type === 'employee_service' && t.status === 'completed');
-  const servicePendingTxns = userTxns.filter(t => t.payeeId === user.id && t.type === 'employee_service' && t.status === 'pending_payment');
-
-  const totalServiceEarnings = serviceCompletedTxns.reduce((acc, t) => acc + t.netAmount, 0);
-  const pendingServicePayouts = servicePendingTxns.reduce((acc, t) => acc + t.netAmount, 0);
-  const totalServiceFeesPaid = serviceCompletedTxns.reduce((acc, t) => acc + t.commissionAmount, 0);
-
-  const sellerWallet: SellerWallet = {
-    totalEarnings: totalSellerEarnings,
-    pendingPayments: pendingSellerPayments,
-    completedPayments: sellerCompletedTxns.length,
-    totalEussFees: totalMarketplaceFees,
-    withdrawalHistory: userPayouts.filter(p => p.userRole === 'seller'),
-    transactions: userTxns.filter(t => t.type === 'marketplace_order')
-  };
-
-  const employeeWallet: EmployeeWallet = {
-    completedJobs: serviceCompletedTxns.length,
-    totalEarnings: totalServiceEarnings,
-    pendingPayouts: pendingServicePayouts,
-    totalServiceFees: totalServiceFeesPaid,
-    paymentHistory: userTxns.filter(t => t.type === 'employee_service'),
-    withdrawalHistory: userPayouts.filter(p => p.userRole === 'employee' || p.userRole === 'student')
-  };
-
-  const hasDepositsOrTransfers = userTxns.some(t => t.type === 'wallet_deposit' || t.type === 'peer_transfer');
-  if (user.walletBalance === undefined || user.walletBalance === null || (user.walletBalance === 1250 && !hasDepositsOrTransfers && totalSellerEarnings === 0 && totalServiceEarnings === 0)) {
-    user.walletBalance = totalSellerEarnings + totalServiceEarnings;
-  }
-
-  res.json({
-    walletBalance: user.walletBalance,
-    sellerWallet,
-    employeeWallet,
-    allTransactions: userTxns,
-    payoutHistory: userPayouts
-  });
-});
-
-// Wallet Top-Up / Deposit Endpoint
-app.post('/api/finance/topup', requireAuth, (req, res) => {
-  const user = (req as any).user as UserRecord;
-  const { amount, method, referenceNumber } = req.body;
-
-  const numAmount = Number(amount);
-  if (!numAmount || numAmount <= 0) {
-    return res.status(400).json({ error: 'Valid top-up amount is required.' });
-  }
-
-  if (user.walletBalance === undefined || user.walletBalance === null) {
-    user.walletBalance = 0;
-  }
-  user.walletBalance += numAmount;
-
-  const txn = {
-    id: 'TXN-DEP-' + Date.now(),
-    type: 'wallet_deposit',
-    payerId: 'EXTERNAL',
-    payerName: method || 'Telebirr / CBE Birr',
-    payeeId: user.id,
-    payeeName: user.name,
-    grossAmount: numAmount,
-    commissionAmount: 0,
-    netAmount: numAmount,
-    status: 'completed',
-    createdAt: new Date().toISOString(),
-    notes: `Deposit via ${method || 'Digital Wallet'} (Ref: ${referenceNumber || 'REF-' + Math.floor(100000 + Math.random() * 900000)})`
-  };
-
-  if (!db.transactions) db.transactions = [];
-  db.transactions.unshift(txn as any);
-
-  sendOfficialEussMessage(
-    user.id,
-    `💰 Wallet Top-Up Successful!\nAmount: +${numAmount} ETB\nNew Wallet Balance: ${user.walletBalance} ETB\nPayment Method: ${method || 'Digital Wallet'}`
-  );
-
-  saveDatabase();
-  res.json({
-    message: `Top-up of ${numAmount} ETB successful!`,
-    walletBalance: user.walletBalance,
-    transaction: txn,
-    user: cleanUser(user)
-  });
-});
-
-// Peer-to-Peer Campus Wallet Transfer Endpoint
-app.post('/api/finance/transfer', requireAuth, (req, res) => {
-  const sender = (req as any).user as UserRecord;
-  const { recipientQuery, amount, note } = req.body;
-
-  const numAmount = Number(amount);
-  if (!numAmount || numAmount <= 0) {
-    return res.status(400).json({ error: 'Valid transfer amount is required.' });
-  }
-
-  if (sender.walletBalance === undefined || sender.walletBalance === null) {
-    sender.walletBalance = 0;
-  }
-
-  if (sender.walletBalance < numAmount) {
-    return res.status(400).json({ error: `Insufficient wallet balance. You have ${sender.walletBalance} ETB.` });
-  }
-
-  if (!recipientQuery || !recipientQuery.trim()) {
-    return res.status(400).json({ error: 'Recipient name, email, phone, or ID is required.' });
-  }
-
-  const cleanQuery = recipientQuery.trim().toLowerCase();
-  const recipient = db.users.find(u =>
-    u.id === recipientQuery ||
-    u.email.toLowerCase() === cleanQuery ||
-    (u.phone && u.phone.replace(/\s+/g, '').includes(cleanQuery.replace(/\s+/g, ''))) ||
-    (u.name && u.name.toLowerCase() === cleanQuery) ||
-    (u.name && u.name.toLowerCase().includes(cleanQuery))
-  );
-
-  if (!recipient) {
-    return res.status(404).json({ error: 'Recipient user not found on campus directory.' });
-  }
-
-  if (recipient.id === sender.id) {
-    return res.status(400).json({ error: 'Cannot transfer funds to yourself.' });
-  }
-
-  if (recipient.walletBalance === undefined || recipient.walletBalance === null) {
-    recipient.walletBalance = 0;
-  }
-
-  sender.walletBalance -= numAmount;
-  recipient.walletBalance += numAmount;
-
-  const txn = {
-    id: 'TXN-P2P-' + Date.now(),
-    type: 'peer_transfer',
-    payerId: sender.id,
-    payerName: sender.name,
-    payeeId: recipient.id,
-    payeeName: recipient.name,
-    grossAmount: numAmount,
-    commissionAmount: 0,
-    netAmount: numAmount,
-    status: 'completed',
-    createdAt: new Date().toISOString(),
-    notes: note || `Campus Wallet Transfer from ${sender.name} to ${recipient.name}`
-  };
-
-  if (!db.transactions) db.transactions = [];
-  db.transactions.unshift(txn as any);
-
-  sendOfficialEussMessage(
-    sender.id,
-    `💸 Transfer Sent!\nAmount: -${numAmount} ETB sent to ${recipient.name}\nNew Balance: ${sender.walletBalance} ETB`
-  );
-
-  sendOfficialEussMessage(
-    recipient.id,
-    `🎁 Campus Transfer Received!\nAmount: +${numAmount} ETB from ${sender.name}\nNote: "${note || 'Campus Peer Transfer'}"\nNew Balance: ${recipient.walletBalance} ETB`
-  );
-
-  saveDatabase();
-  res.json({
-    message: `Transferred ${numAmount} ETB to ${recipient.name} successfully!`,
-    walletBalance: sender.walletBalance,
-    transaction: txn,
-    user: cleanUser(sender)
-  });
-});
-
-// Payout Request Submission
-app.post('/api/finance/payout-request', requireAuth, (req, res) => {
-  const user = (req as any).user as UserRecord;
-  const { amount, role, paymentMethod } = req.body;
-
-  if (!amount || Number(amount) <= 0) {
-    return res.status(400).json({ error: 'Valid withdrawal amount is required.' });
-  }
-
-  const numericAmount = Number(amount);
-  const currentBalance = user.walletBalance || 0;
-
-  if (numericAmount > currentBalance && currentBalance > 0) {
-    return res.status(400).json({ error: `Insufficient wallet balance. Available: ${currentBalance} ETB` });
-  }
-
-  if (!db.payoutRequests) db.payoutRequests = [];
-
-  const profile = role === 'seller' ? user.sellerPaymentProfile : user.employeePaymentProfile;
-
-  const payoutReq: PayoutRequest = {
-    id: 'PO-' + Date.now(),
-    userId: user.id,
-    userName: user.name,
-    userRole: role || (user.role === 'seller' ? 'seller' : 'employee'),
-    amount: numericAmount,
-    paymentMethod: paymentMethod || profile || {
-      bankName: 'CBE Bank',
-      accountHolder: user.name,
-      accountNumber: '1000' + Math.floor(100000 + Math.random() * 900000),
-      mobileMoney: user.phone || ''
-    },
-    status: 'pending',
-    requestedAt: new Date().toISOString()
-  };
-
-  db.payoutRequests.unshift(payoutReq);
-
-  // Send system message to user & Admin
-  sendOfficialEussMessage(
-    user.id,
-    `💸 Withdrawal Request Submitted (#${payoutReq.id})\nAmount: ${numericAmount} ETB\nStatus: Pending EUS Financial Admin Verification. Funds will be transferred to your registered account within 24 hours.`
-  );
-
-  sendOfficialEussMessage(
-    'u-admin',
-    `🚨 NEW PAYOUT REQUEST (#${payoutReq.id})\nUser: ${user.name} (${user.email})\nAmount: ${numericAmount} ETB\nRole: ${payoutReq.userRole}\nPlease review in Admin Financial Control Center.`
-  );
-
-  saveDatabase();
-  res.status(201).json(payoutReq);
-});
-
-// Admin Financial Revenue Wallet & Control Stats
-app.get('/api/finance/admin-wallet', requireAdmin, (req, res) => {
-  const allTxns = db.transactions || SEED_TRANSACTIONS;
-  const completedTxns = allTxns.filter(t => t.status === 'completed');
-
-  const marketplaceTxns = completedTxns.filter(t => t.type === 'marketplace_order');
-  const serviceTxns = completedTxns.filter(t => t.type === 'employee_service');
-  const featuredTxns = completedTxns.filter(t => t.type === 'featured_listing' || t.type === 'promoted_seller' || t.type === 'premium_verification');
-  const subscriptionTxns = completedTxns.filter(t => t.type === 'business_subscription' || t.type === 'ad_campaign');
-
-  const marketplaceRevenue = marketplaceTxns.reduce((sum, t) => sum + t.commissionAmount, 0);
-  const serviceRevenue = serviceTxns.reduce((sum, t) => sum + t.commissionAmount, 0);
-  const featuredListingsRevenue = featuredTxns.reduce((sum, t) => sum + t.grossAmount, 0);
-  const subscriptionRevenue = subscriptionTxns.reduce((sum, t) => sum + t.grossAmount, 0);
-
-  const totalCommissions = marketplaceRevenue + serviceRevenue + featuredListingsRevenue + subscriptionRevenue;
-  const heldInEscrow = allTxns.filter(t => t.status === 'held_in_escrow' || t.status === 'verification').reduce((sum, t) => sum + t.grossAmount, 0);
-  
-  const pendingPayouts = (db.payoutRequests || []).filter(p => p.status === 'pending');
-  const pendingPayoutsTotal = pendingPayouts.reduce((sum, p) => sum + p.amount, 0);
-
-  const revenueWallet: EussRevenueWallet = {
-    totalCommissions,
-    marketplaceRevenue,
-    serviceRevenue,
-    featuredListingsRevenue,
-    promotionsRevenue: featuredListingsRevenue,
-    subscriptionRevenue,
-    heldInEscrow,
-    pendingPayoutsTotal,
-    disputesCount: (db.disputes || []).filter(d => d.status === 'pending' || d.status === 'investigating').length
-  };
-
-  res.json({
-    revenueWallet,
-    payoutRequests: db.payoutRequests || [],
-    transactions: allTxns,
-    disputes: db.disputes || [],
-    adCampaigns: db.adCampaigns || [],
-    ownerPaymentMethods: db.ownerPaymentMethods || SEED_OWNER_PAYMENT_METHODS,
-    serviceFeeConfig: db.serviceFeeConfig || SEED_SERVICE_FEE_CONFIG
-  });
-});
-
-// Admin Process Payout Request (Approve / Reject)
-app.post('/api/finance/payout-requests/:id/status', requireAdmin, (req, res) => {
-  const { status, adminNote, transactionReference } = req.body;
-  if (!db.payoutRequests) db.payoutRequests = [];
-
-  const payout = db.payoutRequests.find(p => p.id === req.params.id);
-  if (!payout) return res.status(404).json({ error: 'Payout request not found.' });
-
-  payout.status = status;
-  payout.processedAt = new Date().toISOString();
-  if (adminNote) payout.adminNote = adminNote;
-  if (transactionReference) payout.transactionReference = transactionReference;
-
-  // Deduct from user wallet balance if approved
-  const targetUser = db.users.find(u => u.id === payout.userId);
-  if (targetUser && status === 'approved') {
-    targetUser.walletBalance = Math.max(0, (targetUser.walletBalance || payout.amount) - payout.amount);
-  }
-
-  // Notify User via Official Message
-  sendOfficialEussMessage(
-    payout.userId,
-    `🏛️ Payout Request #${payout.id} Update: ${status.toUpperCase()}!\nAmount: ${payout.amount} ETB\n${adminNote ? `Admin Note: ${adminNote}\n` : ''}${transactionReference ? `Txn Ref: ${transactionReference}\n` : ''}Thank you for building the campus economy with EUS Nexus!`
-  );
-
-  saveDatabase();
-  res.json(payout);
-});
-
-// 5. Disputes & Refunds
-app.post('/api/finance/disputes', requireAuth, (req, res) => {
-  const user = (req as any).user as UserRecord;
-  const { transactionId, orderOrRequestId, respondentId, reason, amount } = req.body;
-
-  if (!reason || !transactionId) {
-    return res.status(400).json({ error: 'Transaction ID and reason for dispute are required.' });
-  }
-
-  if (!db.disputes) db.disputes = [];
-
-  const respondent = db.users.find(u => u.id === respondentId);
-
-  const dispute: DisputeRecord = {
-    id: 'DISP-' + Date.now(),
-    transactionId,
-    orderOrRequestId: orderOrRequestId || transactionId,
-    complainantId: user.id,
-    complainantName: user.name,
-    respondentId: respondentId || 'u-admin',
-    respondentName: respondent?.name || 'Counterparty',
-    reason,
-    amount: Number(amount) || 0,
-    status: 'pending',
-    createdAt: new Date().toISOString()
-  };
-
-  db.disputes.unshift(dispute);
-
-  // Notify admin
-  sendOfficialEussMessage('u-admin', `⚠️ NEW DISPUTE LODGED (#${dispute.id})\nComplainant: ${user.name}\nReason: ${reason}\nAmount: ${dispute.amount} ETB`);
-
-  saveDatabase();
-  res.status(201).json(dispute);
-});
-
-app.post('/api/finance/disputes/:id/resolve', requireAdmin, (req, res) => {
-  const { resolution, adminNotes } = req.body;
-  if (!db.disputes) db.disputes = [];
-
-  const dispute = db.disputes.find(d => d.id === req.params.id);
-  if (!dispute) return res.status(404).json({ error: 'Dispute record not found.' });
-
-  dispute.status = resolution;
-  dispute.adminNotes = adminNotes || 'Resolved by EUS Admin Financial Disciplinary Board.';
-  dispute.resolvedAt = new Date().toISOString();
-
-  // Notify parties
-  sendOfficialEussMessage(
-    dispute.complainantId,
-    `⚖️ Dispute #${dispute.id} Resolved: ${resolution.replace('_', ' ').toUpperCase()}.\nAdmin Note: ${dispute.adminNotes}`
-  );
-
-  saveDatabase();
-  res.json(dispute);
-});
-
-// 6. Monetization Plans & Ad Campaigns
-app.get('/api/finance/monetization-plans', (req, res) => {
-  res.json(db.monetizationPlans || SEED_MONETIZATION_PLANS);
-});
-
-app.post('/api/finance/monetize/promote', requireAuth, (req, res) => {
-  const user = (req as any).user as UserRecord;
-  const { planId, targetId } = req.body;
-
-  const plans = db.monetizationPlans || SEED_MONETIZATION_PLANS;
-  const plan = plans.find(p => p.id === planId);
-  if (!plan) return res.status(404).json({ error: 'Monetization plan not found.' });
-
-  if (plan.type === 'featured_product' && targetId) {
-    const product = db.products.find(p => p.id === targetId);
-    if (product) {
-      product.isFeatured = true;
-    }
-  } else if (plan.type === 'premium_verification') {
-    user.verified = true;
-    user.sellerRank = 'Diamond';
-  }
-
-  // Record Monetization Transaction
-  const txn: Transaction = {
-    id: `TXN-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
-    type: plan.type as any,
-    status: 'completed',
-    grossAmount: plan.price,
-    commissionRate: 100,
-    commissionAmount: plan.price,
-    netAmount: 0,
-    currency: 'ETB',
-    payerId: user.id,
-    payerName: user.name,
-    payeeId: 'u-official',
-    payeeName: 'EUS Nexus Financial Operations',
-    referenceId: targetId || user.id,
-    createdAt: new Date().toISOString(),
-    notes: `Purchased ${plan.title}`
-  };
-
-  if (!db.transactions) db.transactions = [];
-  db.transactions.unshift(txn);
-
-  sendOfficialEussMessage(
-    user.id,
-    `🌟 Monetization Activation Successful!\nYou have activated "${plan.title}" for ${plan.price} ETB. Your feature status is now live across EUS Nexus marketplace.`
-  );
-
-  saveDatabase();
-  res.json({ success: true, plan, transaction: txn });
-});
-
-app.get('/api/finance/ads', (req, res) => {
-  const activeOnly = req.query.activeOnly === 'true';
-  let ads = db.adCampaigns || [];
-  if (activeOnly) {
-    ads = ads.filter(a => a.status === 'active');
-  }
-  res.json(ads);
-});
-
-app.post('/api/finance/ads', requireAuth, (req, res) => {
-  const user = (req as any).user as UserRecord;
-  const { title, bannerUrl, targetLink, budget } = req.body;
-
-  if (!title || !bannerUrl) {
-    return res.status(400).json({ error: 'Ad Title and Banner Image URL are required.' });
-  }
-
-  if (!db.adCampaigns) db.adCampaigns = [];
-
-  const ad: AdCampaign = {
-    id: 'AD-' + Date.now(),
-    advertiserId: user.id,
-    advertiserName: user.name,
-    title,
-    bannerUrl,
-    targetLink: targetLink || '/explore',
-    budget: Number(budget) || 500,
-    status: 'active',
-    impressions: 12,
-    clicks: 3,
-    startDate: new Date().toISOString(),
-    endDate: new Date(Date.now() + 14 * 86400000).toISOString()
-  };
-
-  db.adCampaigns.unshift(ad);
-
-  saveDatabase();
-  res.status(201).json(ad);
-});
-
-// --- API ENDPOINTS ---
-
-// Health Check
-
-// ==========================================
-// NOTIFICATIONS
-// ==========================================
-app.get('/api/announcements', (req, res) => {
-  const list = (db.notifications || []).filter(n => n.userId === 'all');
-  res.json(list);
-});
-
-app.get('/api/notifications', (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = token ? db.tokens[token] : null;
-  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
-
-  const userNotifs = (db.notifications || []).filter(n => n.userId === userId || n.userId === 'all');
-  res.json(userNotifs);
-});
-
-// Dedicated Paginated Notification Query Handler with Filters & Search
-app.get('/api/notifications/paginated', async (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = token ? db.tokens[token] : null;
-  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
-
-  const page = parseInt(req.query.page as string) || 1;
-  const limit = parseInt(req.query.limit as string) || 20;
-  const category = req.query.category as string;
-  const unreadOnly = req.query.unreadOnly === 'true';
-  const search = (req.query.search as string || '').toLowerCase().trim();
-
-  let allNotifs = (db.notifications || []).filter(n => n.userId === userId || n.userId === 'all');
-
-  // If Firestore is available, attempt to fetch latest from Firestore collection
-  if (dbFirestore) {
-    try {
-      const snap = await dbFirestore.collection('notifications')
-        .where('userId', 'in', [userId, 'all'])
-        .orderBy('createdAt', 'desc')
-        .get();
-      if (!snap.empty) {
-        const firestoreNotifs: any[] = [];
-        snap.forEach(doc => {
-          firestoreNotifs.push({ id: doc.id, ...doc.data() });
-        });
-        if (firestoreNotifs.length > 0) {
-          allNotifs = firestoreNotifs;
-        }
-      }
-    } catch (err) {
-      console.warn('⚠️ Firestore notifications query fallback to memory:', err);
-    }
-  }
-
-  // Apply filters
-  let filtered = allNotifs.filter(n => {
-    if (unreadOnly && n.read) return false;
-    if (category && category !== 'all' && n.category !== category) return false;
-    if (search) {
-      const titleMatch = (n.title || '').toLowerCase().includes(search);
-      const messageMatch = (n.message || '').toLowerCase().includes(search);
-      if (!titleMatch && !messageMatch) return false;
-    }
-    return true;
-  });
-
-  const total = filtered.length;
-  const totalPages = Math.ceil(total / limit) || 1;
-  const startIndex = (page - 1) * limit;
-  const items = filtered.slice(startIndex, startIndex + limit);
-  const unreadCount = allNotifs.filter(n => !n.read).length;
-
-  res.json({
-    items,
-    total,
-    page,
-    limit,
-    totalPages,
-    unreadCount
-  });
-});
-
-app.post('/api/notifications/read', (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = token ? db.tokens[token] : null;
-  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
-
-  let updated = false;
-  if (db.notifications) {
-    for (const notif of db.notifications) {
-      if ((notif.userId === userId || notif.userId === 'all') && !notif.read) {
-        notif.read = true;
-        updated = true;
-      }
-    }
-  }
-
-  if (updated) {
-    saveDatabase();
-    if (dbFirestore) {
-      dbFirestore.collection('notifications')
-        .where('userId', 'in', [userId, 'all'])
-        .get()
-        .then(snap => {
-          const batch = dbFirestore!.batch();
-          snap.forEach(doc => {
-            batch.update(doc.ref, { read: true });
-          });
-          batch.commit().catch(e => console.warn('Firestore batch read error:', e));
-        })
-        .catch(e => console.warn('Firestore batch query error:', e));
-    }
-  }
-  res.json({ success: true });
-});
-
-// Batch Update Read / Unread Status
-app.post('/api/notifications/batch-read', (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = token ? db.tokens[token] : null;
-  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
-
-  const { notificationIds, read = true } = req.body;
-  let updated = false;
-
-  if (db.notifications) {
-    for (const notif of db.notifications) {
-      const matchesUser = notif.userId === userId || notif.userId === 'all';
-      const matchesId = !notificationIds || notificationIds.length === 0 || notificationIds.includes(notif.id);
-      if (matchesUser && matchesId && notif.read !== read) {
-        notif.read = read;
-        updated = true;
-      }
-    }
-  }
-
-  if (updated) {
-    saveDatabase();
-  }
-  res.json({ success: true, updated });
-});
-
-// Batch Delete Notifications
-app.post('/api/notifications/batch-delete', (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = token ? db.tokens[token] : null;
-  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
-
-  const { notificationIds } = req.body;
-  if (!notificationIds || !Array.isArray(notificationIds) || notificationIds.length === 0) {
-    return res.status(400).json({ error: 'notificationIds array required' });
-  }
-
-  const initialLen = db.notifications?.length || 0;
-  if (db.notifications) {
-    db.notifications = db.notifications.filter(n => {
-      const isTarget = (n.userId === userId || n.userId === 'all') && notificationIds.includes(n.id);
-      return !isTarget;
-    });
-  }
-
-  const deletedCount = initialLen - (db.notifications?.length || 0);
-  if (deletedCount > 0) {
-    saveDatabase();
-  }
-  res.json({ success: true, deletedCount });
-});
-
-// Toggle Single Notification Read Status
-app.post('/api/notifications/:id/toggle-read', (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = token ? db.tokens[token] : null;
-  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
-
-  const notifId = req.params.id;
-  const notif = (db.notifications || []).find(n => n.id === notifId && (n.userId === userId || n.userId === 'all'));
-  if (!notif) return res.status(404).json({ error: 'Notification not found' });
-
-  notif.read = !notif.read;
-  saveDatabase();
-  res.json({ success: true, notification: notif });
-});
-
-// Delete Single Notification
-app.delete('/api/notifications/:id', (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = token ? db.tokens[token] : null;
-  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
-
-  const notifId = req.params.id;
-  const initialLen = db.notifications?.length || 0;
-  if (db.notifications) {
-    db.notifications = db.notifications.filter(n => !(n.id === notifId && (n.userId === userId || n.userId === 'all')));
-  }
-
-  if (db.notifications?.length !== initialLen) {
-    saveDatabase();
-    res.json({ success: true });
-  } else {
-    res.status(404).json({ error: 'Notification not found' });
-  }
-});
-
-
-
-// ==========================================
-// SERVICES AND PROVIDERS MARKETPLACE ENGINE
-// ==========================================
-app.get('/api/providers', (req, res) => {
-  const providers = (db.serviceProviders || []).map(p => {
-    const userObj = db.users.find(u => u.id === p.userId);
-    return {
-      ...p,
-      user: userObj || p.user,
-    };
-  });
-  res.json(providers);
-});
-
-app.post('/api/providers/apply', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  if (!db.serviceProviders) db.serviceProviders = [];
-
-  const existing = db.serviceProviders.find(p => p.userId === user.id);
-  if (existing) {
-    existing.personalInfo = req.body.personalInfo || existing.personalInfo;
-    existing.skills = req.body.skills || existing.skills;
-    existing.bio = req.body.bio || existing.bio;
-    existing.proofs = req.body.proofs || existing.proofs;
-    existing.status = 'pending';
-    saveDatabase();
-    return res.json(existing);
-  }
-
-  const provider: any = {
-    id: 'prov-' + Date.now(),
-    userId: user.id,
-    user: user,
-    status: 'pending',
-    personalInfo: req.body.personalInfo || { department: user.department || 'General', yearLevel: user.academicYear || 'Student', location: 'Campus' },
-    skills: req.body.skills || [],
-    bio: req.body.bio || '',
-    proofs: req.body.proofs || [],
-    rating: 5.0,
-    completedJobs: 0,
-    tier: 'New',
-    responseSpeed: 'Within 15 mins',
-    successRate: 100,
-    isFeatured: false,
-    isPromoted: false,
-    availabilityStatus: 'available',
-    metrics: {
-      reliability: 100,
-      communication: 100,
-      speed: 100,
-      quality: 100,
-      professionalism: 100
-    },
-    createdAt: new Date().toISOString()
-  };
-
-  db.serviceProviders.push(provider);
-  saveDatabase();
-  res.json(provider);
-});
-
-app.put('/api/providers/:id/status', requireAdmin, (req, res) => {
-  const provider = (db.serviceProviders || []).find(p => p.id === req.params.id);
-  if (!provider) return res.status(404).json({ error: 'Provider not found' });
-
-  provider.status = req.body.status;
-  
-  // Notify user
-  if (!db.notifications) db.notifications = [];
-  db.notifications.push({
-    id: 'notif-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4),
-    userId: provider.userId,
-    title: 'Provider Portal Update',
-    message: `Your service provider application status has been updated to ${req.body.status.toUpperCase()}.`,
-    type: 'system',
-    category: 'system',
-    read: false,
-    createdAt: new Date().toISOString()
-  });
-
-  saveDatabase();
-  res.json(provider);
-});
-
-app.put('/api/providers/:id/featured', requireAdmin, (req, res) => {
-  const provider = (db.serviceProviders || []).find(p => p.id === req.params.id);
-  if (!provider) return res.status(404).json({ error: 'Provider not found' });
-
-  provider.isFeatured = !!req.body.isFeatured;
-  saveDatabase();
-  res.json(provider);
-});
-
-app.put('/api/providers/:id/tier', requireAdmin, (req, res) => {
-  const provider = (db.serviceProviders || []).find(p => p.id === req.params.id);
-  if (!provider) return res.status(404).json({ error: 'Provider not found' });
-
-  provider.tier = req.body.tier || provider.tier;
-  saveDatabase();
-  res.json(provider);
-});
-
-app.get('/api/requests', (req, res) => {
-  let list = db.serviceRequests || [];
-  const { category, customerId, status } = req.query;
-
-  if (category) {
-    list = list.filter(r => (r.serviceType || '').toLowerCase() === String(category).toLowerCase());
-  }
-  if (customerId) {
-    list = list.filter(r => r.customerId === customerId);
-  }
-  if (status) {
-    list = list.filter(r => r.status === status);
-  }
-
-  res.json(list);
-});
-
-app.get('/api/requests/:id', (req, res) => {
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id);
-  if (!request) return res.status(404).json({ error: 'Service request not found' });
-  res.json(request);
-});
-
-app.post('/api/requests', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  if (!db.serviceRequests) db.serviceRequests = [];
-
-  const requestId = 'req-' + Date.now();
-  const newRequest: any = {
-    id: requestId,
-    customerId: user.id,
-    customerName: user.name,
-    customerAvatar: user.avatar,
-    title: req.body.title || (req.body.serviceType + ' Request'),
-    serviceType: req.body.serviceType || 'General',
-    subcategory: req.body.subcategory || '',
-    description: req.body.description || '',
-    location: req.body.location || 'On Campus',
-    onlineOrPhysical: req.body.onlineOrPhysical || 'physical',
-    deadline: req.body.deadline || 'Flexible',
-    budget: req.body.budget || 'Negotiable',
-    budgetMin: req.body.budgetMin ? Number(req.body.budgetMin) : undefined,
-    budgetMax: req.body.budgetMax ? Number(req.body.budgetMax) : undefined,
-    paymentMethod: req.body.paymentMethod || 'Escrow',
-    urgencyLevel: req.body.urgencyLevel || 'medium',
-    requiredExperience: req.body.requiredExperience || 'Any',
-    requiredSkills: req.body.requiredSkills || [],
-    numProvidersNeeded: req.body.numProvidersNeeded || 1,
-    notes: req.body.notes || '',
-    visibility: req.body.visibility || 'public',
-    attachments: req.body.attachments || [],
-    providerId: req.body.providerId || undefined,
-    providerUserId: req.body.providerUserId || undefined,
-    providerName: req.body.providerName || undefined,
-    status: req.body.providerId ? 'pending' : 'providers_notified',
-    proposals: [],
-    milestones: [
-      { id: 'm1', title: 'Request Submitted', status: 'completed', updatedAt: new Date().toISOString() },
-      { id: 'm2', title: 'Providers Notified', status: 'completed', updatedAt: new Date().toISOString() },
-      { id: 'm3', title: 'Proposals & Selection', status: 'in_progress' },
-      { id: 'm4', title: 'Service Execution', status: 'pending' },
-      { id: 'm5', title: 'Customer Approval & Payout', status: 'pending' }
-    ],
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
-
-  db.serviceRequests.push(newRequest);
-
-  // INTELLIGENT PROVIDER NOTIFICATION SYSTEM:
-  // Find matching providers and alert them in real time!
-  if (!db.notifications) db.notifications = [];
-  const matchingProviders = (db.serviceProviders || []).filter(p => {
-    if (p.status !== 'approved') return false;
-    if (req.body.providerId && p.id !== req.body.providerId && p.userId !== req.body.providerId) return false;
-    const hasCategory = p.skills.some(s => 
-      s.category.toLowerCase().includes(newRequest.serviceType.toLowerCase()) || 
-      newRequest.serviceType.toLowerCase().includes(s.category.toLowerCase())
-    );
-    return hasCategory;
-  });
-
-  matchingProviders.forEach(p => {
-    db.notifications.push({
-      id: 'notif-srv-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4),
-      userId: p.userId,
-      title: '🎯 New Matching Service Opportunity!',
-      message: `${user.name} posted a new request in ${newRequest.serviceType}: "${newRequest.title}". Budget: ${newRequest.budget}`,
-      type: 'system',
-      category: 'marketplace',
-      read: false,
-      actionUrl: '/services',
-      targetId: requestId,
-      createdAt: new Date().toISOString()
-    });
-  });
-
-  saveDatabase();
-  res.json(newRequest);
-});
-
-// Provider submits proposal
-app.post('/api/requests/:id/proposals', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id);
-  if (!request) return res.status(404).json({ error: 'Request not found' });
-
-  const provider = (db.serviceProviders || []).find(p => p.userId === user.id && p.status === 'approved');
-  if (!provider) {
-    return res.status(403).json({ error: 'You must be an approved EUS Service Provider to submit proposals.' });
-  }
-
-  if (!request.proposals) request.proposals = [];
-
-  const proposal = {
-    id: 'prop-' + Date.now(),
-    requestId: request.id,
-    providerId: provider.id,
-    providerUserId: user.id,
-    providerName: user.name,
-    providerAvatar: user.avatar,
-    providerRating: provider.rating || 5.0,
-    providerCompletedJobs: provider.completedJobs || 0,
-    providerTier: provider.tier || 'Gold',
-    quotedPrice: Number(req.body.quotedPrice) || 0,
-    estimatedTime: req.body.estimatedTime || '1 day',
-    message: req.body.message || '',
-    portfolioUrls: req.body.portfolioUrls || [],
-    status: 'pending' as const,
-    createdAt: new Date().toISOString()
-  };
-
-  request.proposals.push(proposal);
-  if (request.status === 'pending' || request.status === 'providers_notified') {
-    request.status = 'proposals_received';
-  }
-
-  // Notify customer
-  if (!db.notifications) db.notifications = [];
-  db.notifications.push({
-    id: 'notif-prop-' + Date.now(),
-    userId: request.customerId,
-    title: '✨ New Service Proposal Received!',
-    message: `${user.name} submitted a proposal (${proposal.quotedPrice} ETB) for "${request.title}".`,
-    type: 'system',
-    category: 'marketplace',
-    read: false,
-    actionUrl: '/services',
-    targetId: request.id,
-    createdAt: new Date().toISOString()
-  });
-
-  saveDatabase();
-  res.json(request);
-});
-
-// Requester accepts a proposal
-app.post('/api/requests/:id/proposals/:proposalId/accept', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id);
-  if (!request) return res.status(404).json({ error: 'Request not found' });
-
-  if (request.customerId !== user.id) {
-    return res.status(403).json({ error: 'Only the request creator can accept proposals.' });
-  }
-
-  const proposal = (request.proposals || []).find(p => p.id === req.params.proposalId);
-  if (!proposal) return res.status(404).json({ error: 'Proposal not found' });
-
-  // Mark selected proposal accepted, others declined
-  request.proposals.forEach(p => {
-    if (p.id === proposal.id) p.status = 'accepted';
-    else if (p.status === 'pending') p.status = 'declined';
-  });
-
-  request.selectedProposalId = proposal.id;
-  request.providerId = proposal.providerId;
-  request.providerUserId = proposal.providerUserId;
-  request.providerName = proposal.providerName;
-  request.status = 'accepted';
-  request.updatedAt = new Date().toISOString();
-
-  // Update milestones
-  if (request.milestones) {
-    request.milestones[2].status = 'completed';
-    request.milestones[3].status = 'in_progress';
-  }
-
-  // Calculate EUS Commission for service
-  const commInfo = calculateServiceCommission(proposal.quotedPrice, db.serviceFeeConfig || SEED_SERVICE_FEE_CONFIG, request.serviceType, proposal.providerUserId);
-
-  request.escrowStatus = 'none';
-  request.platformCommissionRate = commInfo.rate;
-  request.platformFeeAmount = commInfo.fee;
-  request.providerNetAmount = commInfo.net;
-  request.escrowAmount = proposal.quotedPrice;
-
-  // Record service transaction in db
-  if (!db.transactions) db.transactions = [];
-  const existingSrvTxn = db.transactions.find(t => t.referenceId === request.id && t.type === 'employee_service');
-  if (existingSrvTxn) {
-    existingSrvTxn.grossAmount = proposal.quotedPrice;
-    existingSrvTxn.commissionRate = commInfo.rate;
-    existingSrvTxn.commissionAmount = commInfo.fee;
-    existingSrvTxn.netAmount = commInfo.net;
-    existingSrvTxn.status = 'held_in_escrow';
-    existingSrvTxn.payeeId = proposal.providerUserId;
-    existingSrvTxn.payeeName = proposal.providerName;
-  } else {
-    db.transactions.unshift({
-      id: `TXN-SRV-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
-      type: 'employee_service',
-      status: 'held_in_escrow',
-      grossAmount: proposal.quotedPrice,
-      commissionRate: commInfo.rate,
-      commissionAmount: commInfo.fee,
-      netAmount: commInfo.net,
-      currency: 'ETB',
-      payerId: request.customerId,
-      payerName: user.name,
-      payeeId: proposal.providerUserId,
-      payeeName: proposal.providerName,
-      referenceId: request.id,
-      createdAt: new Date().toISOString(),
-      notes: `Service: "${request.title}" (${commInfo.rate}% EUS Fee: ${commInfo.fee} ETB, Net Payout: ${commInfo.net} ETB)`
-    } as any);
-  }
-
-  // Notify Provider
-  if (!db.notifications) db.notifications = [];
-  db.notifications.push({
-    id: 'notif-acc-' + Date.now(),
-    userId: proposal.providerUserId,
-    title: '🎉 Proposal Accepted!',
-    message: `${user.name} accepted your proposal for "${request.title}" (${proposal.quotedPrice} ETB total, net payout ${commInfo.net} ETB after ${commInfo.rate}% EUS commission). You can now start work!`,
-    type: 'system',
-    category: 'marketplace',
-    read: false,
-    actionUrl: '/services',
-    targetId: request.id,
-    createdAt: new Date().toISOString()
-  });
-
-  // Auto start direct chat thread between customer & provider
-  if (!db.chats) db.chats = [];
-  let chat = db.chats.find(c => 
-    c.type === 'direct' && 
-    ((c.buyerId === request.customerId && c.sellerId === proposal.providerUserId) ||
-     (c.buyerId === proposal.providerUserId && c.sellerId === request.customerId))
-  );
-
-  if (!chat) {
-    chat = {
-      id: 'chat-srv-' + Date.now(),
-      type: 'direct',
-      participants: [request.customerId, proposal.providerUserId],
-      buyerId: request.customerId,
-      buyerName: user.name,
-      sellerId: proposal.providerUserId,
-      sellerName: proposal.providerName,
-      productName: `Service: ${request.title}`,
-      requestId: request.id,
-      serviceTitle: request.title,
-      servicePrice: proposal.quotedPrice,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    } as any;
-    db.chats.push(chat);
-  } else {
-    chat.requestId = request.id;
-    chat.serviceTitle = request.title;
-    chat.servicePrice = proposal.quotedPrice;
-  }
-
-  if (!db.messages) db.messages = [];
-  db.messages.push({
-    id: 'msg-srv-' + Date.now(),
-    chatId: chat.id,
-    senderId: user.id,
-    senderName: user.name,
-    senderAvatar: user.avatar,
-    text: `🤝 Proposal accepted for "${request.title}"!\n• Total Budget: ${proposal.quotedPrice} ETB\n• EUS Commission (${commInfo.rate}%): ${commInfo.fee} ETB\n• Net Provider Payout: ${commInfo.net} ETB\n\nFunds are held safely in EUS Escrow protection until task completion!`,
-    status: 'sent',
-    timestamp: new Date().toISOString()
-  } as any);
-
-  saveDatabase();
-  res.json(request);
-});
-
-// Update service status / milestone
-// Helper to update provider stats on job completion
-function updateProviderStats(providerId: string) {
-  const provider = (db.serviceProviders || []).find(p => p.id === providerId || p.userId === providerId);
-  if (!provider) return;
-
-  const providerRequests = (db.serviceRequests || []).filter(r => (r.providerId === providerId || r.providerUserId === providerId) && r.status === 'completed');
-  const allProposals = (db.serviceRequests || []).flatMap(r => r.proposals || []).filter(p => p.providerId === providerId || p.providerUserId === providerId);
-  
-  const totalCompleted = providerRequests.length;
-  const totalEarnings = providerRequests.reduce((sum, r) => sum + (r.providerNetAmount || 0), 0);
-  const totalCommissions = providerRequests.reduce((sum, r) => sum + (r.platformFeeAmount || 0), 0);
-  
-  // Calculate completion rate (completed / accepted)
-  const acceptedRequests = (db.serviceRequests || []).filter(r => (r.providerId === providerId || r.providerUserId === providerId) && r.status !== 'pending' && r.status !== 'cancelled');
-  const completionRate = acceptedRequests.length > 0 ? Math.round((totalCompleted / acceptedRequests.length) * 100) : 100;
-
-  // Initialize stats if they don't exist
-  if (!provider.stats) {
-    provider.stats = {
-      totalCompletedServices: 0,
-      activeServices: 0,
-      completionRate: 100,
-      successRate: 100,
-      averageRating: 5.0,
-      totalReviews: 0,
-      responseTimeMinutes: 30,
-      repeatCustomers: 0,
-      totalEarningsETB: 0,
-      totalCommissionsPaidETB: 0,
-      experienceLevel: 'Novice',
-      badges: ['New Joiner']
-    };
-  }
-
-  provider.stats.totalCompletedServices = totalCompleted;
-  provider.stats.totalEarningsETB = totalEarnings;
-  provider.stats.totalCommissionsPaidETB = totalCommissions;
-  provider.stats.completionRate = completionRate;
-  provider.stats.activeServices = (db.serviceRequests || []).filter(r => (r.providerId === providerId || r.providerUserId === providerId) && (r.status === 'accepted' || r.status === 'in_progress')).length;
-  
-  // Update Experience Level
-  if (totalCompleted > 50) provider.stats.experienceLevel = 'Elite';
-  else if (totalCompleted > 20) provider.stats.experienceLevel = 'Expert';
-  else if (totalCompleted > 5) provider.stats.experienceLevel = 'Intermediate';
-  
-  // Badges logic
-  if (totalCompleted >= 10 && !provider.stats.badges.includes('Trusted Provider')) provider.stats.badges.push('Trusted Provider');
-  if (totalEarnings >= 10000 && !provider.stats.badges.includes('Top Earner')) provider.stats.badges.push('Top Earner');
-}
-
-app.post('/api/requests/:id/pay', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id);
-  if (!request) return res.status(404).json({ error: 'Request not found' });
-  
-  if (request.customerId !== user.id) return res.status(403).json({ error: 'Unauthorized' });
-  if (request.escrowStatus === 'funded') return res.status(400).json({ error: 'Payment already funded in escrow' });
-
-  // Check user balance
-  if ((user.walletBalance || 0) < (request.escrowAmount || 0)) {
-    return res.status(400).json({ error: `Insufficient wallet balance. You need ${request.escrowAmount} ETB.` });
-  }
-
-  // Deduct from user
-  user.walletBalance -= request.escrowAmount!;
-  
-  // Update Request
-  request.escrowStatus = 'funded';
-  request.paidAt = new Date().toISOString();
-  request.status = 'accepted'; // Ensure it's accepted
-  
-  if (request.milestones) {
-    request.milestones[3].status = 'completed'; // Funded milestone
-    request.milestones[4].status = 'in_progress'; // Work Started milestone
-  }
-
-  // Update Transaction status
-  const txn = (db.transactions || []).find(t => t.referenceId === request.id && t.type === 'employee_service');
-  if (txn) {
-    txn.status = 'held_in_escrow';
-    txn.updatedAt = new Date().toISOString();
-  }
-
-  // Audit Log
-  const log: FinancialAuditLog = {
-    id: 'FLOG-' + Date.now(),
-    type: 'escrow_fund',
-    amount: request.escrowAmount,
-    currency: 'ETB',
-    actorId: user.id,
-    targetId: request.id,
-    details: `Escrow funded for service: "${request.title}"`,
-    timestamp: new Date().toISOString()
-  };
-  if (!db.financialAuditLogs) db.financialAuditLogs = [];
-  db.financialAuditLogs.push(log);
-
-  // Notify Provider
-  db.notifications.push({
-    id: 'notif-esc-' + Date.now(),
-    userId: request.providerUserId!,
-    title: '💰 Escrow Funded!',
-    message: `${user.name} has funded the escrow with ${request.escrowAmount} ETB for "${request.title}". You can safely begin work now!`,
-    type: 'system',
-    category: 'marketplace',
-    read: false,
-    actionUrl: '/services',
-    targetId: request.id,
-    createdAt: new Date().toISOString()
-  });
-
-  saveDatabase();
-  res.json({ success: true, request });
-});
-
-app.post('/api/requests/:id/submit-completion-payment', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id) as any;
-  if (!request) return res.status(404).json({ error: 'Request not found' });
-
-  if (request.customerId !== user.id) {
-    return res.status(403).json({ error: 'Only the customer can mark this service completed' });
-  }
-
-  const { paymentMethodId, transactionReference } = req.body;
-  if (!paymentMethodId || !transactionReference) {
-    return res.status(400).json({ error: 'Payment method and transaction reference are required.' });
-  }
-
-  const basePrice = Number(request.proposals?.find((p: any) => p.status === 'accepted')?.quotedPrice || request.budget || 0);
-  const platformFeeRate = db.serviceFeeConfig?.defaultCommissionRate || 15;
-  const platformFee = Math.round(basePrice * (platformFeeRate / 100));
-  const totalAmountToPay = basePrice + platformFee;
-
-  // Save details
-  request.paymentStatus = 'pending_verification';
-  request.payoutStatus = 'waiting_admin';
-  request.platformFeeAmount = platformFee;
-  request.providerNetAmount = basePrice;
-  request.totalAmountPaid = totalAmountToPay;
-  request.transactionReference = transactionReference;
-  request.paymentMethodId = paymentMethodId;
-  request.completedAt = new Date().toISOString();
-  request.customerPaymentDetails = user.paymentMethods?.find((pm: any) => pm.isDefault) || user.paymentMethods?.[0] || null;
-
-  // Audit trail
-  request.auditTrail = request.auditTrail || [];
-  request.auditTrail.push({
-    action: 'Payment Submitted',
-    timestamp: new Date().toISOString(),
-    actor: user.name,
-    details: `Customer submitted payment reference "${transactionReference}" via account ID "${paymentMethodId}". Total due: ${totalAmountToPay} ETB.`
-  });
-
-  // Notifications
-  if (!db.notifications) db.notifications = [];
-  
-  // To Provider
-  if (request.providerUserId) {
-    db.notifications.push({
-      id: 'notif-srv-pay-' + Date.now() + Math.random(),
-      userId: request.providerUserId,
-      title: '💼 Payment Submitted by Customer',
-      message: `Customer ${user.name} has submitted payment of ${totalAmountToPay} ETB (Net payout: ${basePrice} ETB) for "${request.title}". Awaiting Admin verification.`,
-      type: 'system',
-      category: 'marketplace',
-      read: false,
-      actionUrl: '/services',
-      targetId: request.id,
-      createdAt: new Date().toISOString()
-    });
-  }
-
-  // To Admins
-  const admins = db.users.filter(u => u.role === 'admin');
-  admins.forEach(admin => {
-    db.notifications.push({
-      id: 'notif-admin-pay-' + Date.now() + Math.random(),
-      userId: admin.id,
-      title: '📣 New Service Payment Verification Required',
-      message: `Customer ${user.name} submitted payment ref "${transactionReference}" for service "${request.title}". Amount: ${totalAmountToPay} ETB.`,
-      type: 'system',
-      category: 'marketplace',
-      read: false,
-      actionUrl: '/admin',
-      targetId: request.id,
-      createdAt: new Date().toISOString()
-    });
-  });
-
-  saveDatabase();
-  res.json({ success: true, request });
-});
-
-app.get('/api/admin/service-payments', requireAdmin, (req, res) => {
-  const requests = (db.serviceRequests || []).filter(r => r.transactionReference || r.paymentStatus) as any[];
-  
-  // Populate user objects for details
-  const populated = requests.map((r: any) => {
-    const customer = db.users.find(u => u.id === r.customerId) as any;
-    const providerUser = db.users.find(u => u.id === r.providerUserId) as any;
-    const providerProfile = (db.serviceProviders || []).find(p => p.userId === r.providerUserId) as any;
-    
-    return {
-      ...r,
-      customerUser: customer ? {
-        id: customer.id,
-        name: customer.name,
-        email: customer.email,
-        phone: customer.phone,
-        avatar: customer.avatar,
-        createdAt: customer.createdAt,
-        isVerified: customer.verified,
-        reputation: customer.communityReputation || 100,
-        completedOrders: (db.orders || []).filter(o => o.buyerId === customer.id && o.status === 'Completed').length +
-                         (db.serviceRequests || []).filter(srv => srv.customerId === customer.id && srv.status === 'completed').length,
-        paymentMethods: customer.paymentMethods || []
-      } : null,
-      providerUser: providerUser ? {
-        id: providerUser.id,
-        name: providerUser.name,
-        email: providerUser.email,
-        phone: providerUser.phone,
-        avatar: providerUser.avatar,
-        paymentMethods: providerUser.paymentMethods || [],
-        rating: providerProfile?.rating || 5.0,
-        completedJobs: providerProfile?.completedJobs || 0
-      } : null
-    };
-  });
-
-  res.json(populated);
-});
-
-app.post('/api/admin/service-payments/:id/verify', requireAdmin, (req, res) => {
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id) as any;
-  if (!request) return res.status(404).json({ error: 'Request not found' });
-
-  request.paymentStatus = 'verified';
-  request.payoutStatus = 'preparing_transfer';
-  request.status = 'in_progress'; // Ensure active status
-  
-  request.auditTrail = request.auditTrail || [];
-  request.auditTrail.push({
-    action: 'Payment Verified',
-    timestamp: new Date().toISOString(),
-    actor: 'Admin',
-    details: 'Admin verified customer payment deposit.'
-  });
-
-  if (!db.notifications) db.notifications = [];
-  
-  // Notify Customer
-  db.notifications.push({
-    id: 'notif-cust-ver-' + Date.now() + Math.random(),
-    userId: request.customerId,
-    title: '✅ Payment Verified!',
-    message: `Your payment of ${request.totalAmountPaid} ETB for service "${request.title}" has been successfully verified. Work is in progress!`,
-    type: 'system',
-    category: 'marketplace',
-    read: false,
-    actionUrl: '/services',
-    targetId: request.id,
-    createdAt: new Date().toISOString()
-  });
-
-  // Notify Provider
-  if (request.providerUserId) {
-    db.notifications.push({
-      id: 'notif-prov-ver-' + Date.now() + Math.random(),
-      userId: request.providerUserId,
-      title: '💵 Payment Verified & Escrow Locked',
-      message: `Customer payment for "${request.title}" has been verified by Admin. Payout of ${request.providerNetAmount} ETB is now guaranteed and is in stage: Preparing Transfer!`,
-      type: 'system',
-      category: 'marketplace',
-      read: false,
-      actionUrl: '/services',
-      targetId: request.id,
-      createdAt: new Date().toISOString()
-    });
-  }
-
-  saveDatabase();
-  res.json({ success: true, request });
-});
-
-app.post('/api/admin/service-payments/:id/reject', requireAdmin, (req, res) => {
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id) as any;
-  if (!request) return res.status(404).json({ error: 'Request not found' });
-
-  const { reason } = req.body;
-
-  request.paymentStatus = 'rejected';
-  request.payoutStatus = 'none';
-  
-  request.auditTrail = request.auditTrail || [];
-  request.auditTrail.push({
-    action: 'Payment Rejected',
-    timestamp: new Date().toISOString(),
-    actor: 'Admin',
-    details: `Admin rejected payment. Reason: ${reason || 'N/A'}`
-  });
-
-  if (!db.notifications) db.notifications = [];
-  
-  // Notify Customer
-  db.notifications.push({
-    id: 'notif-cust-rej-' + Date.now() + Math.random(),
-    userId: request.customerId,
-    title: '❌ Payment Verification Failed',
-    message: `Your payment reference for "${request.title}" was rejected: ${reason || 'Please check your transaction reference and upload details again.'}`,
-    type: 'system',
-    category: 'marketplace',
-    read: false,
-    actionUrl: '/services',
-    targetId: request.id,
-    createdAt: new Date().toISOString()
-  });
-
-  saveDatabase();
-  res.json({ success: true, request });
-});
-
-app.post('/api/admin/service-payments/:id/update-payout', requireAdmin, (req, res) => {
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id) as any;
-  if (!request) return res.status(404).json({ error: 'Request not found' });
-
-  const { payoutStatus, payoutTxRef, payoutAdminNote } = req.body;
-
-  request.payoutStatus = payoutStatus;
-  if (payoutTxRef) request.payoutTxRef = payoutTxRef;
-  if (payoutAdminNote) request.payoutAdminNote = payoutAdminNote;
-
-  request.auditTrail = request.auditTrail || [];
-  request.auditTrail.push({
-    action: 'Payout Status Update',
-    timestamp: new Date().toISOString(),
-    actor: 'Admin',
-    details: `Payout status updated to "${payoutStatus}". Tx Ref: "${payoutTxRef || 'N/A'}". Admin Note: "${payoutAdminNote || 'N/A'}"`
-  });
-
-  if (!db.notifications) db.notifications = [];
-
-  // Notify Provider
-  if (request.providerUserId) {
-    db.notifications.push({
-      id: 'notif-prov-payout-' + Date.now() + Math.random(),
-      userId: request.providerUserId,
-      title: '📈 Payout Status Update',
-      message: `Your payout for "${request.title}" has been updated to: ${payoutStatus.replace(/_/g, ' ').toUpperCase()}.${payoutAdminNote ? ` Note: "${payoutAdminNote}"` : ''}`,
-      type: 'system',
-      category: 'marketplace',
-      read: false,
-      actionUrl: '/services',
-      targetId: request.id,
-      createdAt: new Date().toISOString()
-    });
-  }
-
-  // Handle final completion
-  if (payoutStatus === 'completed') {
-    request.status = 'completed';
-    request.paymentStatus = 'verified';
-    
-    // Add transaction to DB if not present
-    if (!db.transactions) db.transactions = [];
-    const txnId = `TXN-SRV-${Date.now()}`;
-    db.transactions.unshift({
-      id: txnId,
-      type: 'employee_service',
-      status: 'completed',
-      grossAmount: request.totalAmountPaid || 0,
-      commissionRate: 15,
-      commissionAmount: request.platformFeeAmount || 0,
-      netAmount: request.providerNetAmount || 0,
-      currency: 'ETB',
-      payerId: request.customerId,
-      payerName: request.customerName || 'Customer',
-      payeeId: request.providerUserId || '',
-      payeeName: request.providerName || 'Provider',
-      referenceId: request.id,
-      createdAt: new Date().toISOString(),
-      notes: `Finalized Service Contract: "${request.title}". Payout Sent. Tx Ref: ${payoutTxRef || 'N/A'}`
-    } as any);
-
-    // Update Platform Financial records
-    if (!db.revenueWallet) {
-      db.revenueWallet = {
-        totalCommissions: 0,
-        marketplaceRevenue: 0,
-        serviceRevenue: 0,
-        featuredListingsRevenue: 0,
-        promotionsRevenue: 0,
-        subscriptionRevenue: 0,
-        heldInEscrow: 0,
-        pendingPayoutsTotal: 0,
-        disputesCount: 0
-      };
-    }
-    db.revenueWallet.totalCommissions += (request.platformFeeAmount || 0);
-    db.revenueWallet.serviceRevenue += (request.platformFeeAmount || 0);
-    db.revenueWallet.serviceRevenue += (request.platformFeeAmount || 0);
-
-    // Financial Audit Log
-    if (!db.financialAuditLogs) db.financialAuditLogs = [];
-    db.financialAuditLogs.push({
-      id: 'fin-' + Date.now(),
-      type: 'escrow_release',
-      amount: request.providerNetAmount,
-      currency: 'ETB',
-      actorId: 'admin',
-      targetId: request.id,
-      details: `Payout completed for Service Contract "${request.title}" of amount ${request.providerNetAmount} ETB to Provider ID ${request.providerUserId}.`,
-      timestamp: new Date().toISOString()
-    });
-
-    // Update Provider statistics
-    const provider = (db.serviceProviders || []).find(p => p.userId === request.providerUserId);
-    if (provider) {
-      provider.completedJobs = (provider.completedJobs || 0) + 1;
-      provider.stats = provider.stats || {
-        totalCompletedServices: 0,
-        activeServices: 0,
-        completionRate: 100,
-        successRate: 100,
-        averageRating: 5,
-        totalReviews: 0,
-        responseTimeMinutes: 15,
-        repeatCustomers: 0,
-        totalEarningsETB: 0,
-        totalCommissionsPaidETB: 0,
-        experienceLevel: 'Novice',
-        badges: []
-      };
-
-      provider.stats.totalCompletedServices = (provider.stats.totalCompletedServices || 0) + 1;
-      provider.stats.totalEarningsETB = (provider.stats.totalEarningsETB || 0) + (request.providerNetAmount || 0);
-      provider.stats.totalCommissionsPaidETB = (provider.stats.totalCommissionsPaidETB || 0) + (request.platformFeeAmount || 0);
-      
-      // Upgrade tiers and levels dynamically
-      if (provider.completedJobs >= 10) {
-        provider.tier = 'Gold';
-        provider.stats.experienceLevel = 'Elite';
-      } else if (provider.completedJobs >= 5) {
-        provider.tier = 'Silver';
-        provider.stats.experienceLevel = 'Expert';
-      } else {
-        provider.tier = 'Bronze';
-        provider.stats.experienceLevel = 'Intermediate';
-      }
-
-      // Add badges
-      if (!provider.stats.badges) provider.stats.badges = [];
-      if (!provider.stats.badges.includes('Campus Pro')) provider.stats.badges.push('Campus Pro');
-      if (provider.stats.totalEarningsETB >= 1500 && !provider.stats.badges.includes('Elite Earner')) {
-        provider.stats.badges.push('Elite Earner');
-      }
-
-      // Add automated portfolio item
-      provider.portfolio = provider.portfolio || [];
-      provider.portfolio.unshift({
-        id: 'port-' + Date.now() + Math.random().toString().substr(2, 4),
-        title: request.title,
-        description: `Verified completion of "${request.title}" for a client with top satisfaction rate.`,
-        imageUrl: 'https://images.unsplash.com/photo-1521791136364-728647532899?auto=format&fit=crop&w=400&q=80',
-        date: new Date().toISOString().split('T')[0],
-        rating: 5
-      });
-    }
-
-    // Double check wallet balance payout option
-    const providerUser = db.users.find(u => u.id === request.providerUserId);
-    if (providerUser) {
-      providerUser.walletBalance = (providerUser.walletBalance || 0) + (request.providerNetAmount || 0);
-    }
-
-    // AUTOMATIC CHAT CLEANUP: delete contract direct chat from db
-    const chatIndex = db.chats.findIndex(c => c.requestId === request.id);
-    if (chatIndex !== -1) {
-      const chat = db.chats[chatIndex];
-      db.messages = db.messages.filter(m => m.chatId !== chat.id);
-      db.chats.splice(chatIndex, 1);
-    }
-  }
-
-  saveDatabase();
-  res.json({ success: true, request });
-});
-
-app.post('/api/requests/:id/lodge-complaint', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id);
-  if (!request) return res.status(404).json({ error: 'Request not found' });
-
-  const { reason, description, priority } = req.body;
-  if (!reason || !description) {
-    return res.status(400).json({ error: 'Reason and detailed description are required.' });
-  }
-
-  request.complaints = request.complaints || [];
-  const complaintId = 'COMP-' + Date.now();
-  const newComplaint: any = {
-    id: complaintId,
-    status: 'pending',
-    reason,
-    description,
-    priority: priority || 'medium',
-    createdAt: new Date().toISOString(),
-    replies: []
-  };
-
-  request.complaints.push(newComplaint);
-
-  request.auditTrail = request.auditTrail || [];
-  request.auditTrail.push({
-    action: 'Complaint Logged',
-    timestamp: new Date().toISOString(),
-    actor: user.name,
-    details: `Provider logged a complaint (#${complaintId}): "${reason}". Priority: ${priority || 'medium'}`
-  });
-
-  // Notify Admins
-  if (!db.notifications) db.notifications = [];
-  const admins = db.users.filter(u => u.role === 'admin');
-  admins.forEach(admin => {
-    db.notifications.push({
-      id: 'notif-admin-comp-' + Date.now() + Math.random(),
-      userId: admin.id,
-      title: '⚠️ New Provider Complaint Logged',
-      message: `Provider ${user.name} filed a complaint for "${request.title}": ${reason}.`,
-      type: 'system',
-      category: 'marketplace',
-      read: false,
-      actionUrl: '/admin',
-      targetId: request.id,
-      createdAt: new Date().toISOString()
-    });
-  });
-
-  saveDatabase();
-  res.json({ success: true, request });
-});
-
-app.post('/api/admin/service-payments/:id/complaints/:complaintId/reply', requireAdmin, (req, res) => {
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id);
-  if (!request) return res.status(404).json({ error: 'Request not found' });
-
-  if (!request.complaints) return res.status(404).json({ error: 'No complaints on this request.' });
-
-  const complaint = request.complaints.find((c: any) => c.id === req.params.complaintId);
-  if (!complaint) return res.status(404).json({ error: 'Complaint not found' });
-
-  const { text } = req.body;
-  if (!text) return res.status(400).json({ error: 'Reply text is required.' });
-
-  complaint.replies = complaint.replies || [];
-  complaint.replies.push({
-    sender: 'admin',
-    text,
-    timestamp: new Date().toISOString()
-  });
-
-  request.auditTrail = request.auditTrail || [];
-  request.auditTrail.push({
-    action: 'Complaint Reply',
-    timestamp: new Date().toISOString(),
-    actor: 'Admin',
-    details: `Admin replied to complaint #${complaint.id}.`
-  });
-
-  // Notify Provider
-  if (request.providerUserId) {
-    if (!db.notifications) db.notifications = [];
-    db.notifications.push({
-      id: 'notif-prov-comp-rep-' + Date.now() + Math.random(),
-      userId: request.providerUserId,
-      title: '💬 Admin Replied to Your Complaint',
-      message: `Admin has responded to complaint #${complaint.id}: "${text.substring(0, 50)}..."`,
-      type: 'system',
-      category: 'marketplace',
-      read: false,
-      actionUrl: '/services',
-      targetId: request.id,
-      createdAt: new Date().toISOString()
-    });
-  }
-
-  saveDatabase();
-  res.json({ success: true, request });
-});
-
-app.post('/api/admin/service-payments/:id/complaints/:complaintId/resolve', requireAdmin, (req, res) => {
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id);
-  if (!request) return res.status(404).json({ error: 'Request not found' });
-
-  if (!request.complaints) return res.status(404).json({ error: 'No complaints on this request.' });
-
-  const complaint = request.complaints.find((c: any) => c.id === req.params.complaintId);
-  if (!complaint) return res.status(404).json({ error: 'Complaint not found' });
-
-  complaint.status = 'resolved';
-
-  request.auditTrail = request.auditTrail || [];
-  request.auditTrail.push({
-    action: 'Complaint Resolved',
-    timestamp: new Date().toISOString(),
-    actor: 'Admin',
-    details: `Complaint #${complaint.id} resolved.`
-  });
-
-  // Notify Provider
-  if (request.providerUserId) {
-    if (!db.notifications) db.notifications = [];
-    db.notifications.push({
-      id: 'notif-prov-comp-res-' + Date.now() + Math.random(),
-      userId: request.providerUserId,
-      title: '✅ Complaint Resolved',
-      message: `Your complaint #${complaint.id} regarding "${request.title}" has been marked as RESOLVED by the Admin.`,
-      type: 'system',
-      category: 'marketplace',
-      read: false,
-      actionUrl: '/services',
-      targetId: request.id,
-      createdAt: new Date().toISOString()
-    });
-  }
-
-  saveDatabase();
-  res.json({ success: true, request });
-});
-
-app.get('/api/admin/notification-counts', requireAdmin, (req, res) => {
-  const pendingPasswords = (db.passwordResets || []).filter((r: any) => r.status === 'pending').length;
-  const pendingModerations = (db.reports || []).filter((r: any) => r.status === 'pending').length;
-  
-  const pendingServiceVerifications = (db.serviceRequests || []).filter((r: any) => r.paymentStatus === 'pending_verification').length;
-  const pendingServiceComplaints = (db.serviceRequests || []).filter((r: any) => r.complaints && r.complaints.some((c: any) => c.status === 'pending')).length;
-  const servicePayments = pendingServiceVerifications + pendingServiceComplaints;
-
-  const finance = (db.payoutRequests || []).filter((p: any) => p.status === 'pending').length;
-  const users = (db.users || []).filter((u: any) => !u.isVerified).length;
-  const marketplace = (db.products || []).filter((p: any) => p.status === 'pending' || p.isPendingApproval).length;
-  const community = (db.communities || []).filter((c: any) => c.status === 'pending' || c.isPendingApproval).length;
-  const services = (db.serviceProviders || []).filter((p: any) => p.status === 'pending').length;
-
-  res.json({
-    success: true,
-    counts: {
-      passwords: pendingPasswords,
-      moderation: pendingModerations,
-      servicePayments,
-      finance,
-      users,
-      marketplace,
-      community,
-      services
-    }
-  });
-});
-
-app.post('/api/requests/:id/manual-complete', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id);
-  if (!request) return res.status(404).json({ error: 'Request not found' });
-  
-  if (request.customerId !== user.id) {
-    return res.status(403).json({ error: 'Only the customer can mark this service completed' });
-  }
-
-  const { paymentMethodId, transactionReference } = req.body;
-  if (!paymentMethodId || !transactionReference) {
-    return res.status(400).json({ error: 'Payment method and transaction reference are required.' });
-  }
-
-  const quotedPrice = Number(request.proposals?.find(p => p.status === 'accepted')?.quotedPrice || request.budget || 0);
-  const platformFeeRate = db.serviceFeeConfig?.defaultCommissionRate || 15;
-  const platformFeeAmount = Math.round(quotedPrice * (platformFeeRate / 100));
-  const totalPaid = quotedPrice + platformFeeAmount;
-
-  // Update request state
-  request.status = 'completed';
-  request.escrowStatus = 'funded';
-  request.platformFeeAmount = platformFeeAmount;
-  request.providerNetAmount = quotedPrice;
-  request.totalAmountPaid = totalPaid;
-  request.transactionReference = transactionReference;
-  request.paymentMethodId = paymentMethodId;
-  request.completedAt = new Date().toISOString();
-
-  // Look up payment method
-  const activePaymentMethods = db.ownerPaymentMethods || SEED_OWNER_PAYMENT_METHODS;
-  const pMethod = activePaymentMethods.find(m => m.id === paymentMethodId) || activePaymentMethods[0];
-
-  // Auto create a Payout Request for the Service Provider
-  if (!db.payoutRequests) db.payoutRequests = [];
-  const payoutId = 'PAY-SRV-' + Date.now();
-  const providerUser = db.users.find(u => u.id === request.providerUserId);
-  const providerName = providerUser ? providerUser.name : (request.providerName || 'Provider');
-
-  db.payoutRequests.push({
-    id: payoutId,
-    userId: request.providerUserId!,
-    userName: providerName,
-    userRole: (providerUser?.role === 'admin' ? 'student' : providerUser?.role) || 'student',
-    amount: quotedPrice, // The provider receives the full quoted price
-    status: 'pending',
-    paymentMethod: {
-      bankName: 'Wallet Payout (via EUS Verify)',
-      accountNumber: request.id, // Linked to the service request
-      accountHolder: providerName
-    },
-    adminNote: `Automated Service Payout for request: "${request.title}"`,
-    requestedAt: new Date().toISOString()
-  });
-
-  // Post to the 📣 Services Escrow & Payout Alerts announcement channel
-  if (!db.messages) db.messages = [];
-  const announcementText = `🎉 **Completed Service Payout Request**\n` +
-    `• **Service ID**: \`${request.id}\`\n` +
-    `• **Title**: "${request.title}"\n` +
-    `• **Customer**: ${user.name} (${user.id})\n` +
-    `• **Provider**: ${providerName} (${request.providerUserId})\n` +
-    `• **Auto-Calculated Platform Fee**: **${platformFeeAmount} ETB**\n` +
-    `• **Customer Deposited Amount**: **${totalPaid} ETB**\n` +
-    `• **Payment Reference**: \`${transactionReference}\` via \`${pMethod?.providerName || 'Bank'}\`\n` +
-    `• **Awaiting Admin Payout**: **${quotedPrice} ETB** to provider's wallet\n\n` +
-    `👉 *Admins, please check your Financial Control Center -> Payout Requests to approve and credit the provider!*`;
-
-  db.messages.push({
-    id: 'msg-alert-' + Date.now(),
-    chatId: 'chat-services-announcements',
-    senderId: 'u-system',
-    senderName: 'EUS System Bot',
-    text: announcementText,
-    isReadBy: [],
-    status: 'sent',
-    timestamp: new Date().toISOString()
-  } as any);
-
-  // Send system notifications to all admin users
-  if (!db.notifications) db.notifications = [];
-  const admins = db.users.filter(u => u.role === 'admin');
-  admins.forEach(admin => {
-    db.notifications.push({
-      id: 'notif-alert-' + Date.now() + Math.random(),
-      userId: admin.id,
-      title: '📣 Service Completed & Awaiting Payout',
-      message: `Service "${request.title}" has been completed by ${user.name}. A payout of ${quotedPrice} ETB is pending admin verification!`,
-      type: 'system',
-      category: 'marketplace',
-      read: false,
-      actionUrl: '/admin',
-      targetId: request.id,
-      createdAt: new Date().toISOString()
-    });
-  });
-
-  saveDatabase();
-  res.json({ success: true, request });
-});
-
-app.post('/api/requests/:id/approve-completion', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id);
-  if (!request) return res.status(404).json({ error: 'Request not found' });
-  
-  if (request.customerId !== user.id) return res.status(403).json({ error: 'Only the customer can approve completion' });
-  if (request.escrowStatus !== 'funded') return res.status(400).json({ error: 'Funds are not in escrow or already released' });
-
-  // Update Request
-  request.status = 'completed';
-  request.escrowStatus = 'released';
-  request.releasedAt = new Date().toISOString();
-  request.completionApprovedAt = new Date().toISOString();
-  
-  if (request.milestones) {
-    request.milestones.forEach(m => m.status = 'completed');
-  }
-
-  // Release Payout to Provider
-  const providerUser = db.users.find(u => u.id === request.providerUserId);
-  if (providerUser) {
-    providerUser.walletBalance = (providerUser.walletBalance || 0) + (request.providerNetAmount || 0);
-  }
-
-  // Update Revenue
-  if (!db.revenueWallet) {
-    db.revenueWallet = {
-      totalCommissions: 0,
-      marketplaceRevenue: 0,
-      serviceRevenue: 0,
-      featuredListingsRevenue: 0,
-      promotionsRevenue: 0,
-      subscriptionRevenue: 0,
-      heldInEscrow: 0,
-      pendingPayoutsTotal: 0,
-      disputesCount: 0
-    };
-  }
-  db.revenueWallet.totalCommissions += (request.platformFeeAmount || 0);
-  db.revenueWallet.serviceRevenue += (request.platformFeeAmount || 0);
-
-  // Update Transaction
-  const txn = (db.transactions || []).find(t => t.referenceId === request.id && t.type === 'employee_service');
-  if (txn) {
-    txn.status = 'completed';
-    txn.updatedAt = new Date().toISOString();
-  }
-
-  // Provider Stats
-  updateProviderStats(request.providerUserId!);
-
-  // Audit Log
-  const log: FinancialAuditLog = {
-    id: 'FLOG-' + Date.now(),
-    type: 'escrow_release',
-    amount: request.escrowAmount,
-    currency: 'ETB',
-    actorId: user.id,
-    targetId: request.id,
-    details: `Escrow released for service: "${request.title}". Payout: ${request.providerNetAmount} ETB, Fee: ${request.platformFeeAmount} ETB`,
-    timestamp: new Date().toISOString()
-  };
-  db.financialAuditLogs.push(log);
-
-  // Notify Provider
-  db.notifications.push({
-    id: 'notif-rel-' + Date.now(),
-    userId: request.providerUserId!,
-    title: '💵 Payment Released!',
-    message: `${user.name} approved the work for "${request.title}". ${request.providerNetAmount} ETB has been added to your wallet!`,
-    type: 'system',
-    category: 'marketplace',
-    read: false,
-    actionUrl: '/profile',
-    targetId: request.id,
-    createdAt: new Date().toISOString()
-  });
-
-  saveDatabase();
-  res.json({ success: true, request });
-});
-
-app.put('/api/requests/:id/status', requireAuth, (req, res) => {
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id);
-  if (!request) return res.status(404).json({ error: 'Request not found' });
-
-  const newStatus = req.body.status;
-  request.status = newStatus;
-  request.updatedAt = new Date().toISOString();
-
-  if (newStatus === 'completed') {
-    if (request.milestones) {
-      request.milestones.forEach(m => m.status = 'completed');
-    }
-    
-    // Find proposal price and calculate commission
-    const acceptedProposal = (request.proposals || []).find(p => p.id === request.selectedProposalId) || request.proposals?.[0];
-    const amount = Number(acceptedProposal ? acceptedProposal.quotedPrice : (request.budget || 0)) || 0;
-    const commInfo = calculateServiceCommission(amount, db.serviceFeeConfig || SEED_SERVICE_FEE_CONFIG);
-
-    // Update provider completed jobs & wallet balance
-    if (request.providerId) {
-      const provider = (db.serviceProviders || []).find(p => p.id === request.providerId || p.userId === request.providerId);
-      if (provider) {
-        provider.completedJobs = (provider.completedJobs || 0) + 1;
-      }
-      const providerUser = db.users.find(u => u.id === (provider?.userId || request.providerId) || u.name === request.providerName);
-      if (providerUser) {
-        providerUser.walletBalance = (providerUser.walletBalance || 0) + commInfo.net;
-      }
-    }
-
-    // Mark transaction as completed
-    if (!db.transactions) db.transactions = [];
-    let srvTxn = db.transactions.find(t => t.referenceId === request.id && t.type === 'employee_service');
-    if (srvTxn) {
-      srvTxn.status = 'completed';
-    } else {
-      db.transactions.unshift({
-        id: `TXN-SRV-${Date.now()}`,
-        type: 'employee_service',
-        status: 'completed',
-        grossAmount: amount,
-        commissionRate: commInfo.rate,
-        commissionAmount: commInfo.fee,
-        netAmount: commInfo.net,
-        currency: 'ETB',
-        payerId: request.customerId,
-        payerName: request.customerName,
-        payeeId: acceptedProposal ? acceptedProposal.providerUserId : (request.providerId || ''),
-        payeeName: request.providerName || 'Service Provider',
-        referenceId: request.id,
-        createdAt: new Date().toISOString(),
-        notes: `Completed Service: "${request.title}" (${commInfo.rate}% EUS Fee: ${commInfo.fee} ETB)`
-      } as any);
-    }
-  }
-
-  saveDatabase();
-  res.json(request);
-});
-
-app.put('/api/requests/:id/milestones', requireAuth, (req, res) => {
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id);
-  if (!request) return res.status(404).json({ error: 'Request not found' });
-
-  if (req.body.milestones) {
-    request.milestones = req.body.milestones;
-  }
-  saveDatabase();
-  res.json(request);
-});
-
-app.post('/api/requests/:id/dispute', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id);
-  if (!request) return res.status(404).json({ error: 'Request not found' });
-
-  request.status = 'disputed';
-  request.disputeReason = req.body.reason || 'Service dispute opened.';
-  request.updatedAt = new Date().toISOString();
-
-  // Create dispute record in admin
-  if (!db.disputes) db.disputes = [];
-  db.disputes.push({
-    id: 'disp-' + Date.now(),
-    transactionId: 'TXN-SRV-' + request.id,
-    orderOrRequestId: request.id,
-    complainantId: user.id,
-    complainantName: user.name,
-    respondentId: request.providerId || 'Provider',
-    respondentName: request.providerName || 'Provider',
-    reason: request.disputeReason,
-    amount: 0,
-    status: 'pending',
-    createdAt: new Date().toISOString()
-  });
-
-  saveDatabase();
-  res.json(request);
-});
-
-app.post('/api/requests/:id/rate', requireAuth, (req, res) => {
-  const request = (db.serviceRequests || []).find(r => r.id === req.params.id);
-  if (!request) return res.status(404).json({ error: 'Request not found' });
-
-  request.rating = req.body;
-  if (request.providerId) {
-    const provider = (db.serviceProviders || []).find(p => p.id === request.providerId);
-    if (provider) {
-      provider.rating = Number(((provider.rating + (req.body.overall || 5)) / 2).toFixed(1));
-    }
-  }
-  saveDatabase();
-  res.json(request);
-});
-
-app.post('/api/admin/services/announcement', requireAdmin, (req, res) => {
-  const { category, title, message, targetProviderId } = req.body;
-  if (!db.notifications) db.notifications = [];
-
-  let providers = db.serviceProviders || [];
-  if (targetProviderId) {
-    providers = providers.filter(p => p.id === targetProviderId);
-  } else if (category && category !== 'All') {
-    providers = providers.filter(p => p.skills.some(s => s.category.toLowerCase().includes(category.toLowerCase())));
-  }
-
-  let count = 0;
-  providers.forEach(p => {
-    db.notifications.push({
-      id: 'notif-ann-' + Date.now() + '-' + count,
-      userId: p.userId,
-      title: title || '📢 EUS Services Announcement',
-      message: message,
-      type: 'announcement',
-      category: 'system',
-      read: false,
-      priority: 'Important',
-      createdAt: new Date().toISOString()
-    });
-    count++;
-  });
-
-  saveDatabase();
-  res.json({ success: true, count });
-});
-
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', serverTime: new Date().toISOString() });
-});
-
-// Google Keep-like Notes API
-app.get('/api/notes', requireAuth, (req: any, res) => {
-  const userId = req.user.id;
-  const userNotes = (db.notes || []).filter((note) => note.userId === userId);
-  res.json(userNotes);
-});
-
-app.post('/api/notes', requireAuth, (req: any, res) => {
-  const userId = req.user.id;
-  const { title, content, color, isPinned, isArchived, checklist, labels } = req.body;
-  
-  const newNote = {
-    id: 'note_' + Math.random().toString(36).substr(2, 9),
-    userId,
-    title: title || '',
-    content: content || '',
-    color: color || '#27272a',
-    isPinned: !!isPinned,
-    isArchived: !!isArchived,
-    checklist: checklist || [],
-    labels: labels || [],
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
-
-  if (!db.notes) db.notes = [];
-  db.notes.push(newNote);
-  saveDatabase();
-  res.status(201).json(newNote);
-});
-
-app.put('/api/notes/:id', requireAuth, (req: any, res) => {
-  const userId = req.user.id;
-  const noteId = req.params.id;
-  
-  if (!db.notes) db.notes = [];
-  const noteIdx = db.notes.findIndex((note) => note.id === noteId && note.userId === userId);
-  if (noteIdx === -1) {
-    return res.status(404).json({ error: 'Note not found' });
-  }
-
-  const existingNote = db.notes[noteIdx];
-  const { title, content, color, isPinned, isArchived, checklist, labels } = req.body;
-
-  const updatedNote = {
-    ...existingNote,
-    title: title !== undefined ? title : existingNote.title,
-    content: content !== undefined ? content : existingNote.content,
-    color: color !== undefined ? color : existingNote.color,
-    isPinned: isPinned !== undefined ? !!isPinned : existingNote.isPinned,
-    isArchived: isArchived !== undefined ? !!isArchived : existingNote.isArchived,
-    checklist: checklist !== undefined ? checklist : existingNote.checklist,
-    labels: labels !== undefined ? labels : existingNote.labels,
-    updatedAt: new Date().toISOString(),
-  };
-
-  db.notes[noteIdx] = updatedNote;
-  saveDatabase();
-  res.json(updatedNote);
-});
-
-app.delete('/api/notes/:id', requireAuth, (req: any, res) => {
-  const userId = req.user.id;
-  const noteId = req.params.id;
-
-  if (!db.notes) db.notes = [];
-  const noteIdx = db.notes.findIndex((note) => note.id === noteId && note.userId === userId);
-  if (noteIdx === -1) {
-    return res.status(404).json({ error: 'Note not found' });
-  }
-
-  db.notes.splice(noteIdx, 1);
-  saveDatabase();
-  res.json({ success: true, id: noteId });
-});
-
-// ============================================================================
-// EUS NEXUS UNIFIED AI CORE ENGINE (@google/genai & Gemini 3.6 Flash)
-// ============================================================================
-let aiGenClient: GoogleGenAI | null = null;
-function getGenAIClient(): GoogleGenAI | null {
-  if (!aiGenClient && process.env.GEMINI_API_KEY) {
-    try {
-      aiGenClient = new GoogleGenAI({
-        apiKey: process.env.GEMINI_API_KEY,
-        httpOptions: {
-          headers: {
-            'User-Agent': 'aistudio-build',
-          },
-        },
-      });
-    } catch (err) {
-      console.warn('Failed to initialize GoogleGenAI client:', err);
-    }
-  }
-  return aiGenClient;
-}
-
-// 1. Universal EUS AI Personal Assistant
-app.post('/api/ai/assistant', async (req, res) => {
-  const { message, userContext } = req.body;
-  const promptText = (message || '').trim();
-
-  if (!promptText) {
-    return res.status(400).json({ error: 'Message is required' });
-  }
-
-  const ai = getGenAIClient();
-  const lowerMsg = promptText.toLowerCase();
-
-  const matchingProducts = (db.products || [])
-    .filter(p => p && p.isApproved !== false && (
-      p.name.toLowerCase().includes(lowerMsg) ||
-      p.category.toLowerCase().includes(lowerMsg) ||
-      p.description.toLowerCase().includes(lowerMsg)
-    ))
-    .slice(0, 3);
-
-  const matchingGroups = (db.communities || [])
-    .filter(g => g && (g.name.toLowerCase().includes(lowerMsg) || g.category.toLowerCase().includes(lowerMsg)))
-    .slice(0, 3);
-
-  const matchingProviders = (db.serviceProviders || [])
-    .filter(sp => sp && ((sp.user?.name || '').toLowerCase().includes(lowerMsg) || (sp.personalInfo?.department || '').toLowerCase().includes(lowerMsg)))
-    .slice(0, 3);
-
-  if (ai) {
-    try {
-      const systemInstruction = `You are EUS AI Core — the central artificial intelligence brain powering EUS Nexus (a smart student campus marketplace, community network, dorm delivery, and student services platform).
-Your job is to act as a friendly, hyper-intelligent student assistant and platform navigator.
-Users ask about products, delivery, services, selling, communities, and platform guidance.
-
-Context Available:
-- Active matching products: ${JSON.stringify(matchingProducts.map(p => ({ id: p?.id, title: p?.name, price: p?.price, seller: p?.sellerName })))}
-- Matching groups: ${JSON.stringify(matchingGroups.map(g => ({ id: g?.id, name: g?.name, members: g?.memberCount })))}
-- Matching service providers: ${JSON.stringify(matchingProviders.map(sp => ({ id: sp?.id, title: sp?.user?.name || 'Service Provider', type: sp?.personalInfo?.department || 'Campus Service', rate: sp?.tier || 'New' })))}
-
-Return JSON:
-{
-  "reply": "Conversational concise response",
-  "suggestedActions": [ { "label": "Button text", "view": "marketplace" | "services" | "community" | "sell" | "chat" | "profile", "query": "search query optional" } ],
-  "highlights": "Key campus tip"
-}`;
-
-      const aiRes = await ai.models.generateContent({
-        model: 'gemini-3.6-flash',
-        contents: promptText,
-        config: {
-          systemInstruction,
-          responseMimeType: 'application/json',
-        },
-      });
-
-      const parsed = JSON.parse(aiRes.text || '{}');
-      return res.json({
-        reply: parsed.reply || `I analyzed EUS Nexus for "${promptText}". Here are the top campus resources matching your request.`,
-        suggestedActions: parsed.suggestedActions || [],
-        highlights: parsed.highlights || '',
-        products: matchingProducts,
-        groups: matchingGroups,
-        providers: matchingProviders
-      });
-    } catch (err) {
-      console.error('Gemini AI Assistant error:', err);
-    }
-  }
-
-  // Fallback
-  let fallbackReply = `Hello! I am EUS AI Core. I searched our platform database for "${promptText}".`;
-  const actions: any[] = [];
-
-  if (lowerMsg.includes('calculator') || lowerMsg.includes('laptop') || lowerMsg.includes('book') || lowerMsg.includes('phone') || lowerMsg.includes('buy') || lowerMsg.includes('sell')) {
-    fallbackReply += ` I found ${matchingProducts.length} campus marketplace listing(s) matching your search.`;
-    actions.push({ label: 'Browse Marketplace', view: 'marketplace', query: promptText });
-  } else if (lowerMsg.includes('deliver') || lowerMsg.includes('service') || lowerMsg.includes('tutor') || lowerMsg.includes('repair') || lowerMsg.includes('hire')) {
-    fallbackReply += ` Check out our verified student service providers and dorm runners.`;
-    actions.push({ label: 'Explore Campus Services', view: 'services' });
-  } else if (lowerMsg.includes('community') || lowerMsg.includes('group') || lowerMsg.includes('guild') || lowerMsg.includes('club')) {
-    fallbackReply += ` Join active campus guilds and study groups to connect with fellow students.`;
-    actions.push({ label: 'Discover Communities', view: 'community' });
-  } else if (lowerMsg.includes('sell') || lowerMsg.includes('post') || lowerMsg.includes('listing')) {
-    fallbackReply += ` You can post your items easily with AI title and description enhancement!`;
-    actions.push({ label: 'Post New Item', view: 'sell' });
-  } else {
-    fallbackReply += ` You can browse our verified campus marketplace, student service runners, and active community guilds!`;
-    actions.push({ label: 'Explore Marketplace', view: 'marketplace' });
-  }
-
-  return res.json({
-    reply: fallbackReply,
-    suggestedActions: actions,
-    highlights: 'EUS Nexus connects smart students for trading, services, and campus collaboration.',
-    products: matchingProducts,
-    groups: matchingGroups,
-    providers: matchingProviders
-  });
-});
-
-// 2. AI Natural Language Search Engine
-app.post('/api/ai/search-grounding', async (req, res) => {
-  const { query } = req.body;
-  if (!query) return res.status(400).json({ error: 'Query is required' });
-
-  const ai = getGenAIClient();
-  const lowerQ = query.toLowerCase();
-
-  let parsedFilters = {
-    keywords: [lowerQ],
-    category: '',
-    maxPrice: 999999,
-    reasoning: `Found listings matching "${query}" on campus.`
-  };
-
-  if (ai) {
-    try {
-      const aiRes = await ai.models.generateContent({
-        model: 'gemini-3.6-flash',
-        contents: `Parse this natural language search query for a student marketplace: "${query}".
-Return JSON:
-{
-  "keywords": ["keyword1", "keyword2"],
-  "category": "Electronics" | "Textbooks & Academic" | "Dorm Essentials" | "Fashion & Apparel" | "Services & Tutoring" | "Other" | "",
-  "maxPrice": number or 999999,
-  "reasoning": "Explanation of intent"
-}`,
-        config: { responseMimeType: 'application/json' }
-      });
-      const resJson = JSON.parse(aiRes.text || '{}');
-      if (resJson.keywords) parsedFilters = resJson;
-    } catch (e) {
-      console.warn('AI Search parsing fallback:', e);
-    }
-  }
-
-  const results = (db.products || []).filter(p => {
-    if (p.isApproved === false) return false;
-    if (parsedFilters.maxPrice && p.price > parsedFilters.maxPrice) return false;
-    if (parsedFilters.category && parsedFilters.category.length > 0 && p.category.toLowerCase() !== parsedFilters.category.toLowerCase()) {
-      if (!p.category.toLowerCase().includes(parsedFilters.category.toLowerCase())) return false;
-    }
-    const matchKeyword = parsedFilters.keywords.some(k => 
-      p.name.toLowerCase().includes(k.toLowerCase()) || 
-      p.description.toLowerCase().includes(k.toLowerCase()) ||
-      p.category.toLowerCase().includes(k.toLowerCase())
-    );
-    return matchKeyword || p.name.toLowerCase().includes(lowerQ);
-  });
-
-  res.json({
-    parsedIntent: parsedFilters,
-    totalResults: results.length,
-    products: results
-  });
-});
-
-// 3. AI Listing Enhancer (for Sellers)
-app.post('/api/ai/enhance-listing', async (req, res) => {
-  const { title = '', category = '', description = '', price = 0 } = req.body;
-  const ai = getGenAIClient();
-
-  if (ai) {
-    try {
-      const aiRes = await ai.models.generateContent({
-        model: 'gemini-3.6-flash',
-        contents: `You are an expert student marketplace listing copywriter.
-Optimize this campus product listing:
-Title: "${title}"
-Category: "${category}"
-Draft Description: "${description}"
-Price: ETB ${price}
-
-Return JSON:
-{
-  "enhancedTitle": "Catchy, clear title",
-  "suggestedCategory": "Electronics" | "Textbooks & Academic" | "Dorm Essentials" | "Fashion & Apparel" | "Services & Tutoring" | "Other",
-  "enhancedDescription": "Persuasive, student-targeted description highlighting condition, campus pick-up / dorm delivery, and usage tips.",
-  "suggestedPrice": number,
-  "pricingAdvice": "Advice on whether price is competitive for campus students",
-  "tags": ["tag1", "tag2", "tag3"]
-}`,
-        config: { responseMimeType: 'application/json' }
-      });
-      return res.json(JSON.parse(aiRes.text || '{}'));
-    } catch (err) {
-      console.error('Enhance listing error:', err);
-    }
-  }
-
-  res.json({
-    enhancedTitle: title ? `${title} (Campus Ready - Great Condition)` : 'Student Essentials Item',
-    suggestedCategory: category || 'Electronics',
-    enhancedDescription: `${description}\n\n✨ Verified EUS Student Listing. Includes fast on-campus meetup & dorm delivery option. Negotiable price for campus peers!`,
-    suggestedPrice: price || 250,
-    pricingAdvice: 'Price is competitively set for campus student buyers.',
-    tags: ['student-deal', 'dorm-delivery', 'euss-verified']
-  });
-});
-
-// 4. AI Profile Enhancer
-app.post('/api/ai/enhance-profile', async (req, res) => {
-  const { name, role, bio, skills = [], department } = req.body;
-  const ai = getGenAIClient();
-
-  if (ai) {
-    try {
-      const aiRes = await ai.models.generateContent({
-        model: 'gemini-3.6-flash',
-        contents: `Enhance this student platform profile:
-Name: ${name}
-Role: ${role}
-Department: ${department || 'General Campus'}
-Bio: ${bio}
-Skills: ${skills.join(', ')}
-
-Return JSON:
-{
-  "enhancedBio": "Professional, engaging bio tailored for campus trading & service trust",
-  "suggestedSkills": ["skill1", "skill2", "skill3"],
-  "trustBadge": "Campus Verified Partner"
-}`,
-        config: { responseMimeType: 'application/json' }
-      });
-      return res.json(JSON.parse(aiRes.text || '{}'));
-    } catch (err) {
-      console.error('Profile AI error:', err);
-    }
-  }
-
-  res.json({
-    enhancedBio: `${bio || 'Active EUS student community member.'}\n\n🎓 Dedicated campus trader & collaborator in ${department || 'Campus'}. Committed to verified, punctual exchanges and quality student services.`,
-    suggestedSkills: skills.length > 0 ? skills : ['Campus Delivery', 'Academic Support', 'Fast Communication'],
-    trustBadge: 'EUS Verified Student'
-  });
-});
-
-// 5. AI Community Intelligence
-app.post('/api/ai/community-intelligence', async (req, res) => {
-  const { action, text, postId } = req.body;
-  const ai = getGenAIClient();
-
-  if (action === 'summarize') {
-    let postContent = text;
-    if (postId) {
-      const post = (db.posts || []).find(p => p.id === postId);
-      if (post) postContent = `${post.title}\n${post.content}\nComments: ${(post.comments || []).map(c => c.text).join('\n')}`;
-    }
-
-    if (ai && postContent) {
-      try {
-        const aiRes = await ai.models.generateContent({
-          model: 'gemini-3.6-flash',
-          contents: `Summarize this campus discussion in 3 clear bullet points:\n${postContent}`,
-        });
-        return res.json({ summary: aiRes.text });
-      } catch (e) {
-        console.warn('Summarize error:', e);
-      }
-    }
-
-    return res.json({
-      summary: `• Discussion focuses on campus student updates.\n• Key contributors shared insights and advice.\n• Community members reached consensus on next steps.`
-    });
-  }
-
-  if (action === 'moderate') {
-    if (ai && text) {
-      try {
-        const aiRes = await ai.models.generateContent({
-          model: 'gemini-3.6-flash',
-          contents: `Evaluate this community post text for spam, hate speech, or financial scams:\n"${text}"
-Return JSON: { "isSafe": boolean, "riskLevel": "low"|"medium"|"high", "reasons": ["reason1"] }`,
-          config: { responseMimeType: 'application/json' }
-        });
-        return res.json(JSON.parse(aiRes.text || '{}'));
-      } catch (e) {
-        console.warn('Moderate error:', e);
-      }
-    }
-    return res.json({ isSafe: true, riskLevel: 'low', reasons: ['Verified campus content'] });
-  }
-
-  res.status(400).json({ error: 'Invalid action' });
-});
-
-app.post('/api/ai/admin-assistant', async (req, res) => {
-  const { query, sandboxMode } = req.body;
-  const ai = getGenAIClient();
-
-  if (ai) {
-    try {
-      const aiRes = await ai.models.generateContent({
-        model: 'gemini-3.6-flash',
-        contents: `You are the AI Founder Command Center Assistant for EUS Nexus.
-The owner is asking: "${query}"
-Sandbox Mode: ${sandboxMode ? 'ON' : 'OFF'}. 
-If sandbox mode is ON, advise the owner on the proposed changes without actually applying them. If OFF, suggest actions they can take to apply changes.
-Keep responses concise, professional, and actionable.`,
-      });
-      return res.json({ message: aiRes.text });
-    } catch (e) {
-      console.error('Admin Assistant Error:', e);
-    }
-  }
-
-  // Beautiful Smart Fallback
-  const q = (query || '').toLowerCase();
-  let msg = `🤖 **EUS AI Command Center (Developer Sandbox)**\n\n`;
-
-  if (q.includes('user') || q.includes('role') || q.includes('moder') || q.includes('suspend') || q.includes('ban') || q.includes('unban')) {
-    msg += `I can help you manage campus safety and user privileges. Since we are in Sandbox Mode, here are the steps to take:\n` +
-           `1. Navigate to the **User Management** tab to search for users, view their activity levels, or adjust their system roles (e.g., upgrading to Moderator or Leader).\n` +
-           `2. If a user is acting suspiciously, head to the **Moderation Center** to investigate pending community reports or instantly suspend account access.\n\n` +
-           `*Tip: You can change roles or freeze accounts directly from the UI without running command line databases.*`;
-  } else if (q.includes('announcement') || q.includes('broadcast') || q.includes('alert') || q.includes('publish') || q.includes('post')) {
-    msg += `To issue official campus alerts or publish newsletters, use the **Broadcast Announcements** tab:\n` +
-           `1. Fill out the broadcast form with the title, body message, priority level (Normal, Important, Critical, Emergency), and an optional banner image.\n` +
-           `2. You can pin the announcement to the top of the **Official Announcements** tab on everyone's dashboard.\n` +
-           `3. You can target specific users or dispatch a global push broadcast to the entire campus.\n\n` +
-           `*Sandbox Recommendation: Pinned emergency announcements are highly visible and instantly alert users upon logging in.*`;
-  } else if (q.includes('fee') || q.includes('price') || q.includes('charge') || q.includes('finance') || q.includes('commission') || q.includes('revenue')) {
-    msg += `To adjust commission configurations or analyze system finance health:\n` +
-           `1. Click the **Financial Control** tab to examine active escrow payments, pending payouts, and set platform-wide commission rates (default: 5%).\n` +
-           `2. Check the **Analytics Dashboard** to see live visual metrics of Gross Merchandise Volume (GMV), net revenue stream, and active marketplace listings.\n\n` +
-           `*Recommendation: Maintaining a low commission rate (3% to 5%) encourages more peer-to-peer student transactions and increases retention.*`;
-  } else if (q.includes('community') || q.includes('guild') || q.includes('club') || q.includes('group')) {
-    msg += `To oversee campus groups and study circles, go to the **Community Management** tab:\n` +
-           `1. You can inspect all active student guilds, check member counts, and delete group environments that violate campus policies.\n` +
-           `2. Verified Student Leaders have special privileges to host events and upload files. You can grant these permissions under the **Role Management** tab.\n\n` +
-           `*Grow Tip: Creating a centralized dorm-life guild increases community engagement by up to 40%.*`;
-  } else {
-    msg += `I am your active Command Center Assistant. I can help you monitor metrics, draft campus broadcasts, adjust fee settings, and moderate community posts.\n\n` +
-           `**Here is how you can manage the platform right now:**\n` +
-           `• 📣 **Send Broadcasts**: Publish system-wide announcements pinning them to the main feed.\n` +
-           `• ⚙️ **Configure Fees**: Change marketplace commission rates under Financial Control.\n` +
-           `• 👥 **Manage Roles**: Promote users or review suspensions inside the User Management tab.\n` +
-           `• 📊 **Growth Insights**: Review live analytics, transaction counts, and community posts.\n\n` +
-           `*What administrative action would you like to plan next?*`;
-  }
-
-  return res.json({ message: msg });
-});
-
-// 6. AI Admin Business Analyst
-app.post('/api/ai/admin-analyst', async (req, res) => {
-  const { query } = req.body;
-  const ai = getGenAIClient();
-
-  const totalRevenue = (db.orders || []).reduce((acc, o) => acc + (o.price || 0), 0);
-  const totalOrders = (db.orders || []).length;
-  const totalUsers = (db.users || []).length;
-  const totalProducts = (db.products || []).length;
-  const totalGroups = (db.communities || []).length;
-
-  const platformContext = `
-EUS Nexus Platform Metrics:
-- Total Revenue: ETB ${totalRevenue}
-- Total Orders: ${totalOrders}
-- Registered Users: ${totalUsers}
-- Active Marketplace Products: ${totalProducts}
-- Active Community Guilds: ${totalGroups}
-`;
-
-  if (ai) {
-    try {
-      const aiRes = await ai.models.generateContent({
-        model: 'gemini-3.6-flash',
-        contents: `You are the EUS AI Chief Growth & Operations Analyst for the platform owner/admin.
-Answer this administrative question using platform metrics context:
-"${query}"
-
-${platformContext}
-
-Provide clear executive insight, key drivers, growth opportunities, and actionable advice.`,
-      });
-      return res.json({ analysis: aiRes.text, metricsSnapshot: { totalRevenue, totalOrders, totalUsers, totalProducts, totalGroups } });
-    } catch (err) {
-      console.error('Admin AI Analyst error:', err);
-    }
-  }
-
-  res.json({
-    analysis: `📊 **EUS Executive AI Analysis**\n\n• **Platform Growth:** Total user base is at ${totalUsers} with ${totalOrders} completed orders generating ETB ${totalRevenue} in total marketplace trade.\n• **Key Opportunities:** Electronics and Textbooks remain top performing categories. Boosting verified service runners will drive dorm delivery revenue.\n• **Action Plan:** Encourage top sellers with verified badges and host weekly campus guild events to retain active students.`,
-    metricsSnapshot: { totalRevenue, totalOrders, totalUsers, totalProducts, totalGroups }
-  });
-});
-
-// ============================================================================
-// WORKSPACE HQ — ACADEMIC INTELLIGENCE AI ENGINE
-// ============================================================================
-app.post('/api/ai/academic-workspace', async (req, res) => {
-  const { mode, prompt, courseContext, documentText, targetFormat, studentInfo } = req.body;
-  const userPrompt = (prompt || '').trim();
-
-  const ai = getGenAIClient();
-
-  const studentContextString = studentInfo 
-    ? `Student Profile: ${studentInfo.name || 'Student'}, ${studentInfo.university || 'Addis Ababa University'} - ${studentInfo.department || 'Computer Science'}, Year ${studentInfo.year || 3}, GPA: ${studentInfo.gpa || '3.80'}.`
-    : 'University Student studying under EUS NEXUS Academic HQ.';
-
-  const courseContextString = courseContext 
-    ? `Current Course Context: ${courseContext.code || ''} ${courseContext.title || 'General Academic'}.`
-    : '';
-
-  const systemInstruction = `You are EUS NEXUS Academic AI — the supreme university academic intelligence assistant. 
-You empower university students to master complex coursework, summarize lecture slides/documents, generate flashcards, craft study schedules, create mock exam quizzes, and excel academically.
-Be encouraging, structured, highly clear, and use formatting like bold headers, bullet points, code blocks or formulas (LaTeX math like $E=mc^2$) where relevant.
-${studentContextString} ${courseContextString}`;
-
-  if (ai) {
-    try {
-      let finalPrompt = '';
-
-      if (mode === 'explain') {
-        finalPrompt = `Explain the following academic concept/topic clearly with examples, step-by-step breakdown, and key takeaways:\n\nTopic: ${userPrompt}`;
-      } else if (mode === 'summarize_doc') {
-        finalPrompt = `Analyze and provide a comprehensive academic summary of this document material. Include:\n1. Core Thesis / Executive Summary\n2. Key Bulleted Concepts & Definitions\n3. Critical Formulas / Theories\n4. Top 3 Exam Takeaways\n\nDocument Text:\n${documentText || userPrompt}`;
-      } else if (mode === 'generate_quiz') {
-        finalPrompt = `Generate a 5-question multiple choice practice quiz with answer key and step-by-step explanations based on this topic/material:\n\nTopic/Content: ${userPrompt || documentText || 'Course Core Syllabus'}\n\nPlease output formatted as JSON array or clear structured markdown text with Question, Options A/B/C/D, Correct Answer, and Explanation.`;
-      } else if (mode === 'generate_flashcards') {
-        finalPrompt = `Generate 8 high-yield flashcard Q&A pairs for memory revision on this topic:\n\nTopic/Material: ${userPrompt || documentText}\n\nFor each flashcard provide: Front (Question/Concept) and Back (Clear Concise Explanation).`;
-      } else if (mode === 'study_plan') {
-        finalPrompt = `Create a smart, realistic day-by-day revision study plan for upcoming exams/assignments.\nInputs: ${userPrompt}\nInclude daily time blocks, break intervals, active recall sessions, and sprint revision tips.`;
-      } else if (mode === 'citation') {
-        finalPrompt = `Generate academic citations in ${targetFormat || 'APA 7th edition'} format for the following source/title/authors:\n${userPrompt}`;
-      } else {
-        finalPrompt = userPrompt;
-      }
-
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.6-flash',
-        contents: `${systemInstruction}\n\nTask:\n${finalPrompt}`,
-      });
-
-      const resultText = response.text || 'Academic AI generated response successfully.';
-      return res.json({ result: resultText });
-    } catch (err: any) {
-      console.error('Academic Workspace AI Error:', err);
-      // Fallback response generator if API key error or offline
-    }
-  }
-
-  // Fallback intelligent responder if AI client unavailable
-  let fallbackText = '';
-  if (mode === 'explain') {
-    fallbackText = `### 📘 Concept Breakdown: ${userPrompt}\n\n**1. Overview:**\n${userPrompt} is a fundamental concept in your course. It establishes core principles used throughout higher-level problem solving.\n\n**2. Key Principles:**\n• **Foundation:** Understanding input parameters and relational mapping.\n• **Execution:** Applying standard algorithmic steps or mathematical proofs.\n• **Optimization:** Ensuring accuracy and efficient reasoning.\n\n**3. Exam Strategy:**\nFocus on core definitions, practice problem variations, and memorizing standard formulas.`;
-  } else if (mode === 'summarize_doc') {
-    fallbackText = `### 📄 Document Intelligence Summary\n\n**Executive Summary:**\nThe uploaded academic material presents structured guidelines and theoretical models for student review.\n\n**Key Takeaways:**\n• Core concepts and terminology defined.\n• High-priority exam formulas & proofs highlighted.\n• Practical application problems and case studies reviewed.\n\n*Tip: Turn these points into Flashcards in Workspace HQ for active recall!*`;
-  } else if (mode === 'generate_quiz') {
-    fallbackText = `### 🎯 Practice Quiz (5 Questions)\n\n**Q1. What is the primary objective of this module?**\n• A) Data representation\n• B) Problem decomposition [Correct]\n• C) External network routing\n• D) Hardware synthesis\n*Explanation: Problem decomposition breaks complex tasks into manageable sub-components.*`;
-  } else {
-    fallbackText = `### 🎓 Academic AI Assistant\n\nHere is your requested guidance for **${userPrompt || 'Course Review'}**:\n\n• **Key Focus:** Review lecture notes and practice active recall.\n• **Study Recommendation:** Use the Pomodoro Focus Timer for 25-minute intervals.\n• **Next Step:** Convert key formulas into flashcard decks in Workspace HQ.`;
-  }
-
-  return res.json({ result: fallbackText });
-});
-
-// Current User Profile
-app.get('/api/auth/me', (req, res) => {
-  const user = getAuthUser(req);
-  if (!user) {
-    return res.status(401).json({ error: 'Not authenticated' });
-  }
-  res.json(cleanUser(user));
-});
-
-// Get Public User Directory
-app.get('/api/users', (req, res) => {
-  const users = db.users
-    .filter((u) => !u.isSuspended)
-    .map(cleanUser);
-  res.json(users);
-});
-
-// Get User Profile by ID
-app.get('/api/users/:id', (req, res) => {
-  const { id } = req.params;
-  const user = db.users.find((u) => u.id === id);
-  if (!user) {
-    return res.status(404).json({ error: 'User profile not found.' });
-  }
-  res.json(cleanUser(user));
-});
-
-// Register User
-app.post('/api/auth/register', (req, res) => {
-  const { name, email, username, password, phone, dormLocation, role, dob, showBirthYear, birthdayVisibility, birthdayPrivacySettings, university } = req.body;
-
-  const userIdentifier = (username || email || '').trim();
-
-  if (!userIdentifier || !name || !password || !phone || !university) {
-    return res.status(400).json({ error: 'Name, username, password, phone, and university are required fields.' });
-  }
-
-  // Determine username and email format
-  const isEmailInput = userIdentifier.includes('@');
-  const finalUsername = (username || (isEmailInput ? userIdentifier.split('@')[0] : userIdentifier)).trim();
-  const finalEmail = (email || (isEmailInput ? userIdentifier : `${finalUsername.toLowerCase().replace(/[^a-z0-9_]/g, '')}@eus.edu.et`)).trim();
-
-  // Phone validation
-  const phoneDigitsOnly = phone.replace(/\D/g, '');
-  if (/[a-zA-Z]/.test(phone) || phoneDigitsOnly.length < 9) {
-    return res.status(400).json({ error: 'Invalid phone number. Must be numeric and valid.' });
-  }
-
-  // Password validation
-  if (password.length < 6) {
-    return res.status(400).json({ error: 'Password must be at least 6 characters long.' });
-  }
-
-  const existing = db.users.find((u) => 
-    (u.username && u.username.toLowerCase() === finalUsername.toLowerCase()) ||
-    (u.email && u.email.toLowerCase() === finalEmail.toLowerCase())
-  );
-  if (existing) {
-    return res.status(400).json({ error: 'An account with this username already exists.' });
-  }
-
-  const { salt, passwordHash } = createPasswordFields(password || 'eus1234');
-
-  const newUser: UserRecord = {
-    id: 'u-' + Date.now() + '-' + crypto.randomBytes(4).toString('hex'),
-    name,
-    username: finalUsername,
-    email: finalEmail,
-    phone: phone || '+251 90 000 0000',
-    avatar: '',
-    role: role || 'student',
-    dormLocation: dormLocation || { block: 'Block B', building: 'Building 1', room: 'Room 101' },
-    university,
-    sellerRank: 'EUS Member',
-    verified: false,
-    completedOrders: 0,
-    walletBalance: 0,
-    rating: 5.0,
-    reviewsCount: 0,
-    responseSpeed: 'New Seller',
-    complaints: 0,
-    isSuspended: false,
-    createdAt: new Date().toISOString().split('T')[0],
-    dob: dob || '2002-07-30',
-    showBirthYear: showBirthYear !== undefined ? !!showBirthYear : false,
-    birthdayVisibility: birthdayVisibility || 'public',
-    birthdayPrivacySettings: birthdayPrivacySettings || {
-      showBirthYear: showBirthYear !== undefined ? !!showBirthYear : false,
-      visibility: birthdayVisibility || 'public',
-      allowWishes: true,
-      allowComments: true,
-      notifyFriends: true,
-      autoPostBirthday: true,
-    },
-    birthdayAchievements: [
-      { id: 'ba-' + Date.now(), title: 'Birthday Star', icon: '🎂', description: 'Registered & Celebrated on EUS', dateUnlocked: new Date().toISOString().split('T')[0], isPermanent: true }
-    ],
-    salt,
-    passwordHash,
-    rawPassword: password || 'euss1234',
-  };
-
-  db.users.push(newUser);
-
-  const token = generateUserToken(newUser.id);
-  db.tokens[token] = newUser.id;
-  saveDatabase();
-
-  res.status(201).json({ user: cleanUser(newUser), token });
-});
-
-// Google Sign In / Register Endpoint
-app.post('/api/auth/google', (req, res) => {
-  const { email, name, avatar, uid, registrationData } = req.body;
-  if (!email || !name) {
-    return res.status(400).json({ error: 'Email and name are required from Google auth.' });
-  }
-
-  const cleanEmail = email.trim().toLowerCase();
-  let user = db.users.find(u => u.email && u.email.toLowerCase() === cleanEmail);
-
-  if (!user) {
-    if (!registrationData) {
-      return res.json({
-        exists: false,
-        email: cleanEmail,
-        name,
-        avatar: avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
-        uid,
-      });
-    }
-
-    const { phone, dormLocation, university, role, paymentMethods, sellerPaymentProfile, dob, showBirthYear, birthdayVisibility, customAvatar, username } = registrationData;
-    const finalUsername = (username || cleanEmail.split('@')[0]).toLowerCase().replace(/[^a-z0-9_]/g, '') + '-' + Math.floor(100 + Math.random() * 900);
-    const { salt, passwordHash } = createPasswordFields('google-auth-secure-' + crypto.randomBytes(4).toString('hex'));
-
-    const newUser: UserRecord = {
-      id: 'u-google-' + Date.now() + '-' + crypto.randomBytes(4).toString('hex'),
-      name: name || 'Google Student',
-      username: finalUsername,
-      email: cleanEmail,
-      phone: phone || '+251 90 000 0000',
-      avatar: customAvatar || avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
-      role: role || 'student',
-      dormLocation: dormLocation || { block: 'Block B', building: 'Building 1', room: 'Room 101' },
-      university: university || 'Addis Ababa University',
-      sellerRank: 'EUS Member',
-      verified: true,
-      completedOrders: 0,
-      walletBalance: 0,
-      rating: 5.0,
-      reviewsCount: 0,
-      responseSpeed: 'Fast',
-      complaints: 0,
-      isSuspended: false,
-      createdAt: new Date().toISOString().split('T')[0],
-      dob: dob || '2002-07-30',
-      showBirthYear: !!showBirthYear,
-      birthdayVisibility: birthdayVisibility || 'public',
-      birthdayPrivacySettings: {
-        showBirthYear: !!showBirthYear,
-        visibility: birthdayVisibility || 'public',
-        allowWishes: true,
-        allowComments: true,
-        notifyFriends: true,
-        autoPostBirthday: true,
-      },
-      birthdayAchievements: [
-        { id: 'ba-' + Date.now(), title: 'Google Verified Star', icon: '🌟', description: 'Signed in via Google Authentication', dateUnlocked: new Date().toISOString().split('T')[0], isPermanent: true }
-      ],
-      salt,
-      passwordHash,
-      rawPassword: 'google-oauth-managed',
-    };
-
-    if (paymentMethods && Array.isArray(paymentMethods)) {
-      newUser.paymentMethods = paymentMethods;
-    }
-    if (sellerPaymentProfile) {
-      newUser.sellerPaymentProfile = sellerPaymentProfile;
-    }
-
-    db.users.push(newUser);
-    user = newUser;
-  } else {
-    if (avatar && (!user.avatar || user.avatar.includes('unsplash'))) {
-      user.avatar = avatar;
-    }
-    user.verified = true;
-  }
-
-  const token = generateUserToken(user.id);
-  db.tokens[token] = user.id;
-  saveDatabase();
-
-  res.json({ exists: true, user: cleanUser(user), token });
-});
-
-// Forgot Password Request
-app.post('/api/auth/forgot-password', (req, res) => {
-  const { email } = req.body;
-  const identifier = (email || '').trim().toLowerCase();
-  if (!identifier) {
-    return res.status(400).json({ error: 'Username or email address is required.' });
-  }
-
-  const user = db.users.find(u => (u.email && u.email.toLowerCase() === identifier) || (u.username && u.username.toLowerCase() === identifier));
-  if (!user) {
-    return res.status(404).json({ error: 'No account found with this username or email address.' });
-  }
-
-  if (!db.passwordResets) db.passwordResets = [];
-
-  let existingReq = db.passwordResets.find(r => r.userId === user.id && r.status === 'pending');
-  if (!existingReq) {
-    existingReq = {
-      id: 'pr-' + Date.now(),
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      status: 'pending',
-      createdAt: new Date().toISOString()
-    };
-    db.passwordResets.push(existingReq);
-  }
-
-  // Notify admins professionally
-  if (!db.notifications) db.notifications = [];
-  const admins = db.users.filter(u => u.role === 'admin');
-  admins.forEach(admin => {
-    db.notifications.push({
-      id: 'notif-pr-' + Date.now() + Math.random(),
-      userId: admin.id,
-      title: '🔐 Password Reset Requested',
-      message: `User ${user.name} (${user.email}) requested a password reset. Please review and reset password in Admin User Management.`,
-      type: 'system',
-      read: false,
-      createdAt: new Date().toISOString()
-    });
-  });
-
-  saveDatabase();
-  res.json({ success: true, message: 'Password reset request submitted. Please wait until admin reviews and fixes your password.' });
-});
-
-// Check Password Reset Status
-app.get('/api/auth/password-reset-status', (req, res) => {
-  const email = (req.query.email as string || '').trim().toLowerCase();
-  if (!email) return res.status(400).json({ error: 'Username or email is required' });
-
-  const user = db.users.find(u => (u.email && u.email.toLowerCase() === email) || (u.username && u.username.toLowerCase() === email));
-  if (!user) return res.status(404).json({ error: 'User not found' });
-
-  if (!db.passwordResets) db.passwordResets = [];
-  const reqObj = db.passwordResets.slice().reverse().find(r => r.userId === user.id);
-
-  res.json({
-    hasRequest: !!reqObj,
-    status: reqObj ? reqObj.status : 'none',
-    newPassword: reqObj?.newPassword || null,
-    currentPassword: user.rawPassword || 'euss1234'
-  });
-});
-
-// Change Password
-app.put('/api/auth/change-password', requireAuth, (req, res) => {
-  const user = (req as any).user as UserRecord;
-  const { currentPassword, newPassword } = req.body;
-
-  if (!newPassword || newPassword.length < 6) {
-    return res.status(400).json({ error: 'New password must be at least 6 characters long.' });
-  }
-
-  if (currentPassword && !verifyPassword(currentPassword, user)) {
-    return res.status(401).json({ error: 'Current password is incorrect.' });
-  }
-
-  const { salt, passwordHash } = createPasswordFields(newPassword);
-  user.salt = salt;
-  user.passwordHash = passwordHash;
-  user.rawPassword = newPassword;
-  saveDatabase();
-
-  res.json({ success: true, message: 'Password changed successfully.' });
-});
-
-// Login
-app.post('/api/auth/login', (req, res) => {
-  const { email, username, password, role } = req.body;
-  const identifier = (email || username || '').trim();
-
-  // Quick Demo Login by Role
-  if (role && !identifier) {
-    const found = db.users.find((u) => u.role === role);
-    if (found) {
-      const token = generateUserToken(found.id);
-      db.tokens[token] = found.id;
-      saveDatabase();
-      return res.json({ user: cleanUser(found), token });
-    }
-  }
-
-  if (!identifier) {
-    return res.status(400).json({ error: 'Username or email address is required.' });
-  }
-
-  const query = identifier.toLowerCase();
-  const user = db.users.find((u) => 
-    (u.username && u.username.toLowerCase() === query) ||
-    (u.email && u.email.toLowerCase() === query) ||
-    (u.name && u.name.toLowerCase() === query)
-  );
-
-  if (!user) {
-    return res.status(401).json({ error: 'No account found with this username or email address.' });
-  }
-
-  if (password && !verifyPassword(password, user)) {
-    return res.status(401).json({ error: 'Invalid password. Please check and try again.' });
-  }
-
-  const token = generateUserToken(user.id);
-  db.tokens[token] = user.id;
-  saveDatabase();
-
-  res.json({ user: cleanUser(user), token });
-});
-
-// Logout
-app.post('/api/auth/logout', (req, res) => {
-  const authHeader = req.headers.authorization;
-  if (authHeader) {
-    const token = authHeader.startsWith('Bearer ') ? authHeader.substring(7) : authHeader;
-    delete db.tokens[token];
-    saveDatabase();
-  }
-  res.json({ message: 'Signed out successfully' });
-});
-
-// Heartbeat
-app.post('/api/auth/heartbeat', (req, res) => {
-  const authHeader = req.headers.authorization;
-  if (authHeader) {
-    const token = authHeader.startsWith('Bearer ') ? authHeader.substring(7) : authHeader;
-    const userId = db.tokens[token];
-    if (userId) {
-      const user = db.users.find(u => u.id === userId);
-      if (user) {
-        user.lastActive = new Date().toISOString();
-        user.isOnline = true;
-        return res.json({ lastActive: user.lastActive, isOnline: true });
-      }
-    }
-  }
-  res.json({ lastActive: new Date().toISOString(), isOnline: false });
-});
-
-// Update Profile
-app.put('/api/auth/profile', requireAuth, (req, res) => {
-  const user = (req as any).user as UserRecord;
-  const { name, email, phone, dormLocation, avatar, bio, department, customStatus, academicYear, skills, interests, coverImage } = req.body;
-
-  if (name) user.name = name;
-  if (email) {
-    const existing = db.users.find((u) => u.email.toLowerCase() === email.toLowerCase() && u.id !== user.id);
-    if (existing) {
-      return res.status(400).json({ error: 'Email is already in use by another account.' });
-    }
-    user.email = email;
-  }
-  if (phone) user.phone = phone;
-  if (dormLocation) user.dormLocation = dormLocation;
-  if (avatar) user.avatar = avatar;
-  if (bio !== undefined) user.bio = bio;
-  if (department !== undefined) user.department = department;
-  if (customStatus !== undefined) (user as any).customStatus = customStatus;
-  if (academicYear !== undefined) user.academicYear = academicYear;
-  if (skills !== undefined) user.skills = skills;
-  if (interests !== undefined) user.interests = interests;
-  if (coverImage !== undefined) user.coverImage = coverImage;
-
-  saveDatabase();
-  res.json(cleanUser(user));
-});
-
-// Manage Payment Methods
-app.post('/api/auth/payment-methods', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  const { type, providerName, accountHolder, accountNumber, isDefault } = req.body;
-  
-  if (!providerName || !accountHolder || !accountNumber) {
-    return res.status(400).json({ error: 'Provider name, account holder, and account number are required.' });
-  }
-
-  if (!user.paymentMethods) user.paymentMethods = [];
-
-  if (isDefault) {
-    user.paymentMethods.forEach((m: any) => m.isDefault = false);
-  }
-
-  const newMethod = {
-    id: 'pm-' + Date.now(),
-    type: type || 'bank',
-    providerName,
-    accountHolder,
-    accountNumber,
-    isDefault: isDefault || user.paymentMethods.length === 0,
-    enabled: true
-  };
-
-  user.paymentMethods.push(newMethod);
-  saveDatabase();
-  res.status(201).json({ paymentMethods: user.paymentMethods, user: cleanUser(user) });
-});
-
-app.put('/api/auth/payment-methods/:id', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  const methodId = req.params.id;
-  const { type, providerName, accountHolder, accountNumber, isDefault, enabled } = req.body;
-
-  if (!user.paymentMethods) return res.status(404).json({ error: 'No payment methods found.' });
-
-  const method = user.paymentMethods.find((m: any) => m.id === methodId);
-  if (!method) return res.status(404).json({ error: 'Payment method not found.' });
-
-  if (isDefault) {
-    user.paymentMethods.forEach((m: any) => m.isDefault = false);
-  }
-
-  if (type) method.type = type;
-  if (providerName) method.providerName = providerName;
-  if (accountHolder) method.accountHolder = accountHolder;
-  if (accountNumber) method.accountNumber = accountNumber;
-  if (isDefault !== undefined) method.isDefault = isDefault;
-  if (enabled !== undefined) method.enabled = enabled;
-
-  saveDatabase();
-  res.json({ paymentMethods: user.paymentMethods, user: cleanUser(user) });
-});
-
-app.delete('/api/auth/payment-methods/:id', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  const methodId = req.params.id;
-
-  if (!user.paymentMethods) return res.status(404).json({ error: 'No payment methods found.' });
-
-  user.paymentMethods = user.paymentMethods.filter((m: any) => m.id !== methodId);
-  if (user.paymentMethods.length > 0 && !user.paymentMethods.some((m: any) => m.isDefault)) {
-    user.paymentMethods[0].isDefault = true;
-  }
-
-  saveDatabase();
-  res.json({ paymentMethods: user.paymentMethods, user: cleanUser(user) });
-});
-
-// --- PRODUCTS ---
-app.get('/api/products', (req, res) => {
-  const { category, search, verifiedOnly, minPrice, maxPrice, adminMode, sellerId } = req.query;
-
-  let list = [...db.products];
-
-  if (!adminMode) {
-    list = list.filter((p) => p.isApproved);
-  }
-
-  if (sellerId) {
-    list = list.filter((p) => p.sellerId === sellerId);
-  }
-
-  if (category && category !== 'All') {
-    list = list.filter((p) => p.category.toLowerCase() === (category as string).toLowerCase());
-  }
-
-  if (search) {
-    const q = (search as string).toLowerCase();
-    list = list.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q) ||
-        p.sellerName.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        p.tags.some((t) => t.toLowerCase().includes(q))
-    );
-  }
-
-  if (verifiedOnly === 'true') {
-    list = list.filter((p) => p.sellerVerified);
-  }
-
-  if (minPrice) list = list.filter((p) => p.price >= Number(minPrice));
-  if (maxPrice) list = list.filter((p) => p.price <= Number(maxPrice));
-
-  // Sort: Admin Official ALWAYS at top, then featured, then newest
-  list.sort((a, b) => {
-    const aAdmin = a.isAdminOfficial ? 1 : 0;
-    const bAdmin = b.isAdminOfficial ? 1 : 0;
-    if (aAdmin !== bAdmin) return bAdmin - aAdmin;
-
-    const aFeat = a.isFeatured ? 1 : 0;
-    const bFeat = b.isFeatured ? 1 : 0;
-    if (aFeat !== bFeat) return bFeat - aFeat;
-
-    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-  });
-
-  res.json(list);
-});
-
-app.get('/api/products/:id', (req, res) => {
-  const product = db.products.find((p) => p.id === req.params.id);
-  if (!product) return res.status(404).json({ error: 'Product not found' });
-  res.json(product);
-});
-
-app.post('/api/products', requireAuth, (req, res) => {
-  const user = (req as any).user as UserRecord;
-  const { name, description, price, category, photos, dormLocation, negotiable, tags, isAdminOfficial, officialBadgeText } = req.body;
-
-  const isAutoApproved = user.role === 'admin';
-  const postAsOfficial = Boolean(isAdminOfficial && user.role === 'admin');
-
-  const newProduct: Product = {
-    id: 'p-' + Date.now(),
-    name: name || 'Untitled Product',
-    description: description || 'No description provided.',
-    price: Number(price) || 0,
-    category: category || 'Other',
-    photos: photos && photos.length > 0 ? photos : ['https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=800&q=80'],
-    sellerId: user.id,
-    sellerName: postAsOfficial ? `${user.name} (Official Admin)` : user.name,
-    sellerAvatar: user.avatar,
-    sellerRank: postAsOfficial ? 'Diamond' : user.sellerRank,
-    sellerVerified: postAsOfficial ? true : user.verified,
-    dormLocation: dormLocation || `${user.dormLocation.block}, ${user.dormLocation.room}`,
-    negotiable: Boolean(negotiable),
-    isApproved: isAutoApproved,
-    isFeatured: postAsOfficial ? true : false,
-    isAdminOfficial: postAsOfficial,
-    officialBadgeText: postAsOfficial ? (officialBadgeText || '👑 EUS OFFICIAL ADMIN SELLER') : undefined,
-    availability: 'In Stock',
-    createdAt: new Date().toISOString(),
-    tags: Array.isArray(tags) ? tags : [category || 'General'],
-  };
-
-  db.products.unshift(newProduct);
-
-  if (!isAutoApproved) {
-    db.notifications.unshift({
-      id: 'notif-' + Date.now(),
-      userId: 'u-admin',
-      title: 'New Product Pending Moderation',
-      message: `Product "${newProduct.name}" by ${newProduct.sellerName} requires admin review.`,
-      type: 'approval',
-      read: false,
-      createdAt: new Date().toISOString(),
-    });
-  }
-
-  saveDatabase();
-  res.status(201).json(newProduct);
-});
-
-app.put('/api/products/:id', requireAuth, (req, res) => {
-  const user = (req as any).user as UserRecord;
-  const product = db.products.find((p) => p.id === req.params.id);
-  if (!product) return res.status(404).json({ error: 'Product not found' });
-
-  const { isApproved, isFeatured, isAdminOfficial, officialBadgeText, availability, name, description, price, category, photos } = req.body;
-
-  if (isApproved !== undefined && user.role === 'admin') {
-    product.isApproved = isApproved;
-    db.notifications.unshift({
-      id: 'notif-' + Date.now(),
-      userId: product.sellerId,
-      title: isApproved ? 'Product Approved! 🎉' : 'Listing Status Update',
-      message: isApproved
-        ? `Your listing "${product.name}" was approved and is live on EUS Market!`
-        : `Your listing "${product.name}" was placed on hold by moderator.`,
-      type: 'approval',
-      read: false,
-      createdAt: new Date().toISOString(),
-    });
-  } else if (user.role !== 'admin') {
-    // Keep it approved to avoid hiding from marketplace on edit
-    product.isApproved = true;
-  }
-
-  if (user.role === 'admin') {
-    if (isFeatured !== undefined) product.isFeatured = isFeatured;
-    if (isAdminOfficial !== undefined) {
-      product.isAdminOfficial = isAdminOfficial;
-      if (isAdminOfficial) {
-        product.isApproved = true;
-        product.isFeatured = true;
-        product.officialBadgeText = officialBadgeText || '👑 EUS OFFICIAL ADMIN PROVIDER';
-      }
-    }
-    if (officialBadgeText !== undefined) product.officialBadgeText = officialBadgeText;
-  }
-
-  if (availability !== undefined) product.availability = availability;
-  if (name !== undefined) product.name = name;
-  if (description !== undefined) product.description = description;
-  if (price !== undefined) product.price = Number(price);
-  if (category !== undefined) product.category = category;
-  if (photos !== undefined && Array.isArray(photos)) product.photos = photos;
-
-  saveDatabase();
-  res.json(product);
-});
-
-app.delete('/api/products/:id', requireAuth, (req, res) => {
-  const index = db.products.findIndex((p) => p.id === req.params.id);
-  if (index === -1) return res.status(404).json({ error: 'Product not found' });
-  const [removed] = db.products.splice(index, 1);
-  saveDatabase();
-  res.json({ message: 'Product removed', product: removed });
-});
-
-// --- ORDERS ---
-app.get('/api/orders', (req, res) => {
-  const user = getAuthUser(req) || db.users[0];
-  if (user.role === 'admin') {
-    return res.json(db.orders);
-  }
-  const userOrders = db.orders.filter(
-    (o) => o.buyerId === user.id || o.sellerId === user.id
-  );
-  res.json(userOrders);
-});
-
-app.post('/api/orders', requireAuth, (req, res) => {
-  const user = (req as any).user as UserRecord;
-  const { productId, deliveryType, deliveryLocation, notes } = req.body;
-
-  const product = db.products.find((p) => p.id === productId);
-  if (!product) return res.status(404).json({ error: 'Product not found' });
-
-  const seller = db.users.find((u) => u.id === product.sellerId);
-  const sellerPhone = seller?.phone || 'N/A';
-  const sellerDormStr = seller
-    ? `${seller.dormLocation?.block || ''} Block ${seller.dormLocation?.building || ''}, Room ${seller.dormLocation?.room || ''}`
-    : 'N/A';
-
-  const newOrder: Order = {
-    id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
-    buyerId: user.id,
-    buyerName: user.name,
-    buyerPhone: user.phone,
-    sellerId: product.sellerId,
-    sellerName: product.sellerName,
-    sellerPhone,
-    sellerDorm: sellerDormStr,
-    productId: product.id,
-    productName: product.name,
-    productPhoto: product.photos[0],
-    price: product.price,
-    deliveryType: deliveryType || 'Dorm-to-door',
-    deliveryLocation: deliveryLocation || user.dormLocation,
-    status: 'Pending',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    notes,
-  };
-
-  db.orders.unshift(newOrder);
-
-  // Compute commission and lookup active owner payment method
-  const commInfo = calculateMarketplaceCommission(seller, product.price, db.serviceFeeConfig || SEED_SERVICE_FEE_CONFIG);
-  const activePaymentMethods = (db.ownerPaymentMethods || SEED_OWNER_PAYMENT_METHODS).filter(m => m.status === 'active');
-  const defaultMethod = activePaymentMethods.find(m => m.isDefault) || activePaymentMethods[0] || SEED_OWNER_PAYMENT_METHODS[0];
-
-  // Record initial transaction in database
-  const newTxn: Transaction = {
-    id: `TXN-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
-    type: 'marketplace_order',
-    status: 'pending_payment',
-    grossAmount: product.price,
-    commissionRate: commInfo.rate,
-    commissionAmount: commInfo.fee,
-    netAmount: commInfo.net,
-    currency: 'ETB',
-    payerId: user.id,
-    payerName: user.name,
-    payeeId: product.sellerId,
-    payeeName: product.sellerName,
-    referenceId: newOrder.id,
-    paymentMethodUsed: defaultMethod.providerName,
-    createdAt: new Date().toISOString(),
-    notes: `Marketplace Order #${newOrder.id} for ${product.name}`
-  };
-
-  if (!db.transactions) db.transactions = [];
-  db.transactions.unshift(newTxn);
-
-  // Send Official Automated EUS Message to Seller
-  const sellerOfficialMsg = 
-`🛒 NEW MARKETPLACE ORDER RECEIVED (#${newOrder.id})
-Product: ${product.name}
-Total Price: ${product.price} ETB
-Customer Name: ${user.name} (${user.phone})
-Delivery Location: ${typeof newOrder.deliveryLocation === 'string' ? newOrder.deliveryLocation : `${newOrder.deliveryLocation?.block || ''} ${newOrder.deliveryLocation?.building || ''} ${newOrder.deliveryLocation?.room || ''}`}
-Delivery Method: ${newOrder.deliveryType}
-
-💰 FINANCIAL BREAKDOWN:
-- Gross Price: ${product.price} ETB
-- EUS Commission (${commInfo.rate}%): ${commInfo.fee} ETB
-- Your Net Earnings: ${commInfo.net} ETB
-
-Please prepare the item for delivery. Your earnings will be credited to your EUS Wallet upon order completion.`;
-
-  sendOfficialEussMessage(product.sellerId, sellerOfficialMsg);
-
-  // Send Official Automated EUS Message to Buyer with Payment Account Info
-  const buyerOfficialMsg = 
-`✅ ORDER PLACED SUCCESSFULLY (#${newOrder.id})
-Product: ${product.name}
-Total Amount: ${product.price} ETB
-Seller: ${product.sellerName} (${sellerPhone})
-
-🏛️ OFFICIAL EUS PAYMENT INSTRUCTIONS:
-Please transfer ${product.price} ETB to EUS Official Account:
-- Provider: ${defaultMethod.providerName}
-- Account Holder: ${defaultMethod.accountHolder}
-- Account Number: ${defaultMethod.accountNumber}
-- Instructions: ${defaultMethod.instructions}
-Memo/Reference: Order #${newOrder.id}
-
-Once transferred, EUS Admin will verify and dispatch dorm delivery!`;
-
-  sendOfficialEussMessage(user.id, buyerOfficialMsg);
-
-  // Notify Admins first to contact seller
-  db.notifications.unshift({
-    id: 'notif-admin-' + Date.now(),
-    userId: 'u-admin',
-    title: `🚨 New Order ${newOrder.id} - Contact Seller Required!`,
-    message: `Order for "${product.name}" (${product.price} ETB). Contact seller ${product.sellerName} (${sellerPhone}, ${sellerDormStr}) to arrange campus service/delivery.`,
-    type: 'order',
-    read: false,
-    createdAt: new Date().toISOString(),
-  });
-
-  // Notify Seller
-  db.notifications.unshift({
-    id: 'notif-seller-' + Date.now(),
-    userId: product.sellerId,
-    title: 'New Sale Received! 🛒 (Admin Review)',
-    message: `You received order ${newOrder.id} for "${product.name}". Net payout of ${commInfo.net} ETB will be credited to your Wallet.`,
-    type: 'order',
-    read: false,
-    createdAt: new Date().toISOString(),
-  });
-
-  saveDatabase();
-  res.status(201).json(newOrder);
-});
-
-app.put('/api/orders/:id/status', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  const order = db.orders.find((o) => o.id === req.params.id);
-  if (!order) return res.status(404).json({ error: 'Order not found' });
-
-  const { status } = req.body;
-
-  // 1. Only buyer (receiver) can mark the order as Completed
-  if (status === 'Completed') {
-    if (user.id !== order.buyerId && user.role !== 'admin') {
-      return res.status(403).json({ error: 'Only the buyer (receiver) can mark this order as Completed.' });
-    }
-    if (order.status !== 'Out for delivery' && user.role !== 'admin') {
-      return res.status(400).json({ error: 'You can only mark this order as Completed once the seller has dispatched it (Out for delivery).' });
-    }
-  }
-
-  // 2. Only seller (or admin) can advance the delivery progress to Accepted, Preparing, or Out for delivery
-  const deliveryStages = ['Accepted', 'Preparing', 'Out for delivery'];
-  if (deliveryStages.includes(status)) {
-    if (user.id !== order.sellerId && user.role !== 'admin') {
-      return res.status(403).json({ error: 'Only the seller can advance the delivery progress stages.' });
-    }
-  }
-
-  // 3. Authorization guard & Notification for Cancellation
-  if (status === 'Cancelled') {
-    if (user.id !== order.buyerId && user.id !== order.sellerId && user.role !== 'admin') {
-      return res.status(403).json({ error: 'You are not authorized to cancel this order.' });
-    }
-
-    // Notify seller if buyer cancels
-    if (user.id === order.buyerId) {
-      if (!db.notifications) db.notifications = [];
-      db.notifications.unshift({
-        id: 'notif-cancel-' + Date.now(),
-        userId: order.sellerId,
-        title: '🚨 Order Cancelled by Buyer',
-        message: `Buyer ${order.buyerName} has cancelled Order #${order.id} for "${order.productName}".`,
-        type: 'order',
-        read: false,
-        createdAt: new Date().toISOString(),
-      });
-      sendOfficialEussMessage(
-        order.sellerId,
-        `🚨 ORDER CANCELLED BY BUYER (#${order.id})\nBuyer ${order.buyerName} has cancelled their order for "${order.productName}".`
-      );
-    } else if (user.id === order.sellerId) {
-      if (!db.notifications) db.notifications = [];
-      db.notifications.unshift({
-        id: 'notif-cancel-' + Date.now(),
-        userId: order.buyerId,
-        title: '🚨 Order Cancelled by Seller',
-        message: `Seller ${order.sellerName} has cancelled Order #${order.id} for "${order.productName}".`,
-        type: 'order',
-        read: false,
-        createdAt: new Date().toISOString(),
-      });
-      sendOfficialEussMessage(
-        order.buyerId,
-        `🚨 ORDER CANCELLED BY SELLER (#${order.id})\nSeller ${order.sellerName} has cancelled your order for "${order.productName}".`
-      );
-    }
-  }
-
-  order.status = status;
-  order.updatedAt = new Date().toISOString();
-
-  if (status === 'Completed') {
-    const seller = db.users.find((u) => u.id === order.sellerId);
-    const commInfo = calculateMarketplaceCommission(seller, order.price, db.serviceFeeConfig || SEED_SERVICE_FEE_CONFIG);
-
-    if (seller) {
-      seller.completedOrders += 1;
-      seller.walletBalance = (seller.walletBalance || 0) + commInfo.net;
-
-      const oldRank = seller.sellerRank;
-      seller.sellerRank = recalculateSellerRank(seller);
-      updateSellerProductsRank(seller.id, seller.sellerRank);
-      if (oldRank !== seller.sellerRank) {
-        db.notifications.unshift({
-          id: 'notif-' + Date.now(),
-          userId: seller.id,
-          title: 'Seller Rank Upgraded! 🌟',
-          message: `Congratulations! Your EUS Seller Rank upgraded from ${oldRank} to ${seller.sellerRank}.`,
-          type: 'rank',
-          read: false,
-          createdAt: new Date().toISOString(),
-        });
-      }
-    }
-
-    // Update Transaction status in db
-    if (db.transactions) {
-      const txn = db.transactions.find(t => t.referenceId === order.id);
-      if (txn) {
-        txn.status = 'completed';
-      } else {
-        db.transactions.unshift({
-          id: `TXN-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
-          type: 'marketplace_order',
-          status: 'completed',
-          grossAmount: order.price,
-          commissionRate: commInfo.rate,
-          commissionAmount: commInfo.fee,
-          netAmount: commInfo.net,
-          currency: 'ETB',
-          payerId: order.buyerId,
-          payerName: order.buyerName,
-          payeeId: order.sellerId,
-          payeeName: order.sellerName,
-          referenceId: order.id,
-          createdAt: new Date().toISOString(),
-          notes: `Completed Marketplace Order #${order.id}`
-        });
-      }
-    }
-
-    const buyer = db.users.find((u) => u.id === order.buyerId);
-    postAdminCompletionAnnouncement(order, seller, buyer, commInfo);
-
-    // Send Official Completion Message to Seller & Buyer
-    sendOfficialEussMessage(
-      order.sellerId,
-      `🎉 ORDER COMPLETED & FUNDS CREDITED (#${order.id})\nYour Net Earnings of ${commInfo.net} ETB (Price: ${order.price} ETB - EUS Fee: ${commInfo.fee} ETB) have been added to your EUS Wallet Balance!\nYou can request withdrawal anytime from your Profile Wallet.`
-    );
-
-    sendOfficialEussMessage(
-      order.buyerId,
-      `✅ ORDER COMPLETED (#${order.id})\nYour order for "${order.productName}" has been successfully completed and delivered. Thank you for using EUS Nexus Marketplace!`
-    );
-  }
-
-  db.notifications.unshift({
-    id: 'notif-' + Date.now(),
-    userId: order.buyerId,
-    title: `Order Status: ${status}`,
-    message: `Your order ${order.id} for "${order.productName}" is now ${status}.`,
-    type: 'order',
-    read: false,
-    createdAt: new Date().toISOString(),
-  });
-
-  saveDatabase();
-  res.json(order);
-});
-
-app.post('/api/orders/:id/rate', requireAuth, (req, res) => {
-  const order = db.orders.find((o) => o.id === req.params.id);
-  if (!order) return res.status(404).json({ error: 'Order not found' });
-
-  const { rating, reviewComment } = req.body;
-  if (!rating || rating < 1 || rating > 5) {
-    return res.status(400).json({ error: 'Rating must be a number between 1 and 5.' });
-  }
-
-  order.rating = Number(rating);
-  order.reviewComment = reviewComment || '';
-  order.feedbackApproved = false; // Pending Admin Approval
-  order.updatedAt = new Date().toISOString();
-
-  // Notify Admins to review and approve seller rating
-  db.notifications.unshift({
-    id: 'notif-admin-rate-' + Date.now(),
-    userId: 'u-admin',
-    title: `⭐ New Customer Rating (${order.rating}★) for Seller ${order.sellerName}`,
-    message: `Buyer ${order.buyerName} submitted feedback on Order #${order.id}. Review and approve in Admin Panel to calculate seller rating & rank recognition!`,
-    type: 'rank',
-    read: false,
-    createdAt: new Date().toISOString(),
-  });
-
-  // Notify Seller that feedback was submitted and pending Admin approval
-  db.notifications.unshift({
-    id: 'notif-seller-rate-' + Date.now(),
-    userId: order.sellerId,
-    title: 'Customer Feedback Submitted (Pending Admin Review) ⏳',
-    message: `Buyer ${order.buyerName} left a ${order.rating}★ review for Order #${order.id}. EUS Admin will review and approve your rating & rank update soon.`,
-    type: 'rank',
-    read: false,
-    createdAt: new Date().toISOString(),
-  });
-
-  saveDatabase();
-  res.json(order);
-});
-
-app.put('/api/orders/:id/approve-feedback', requireAuth, (req, res) => {
-  const order = db.orders.find((o) => o.id === req.params.id);
-  if (!order) return res.status(404).json({ error: 'Order not found' });
-
-  if (!order.rating) {
-    return res.status(400).json({ error: 'No rating submitted for this order yet.' });
-  }
-
-  order.feedbackApproved = true;
-  order.updatedAt = new Date().toISOString();
-
-  const seller = db.users.find((u) => u.id === order.sellerId);
-  if (seller) {
-    // 1. Update seller stats automatically upon admin approval
-    seller.reviewsCount = (seller.reviewsCount || 0) + 1;
-    const prevRating = seller.rating || 5.0;
-    const currentTotal = prevRating * (seller.reviewsCount - 1);
-    seller.rating = Number(((currentTotal + Number(order.rating)) / seller.reviewsCount).toFixed(1));
-
-    // Admin recognition unlocks verified status for seller
-    seller.verified = true;
-
-    // 2. Recalculate rank automatically
-    const oldRank = seller.sellerRank;
-    seller.sellerRank = recalculateSellerRank(seller);
-    updateSellerProductsRank(seller.id, seller.sellerRank);
-
-    const buyer = db.users.find((u) => u.id === order.buyerId);
-
-    // 3. Store public review
-    db.reviews.unshift({
-      id: 'rev-' + Date.now(),
-      sellerId: seller.id,
-      buyerId: order.buyerId,
-      buyerName: order.buyerName,
-      buyerAvatar: buyer?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
-      productId: order.productId,
-      rating: order.rating,
-      comment: order.reviewComment || 'Verified sale & service!',
-      categoryScores: { quality: order.rating, communication: order.rating, delivery: order.rating },
-      createdAt: new Date().toISOString(),
-    });
-
-    // 4. Notify Seller of Admin Approval & Recognition
-    db.notifications.unshift({
-      id: 'notif-' + Date.now(),
-      userId: seller.id,
-      title: '🎉 Sale Feedback Approved & Seller Recognized!',
-      message: `EUS Admin approved your ${order.rating}★ rating for Order #${order.id}. Your average rating is now ${seller.rating}★ and your Rank is ${seller.sellerRank}! You are recognized as an Official Verified Seller.`,
-      type: 'rank',
-      read: false,
-      createdAt: new Date().toISOString(),
-    });
-  }
-
-  // Notify Buyer
-  db.notifications.unshift({
-    id: 'notif-buyer-approved-' + Date.now(),
-    userId: order.buyerId,
-    title: 'Review Verified & Published! ✅',
-    message: `Your review for Order #${order.id} has been verified and approved by EUS Admin HQ. Thank you!`,
-    type: 'order',
-    read: false,
-    createdAt: new Date().toISOString(),
-  });
-
-  saveDatabase();
-  res.json(order);
-});
-
-// --- CHATS ---
-
-
-// ==========================================
-// REAL-TIME SSE (Server-Sent Events)
-// ==========================================
-const clients = new Map();
-
-app.get('/api/stream', (req, res) => {
-  const token = req.query.token as string;
-  const userId = token ? (db.tokens as Record<string, string>)[token] : null;
-  if (!userId) {
-    return res.status(401).end();
-  }
+// SSE Real-Time Fallback Stream (supports Cookie & Authorization: Bearer header)
+app.get('/api/realtime/stream', (req, res) => {
+  const authResult = getAuthenticatedUser(req);
+  const currentUser = authResult && authResult.user.status !== 'suspended' ? authResult.user : null;
 
   res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
 
-  // Immediately send initial comment to flush headers
-  res.write(': connected\n\n');
-  if (typeof (res as any).flush === 'function') (res as any).flush();
+  const clientId = 'sse-' + crypto.randomBytes(6).toString('hex');
+  const client: RealtimeClient = {
+    id: clientId,
+    userId: currentUser?.id || null,
+    role: currentUser?.role || 'guest',
+    isAlive: true,
+    send: (serialized: string) => {
+      res.write(`data: ${serialized}\n\n`);
+    },
+    close: () => {
+      try {
+        res.end();
+      } catch {
+        // ignore
+      }
+    },
+  };
 
-  clients.set(userId, res);
+  realtimeClients.add(client);
+  const sinceVersion = Number(req.query.sinceVersion || 0);
+  client.send(
+    JSON.stringify({
+      type: 'connected',
+      transport: 'sse',
+      userId: client.userId,
+      role: client.role,
+      stateVersion: dbStateVersion,
+      syncRequired: sinceVersion > 0 && sinceVersion < dbStateVersion,
+    })
+  );
 
   const heartbeat = setInterval(() => {
-    res.write(':\n\n');
-    if (typeof (res as any).flush === 'function') (res as any).flush();
-  }, 15000);
+    try {
+      res.write(': ping\n\n');
+    } catch {
+      clearInterval(heartbeat);
+      realtimeClients.delete(client);
+    }
+  }, 25_000);
 
   req.on('close', () => {
     clearInterval(heartbeat);
-    clients.delete(userId);
+    realtimeClients.delete(client);
   });
 });
 
-function notifyUser(userId, event, data) {
-  const res = clients.get(userId);
-  if (res) {
-    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-    if (typeof res.flush === 'function') res.flush();
-  }
-}
+app.get('/api/bootstrap', (req, res) => {
+  syncScheduledEvents();
+  const authResult = getAuthenticatedUser(req);
+  const currentUser = authResult && authResult.user.status !== 'suspended' ? authResult.user : null;
+  const sinceVersion = Number(req.query.sinceVersion || 0);
 
-function notifyChatParticipants(chatId, event, data) {
-  const chat = db.chats.find(c => c.id === chatId);
-  if (chat) {
-    if (chat.participants) {
-      chat.participants.forEach(p => notifyUser(p.userId, event, data));
-    } else {
-      if (chat.buyerId) notifyUser(chat.buyerId, event, data);
-      if (chat.sellerId) notifyUser(chat.sellerId, event, data);
-    }
-  }
-}
-
-function ensureServicesAnnouncementChannel(userId: string) {
-  if (!db.chats) db.chats = [];
-  let channel = db.chats.find(c => c.id === 'chat-services-announcements');
-  if (!channel) {
-    channel = {
-      id: 'chat-services-announcements',
-      type: 'group',
-      name: '📣 Services Escrow & Payout Alerts',
-      description: 'Official channel for completed student services awaiting payout, escrow operations, and fee audit alerts.',
-      avatar: 'https://cdn-icons-png.flaticon.com/512/3615/3615924.png', // Official Channel / Megaphone icon
-      isPinned: true,
-      participants: [
-        { userId: 'u-admin', role: 'admin', joinedAt: new Date().toISOString() },
-        { userId: 'u-admin-super', role: 'admin', joinedAt: new Date().toISOString() }
-      ],
-      createdBy: 'u-system',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    } as any;
-    db.chats.push(channel);
-  }
-  
-  const requestingUser = db.users.find(u => u.id === userId);
-  if (requestingUser && requestingUser.role === 'admin') {
-    if (!channel.participants.some(p => p.userId === userId)) {
-      channel.participants.push({ userId, role: 'admin', joinedAt: new Date().toISOString() });
-    }
-  }
-  return channel;
-}
-
-app.get('/api/chats', (req, res) => {
-  const user = getAuthUser(req) || db.users[0];
-  if (!user) return res.status(401).json({ error: 'Unauthorized' });
-
-  // Ensure services announcement channel is created for admins
-  if (user.role === 'admin') {
-    ensureServicesAnnouncementChannel(user.id);
-  }
-
-  const userChats = db.chats.filter(c => {
-    if (c.participants) return c.participants.some(p => p.userId === user.id);
-    return c.buyerId === user.id || c.sellerId === user.id; // legacy fallback
-  });
-
-  const enriched = userChats.map(c => {
-    if (c.type === 'group' || c.type === 'channel') {
-      const unreadCount = db.messages.filter(m => m.chatId === c.id && (!m.isReadBy || !m.isReadBy.includes(user.id)) && m.senderId !== user.id).length;
-      return { ...c, unreadCount };
-    }
-    
-    // Direct chat handling
-    let otherUserId = c.participants ? c.participants.find(p => p.userId !== user.id)?.userId : (c.buyerId === user.id ? c.sellerId : c.buyerId);
-    const otherUser = db.users.find(u => u.id === otherUserId);
-    const unreadCount = db.messages.filter(m => m.chatId === c.id && (!m.isReadBy || !m.isReadBy.includes(user.id)) && m.senderId !== user.id).length;
-    
-    return {
-      ...c,
-      unreadCount,
-      otherUser: otherUser ? cleanUser(otherUser) : null,
-      type: c.type || 'direct'
-    };
-  });
-  
-  res.json(enriched);
-});
-
-app.get('/api/chats/:id/messages', (req, res) => {
-  const user = getAuthUser(req) || db.users[0];
-  const chatId = req.params.id;
-  
-  let chatMsgs = db.messages.filter(m => m.chatId === chatId);
-  
-  if (user) {
-    let updated = false;
-    chatMsgs.forEach(m => {
-      if (m.senderId !== user.id && (!m.isReadBy || !m.isReadBy.includes(user.id))) {
-        if (!m.isReadBy) m.isReadBy = [];
-        m.isReadBy.push(user.id);
-        m.status = 'read';
-        updated = true;
-      }
+  res.setHeader('Cache-Control', 'private, no-cache');
+  if (sinceVersion > 0 && sinceVersion === dbStateVersion) {
+    return res.json({
+      upToDate: true,
+      stateVersion: dbStateVersion,
+      user: currentUser ? cleanUser(currentUser) : null,
     });
-    if (updated) {
-      saveDatabase();
-      notifyChatParticipants(chatId, 'messages_read', { chatId, readBy: user.id });
-    }
   }
 
-  res.json(chatMsgs);
+  const isAdmin = currentUser?.role === 'admin';
+  const visibleEvents = db.events
+    .filter((e) => (isAdmin ? true : e.status === 'published' || e.status === 'completed'))
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  const activePaymentMethods = db.paymentMethods
+    .filter((m) => m.isActive)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const memoriesLimit = Math.min(200, Math.max(10, Number(req.query.memoriesLimit || 60)));
+  const allVisibleMemories = db.memories
+    .filter((m) => !m.isHidden)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const visibleMemories = allVisibleMemories.slice(0, memoriesLimit).map((m) => ({
+    ...m,
+    comments: [...(idx.commentsByMemoryId.get(m.id) || [])].sort((a, b) =>
+      a.createdAt.localeCompare(b.createdAt)
+    ),
+  }));
+
+  const activeCategories = (db.categories || [])
+    .filter((c) => c.isActive)
+    .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
+
+  const activeAudiences = (db.audiences || []).filter((a) => a.isActive);
+
+  if (!currentUser) {
+    return res.json({
+      stateVersion: dbStateVersion,
+      user: null,
+      events: visibleEvents,
+      categories: activeCategories,
+      audiences: activeAudiences,
+      paymentMethods: activePaymentMethods,
+      memories: visibleMemories,
+      hasMoreMemories: allVisibleMemories.length > visibleMemories.length,
+      orders: [],
+      tickets: [],
+      notifications: [],
+      announcements: [],
+      settings: db.platformSettings,
+    });
+  }
+
+  const userOrders = db.orders
+    .filter((o) => o.userId === currentUser.id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  const userTickets = db.tickets
+    .filter((t) => t.userId === currentUser.id)
+    .sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
+
+  const userNotifications = db.notifications
+    .filter((n) => n.userId === currentUser.id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  const userAnnouncements = db.announcements
+    .filter((a) => a.targetAudience === 'all' || (Array.isArray(a.targetUserIds) && a.targetUserIds.includes(currentUser.id)))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  res.json({
+    stateVersion: dbStateVersion,
+    user: cleanUser(currentUser),
+    events: visibleEvents,
+    categories: activeCategories,
+    audiences: activeAudiences,
+    paymentMethods: activePaymentMethods,
+    memories: visibleMemories,
+    hasMoreMemories: allVisibleMemories.length > visibleMemories.length,
+    orders: userOrders,
+    tickets: userTickets,
+    notifications: userNotifications,
+    announcements: userAnnouncements,
+    settings: db.platformSettings,
+  });
 });
 
-app.post('/api/chats/:id/messages', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  const chatId = req.params.id;
-  const { text, mediaUrl, imageUrl, mediaType, replyToId, sharedItem } = req.body;
+// ---------------------------------------------------------------------------
+// Auth Routes
+// ---------------------------------------------------------------------------
+app.get('/api/auth/me', (req, res) => {
+  const authResult = getAuthenticatedUser(req);
+  if (!authResult) {
+    return res.status(401).json({ error: 'Not authenticated' });
+  }
+  if (authResult.user.status === 'suspended') {
+    return res.status(403).json({ error: 'Account suspended' });
+  }
+  res.json({ user: cleanUser(authResult.user) });
+});
 
-  const msg = {
-    id: 'msg-' + Date.now(),
-    chatId,
-    senderId: user.id,
-    senderName: user.name,
-    senderAvatar: user.avatar,
-    text: text || '',
-    mediaUrl: mediaUrl || imageUrl,
-    imageUrl: imageUrl || mediaUrl,
-    mediaType: mediaType || (imageUrl ? 'image' : undefined),
-    replyToId,
-    sharedItem,
-    isReadBy: [user.id],
-    status: 'sent' as any,
-    timestamp: new Date().toISOString()
+app.post('/api/auth/register', (req, res) => {
+  const { fullName, username, email, phone, password, confirmPassword } = req.body || {};
+
+  const cleanFullName = String(fullName || '').trim();
+  const cleanUsername = String(username || '').trim().replace(/^@/, '');
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanPhone = String(phone || '').trim();
+  const rawPassword = String(password || '');
+  const rawConfirm = String(confirmPassword || '');
+
+  if (!cleanFullName || cleanFullName.length < 2 || cleanFullName.length > 100) {
+    return res.status(400).json({ error: 'Full name is required (2–100 characters).' });
+  }
+  if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(cleanUsername)) {
+    return res.status(400).json({ error: 'Username must be 3–30 characters using letters, numbers, underscores, dots, or hyphens.' });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return res.status(400).json({ error: 'Please provide a valid email address.' });
+  }
+  const phoneDigits = cleanPhone.replace(/\D/g, '');
+  if (phoneDigits.length < 9 || phoneDigits.length > 15) {
+    return res.status(400).json({ error: 'Please provide a valid phone number (9–15 digits).' });
+  }
+  if (rawPassword.length < 8) {
+    return res.status(400).json({ error: 'Password must be at least 8 characters long.' });
+  }
+  if (rawPassword !== rawConfirm) {
+    return res.status(400).json({ error: 'Password and password confirmation do not match.' });
+  }
+
+  const emailTaken = idx.usersByEmail.has(cleanEmail);
+  if (emailTaken) {
+    return res.status(409).json({ error: 'An account with this email address already exists.' });
+  }
+  const usernameTaken = idx.usersByUsername.has(cleanUsername.toLowerCase());
+  if (usernameTaken) {
+    return res.status(409).json({ error: 'This username is already taken.' });
+  }
+
+  const { salt, passwordHash } = hashPassword(rawPassword);
+  const verificationCode = String(crypto.randomInt(100000, 999999));
+  const nowIso = new Date().toISOString();
+
+  const newUser: StoredUser = {
+    id: 'usr-' + Date.now() + '-' + crypto.randomBytes(4).toString('hex'),
+    fullName: cleanFullName,
+    username: cleanUsername,
+    email: cleanEmail,
+    phone: cleanPhone,
+    passwordHash,
+    salt,
+    role: 'user',
+    status: 'active',
+    emailVerified: false,
+    phoneVerified: false,
+    verificationCodeHash: sha256(verificationCode),
+    verificationExpiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+    resetCodeHash: null,
+    resetExpiresAt: null,
+    avatar: '',
+    bio: '',
+    city: 'Addis Ababa',
+    preferences: { theme: 'dark', emailNotifications: true },
+    createdAt: nowIso,
+    lastActiveAt: nowIso,
   };
 
-  if (!db.messages) db.messages = [];
-  db.messages.push(msg);
+  db.users.push(newUser);
+  indexUpsertUser(newUser);
+  createUserNotification(
+    newUser.id,
+    'Welcome to DYNAMIC EVENTS',
+    'Your member account is ready. Explore upcoming events, book passes, and share moments.',
+    'system'
+  );
+  logActivity(newUser.id, newUser.fullName, 'USER_REGISTERED', 'user', newUser.id, `New member @${newUser.username} registered.`);
 
-  const chat = db.chats.find(c => c.id === chatId);
-  if (chat) {
-    chat.lastMessage = text || (sharedItem ? `Shared ${sharedItem.type}: ${sharedItem.title}` : 'Sent an attachment');
-    chat.updatedAt = msg.timestamp;
-  }
-  
-  saveDatabase();
-  
-  notifyChatParticipants(chatId, 'new_message', msg);
-  
-  res.json({ success: true, message: msg });
+  const rawToken = createSession(newUser.id);
+  saveDatabaseSync();
+  setSessionCookie(req, res, rawToken);
+  broadcastToAdmins({ type: 'user:registered', user: cleanUser(newUser) });
+  scheduleAdminOverviewBroadcast();
+
+  res.status(201).json({
+    user: cleanUser(newUser),
+    token: rawToken,
+  });
 });
 
-app.post('/api/share/send', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  const { recipientUserIds = [], groupIds = [], item, note } = req.body;
+app.post('/api/auth/login', (req, res) => {
+  const { identifier, password } = req.body || {};
+  const cleanId = String(identifier || '').trim().toLowerCase();
+  const rawPassword = String(password || '');
 
-  if (!item || !item.id || !item.title) {
-    return res.status(400).json({ error: 'Valid item object with id and title is required.' });
+  if (!cleanId || !rawPassword) {
+    return res.status(400).json({ error: 'Email or username and password are required.' });
   }
 
-  const sentMessages: any[] = [];
-  const now = new Date().toISOString();
+  const user = idx.usersByEmail.get(cleanId) || idx.usersByUsername.get(cleanId);
 
-  // 1. Direct messages to individual members
-  for (const targetUserId of recipientUserIds) {
-    if (!targetUserId || targetUserId === user.id) continue;
+  if (!user || !verifyPassword(rawPassword, user)) {
+    return res.status(401).json({ error: 'Invalid credentials. Check your email/username and password.' });
+  }
 
-    let chat = (db.chats || []).find(c => 
-      (c.type === 'direct' || !c.type) && 
-      ((c.buyerId === user.id && c.sellerId === targetUserId) || 
-       (c.buyerId === targetUserId && c.sellerId === user.id) ||
-       (c.participants && c.participants.some(p => p.userId === user.id) && c.participants.some(p => p.userId === targetUserId)))
+  if (user.status === 'suspended') {
+    return res.status(403).json({ error: 'Your account has been suspended by an administrator.' });
+  }
+
+  user.lastActiveAt = new Date().toISOString();
+  const rawToken = createSession(user.id);
+  saveDatabaseSync(false);
+  setSessionCookie(req, res, rawToken);
+
+  res.json({ user: cleanUser(user), token: rawToken });
+});
+
+app.post('/api/auth/google', async (req, res) => {
+  const { idToken } = req.body || {};
+  if (!idToken || typeof idToken !== 'string') {
+    return res.status(400).json({ error: 'Google ID token is required.' });
+  }
+  try {
+    const decoded = await adminAuth.verifyIdToken(idToken);
+    if (!decoded.email || !decoded.email_verified) {
+      return res.status(401).json({ error: 'Verified Google email is required.' });
+    }
+    const cleanEmail = decoded.email.toLowerCase();
+    let user = idx.usersByEmail.get(cleanEmail);
+    const nowIso = new Date().toISOString();
+
+    if (!user) {
+      const baseUsername = cleanEmail.split('@')[0].replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 20) || 'member';
+      let candidate = baseUsername;
+      if (idx.usersByUsername.has(candidate.toLowerCase())) {
+        candidate = `${baseUsername}_${crypto.randomInt(100, 999)}`;
+      }
+      const { salt, passwordHash } = hashPassword(crypto.randomBytes(24).toString('hex'));
+      user = {
+        id: 'usr-' + Date.now() + '-' + crypto.randomBytes(4).toString('hex'),
+        fullName: decoded.name || cleanEmail.split('@')[0],
+        username: candidate,
+        email: cleanEmail,
+        phone: '+251 900 000 000',
+        passwordHash,
+        salt,
+        role: cleanEmail === BOOTSTRAPPED_ADMIN_EMAIL ? 'admin' : 'user',
+        status: 'active',
+        emailVerified: true,
+        phoneVerified: false,
+        avatar: decoded.picture || '',
+        bio: '',
+        city: 'Addis Ababa',
+        preferences: { theme: 'dark', emailNotifications: true },
+        createdAt: nowIso,
+        lastActiveAt: nowIso,
+      };
+      db.users.push(user);
+      indexUpsertUser(user);
+      logActivity(user.id, user.fullName, 'USER_GOOGLE_REGISTERED', 'user', user.id, `Signed up via Google (${cleanEmail}).`);
+      broadcastToAdmins({ type: 'user:registered', user: cleanUser(user) });
+      scheduleAdminOverviewBroadcast();
+    } else {
+      if (user.status === 'suspended') {
+        return res.status(403).json({ error: 'Your account has been suspended by an administrator.' });
+      }
+      user.emailVerified = true;
+      user.lastActiveAt = nowIso;
+      if (!user.avatar && decoded.picture) user.avatar = decoded.picture;
+      if (cleanEmail === BOOTSTRAPPED_ADMIN_EMAIL) user.role = 'admin';
+    }
+
+    const rawToken = createSession(user.id);
+    saveDatabaseSync(false);
+    setSessionCookie(req, res, rawToken);
+    res.json({ user: cleanUser(user), token: rawToken });
+  } catch {
+    res.status(401).json({ error: 'Unable to verify Google Sign-In token.' });
+  }
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  const rawToken = extractSessionToken(req);
+  if (rawToken) {
+    const hash = sha256(rawToken);
+    idx.sessionsByHash.delete(hash);
+    db.sessions = db.sessions.filter((s) => s.tokenHash !== hash);
+    saveDatabaseSync(false);
+  }
+  clearSessionCookie(req, res);
+  res.json({ success: true });
+});
+
+app.post('/api/auth/verify/send', requireAuth, (req, res) => {
+  const user = (req as any).user as StoredUser;
+  const code = String(crypto.randomInt(100000, 999999));
+  user.verificationCodeHash = sha256(code);
+  user.verificationExpiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+  saveDatabaseSync();
+  res.json({
+    success: true,
+    message: 'A 6-digit verification code has been generated.',
+    previewCode: code,
+  });
+});
+
+app.post('/api/auth/verify/confirm', requireAuth, (req, res) => {
+  const user = (req as any).user as StoredUser;
+  const { code, channel } = req.body || {};
+  const cleanCode = String(code || '').trim();
+  if (!user.verificationCodeHash || !user.verificationExpiresAt || Date.parse(user.verificationExpiresAt) < Date.now()) {
+    return res.status(400).json({ error: 'Verification code expired. Please request a new code.' });
+  }
+  if (sha256(cleanCode) !== user.verificationCodeHash) {
+    return res.status(400).json({ error: 'Invalid verification code.' });
+  }
+  if (channel === 'phone') {
+    user.phoneVerified = true;
+  } else {
+    user.emailVerified = true;
+  }
+  user.verificationCodeHash = null;
+  user.verificationExpiresAt = null;
+  saveDatabaseSync();
+  res.json({ user: cleanUser(user) });
+});
+
+app.post('/api/auth/forgot-password', (req, res) => {
+  const { identifier } = req.body || {};
+  const cleanId = String(identifier || '').trim().toLowerCase();
+  if (!cleanId) {
+    return res.status(400).json({ error: 'Please enter your email address or username.' });
+  }
+
+  const requesterKey = crypto.randomBytes(24).toString('hex');
+  const requestId = 'pwr-' + Date.now() + '-' + crypto.randomBytes(4).toString('hex');
+  const nowIso = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+  const user = db.users.find(
+    (u) => u.email.toLowerCase() === cleanId || u.username.toLowerCase() === cleanId
+  );
+
+  if (!user || user.status === 'suspended') {
+    return res.json({
+      success: true,
+      requestId,
+      requesterKey,
+      status: 'pending',
+      message: 'Password recovery request submitted. Please wait for an administrator to approve your request.',
+    });
+  }
+
+  if (!Array.isArray(db.passwordRecoveryRequests)) db.passwordRecoveryRequests = [];
+  // Supersede previous pending requests for this same user
+  for (const prev of db.passwordRecoveryRequests) {
+    if (prev.userId === user.id && prev.status === 'pending') {
+      prev.status = 'rejected';
+      prev.reviewNote = 'Superseded by a newer recovery request.';
+      prev.reviewedAt = nowIso;
+    }
+  }
+
+  const reqRecord = {
+    id: requestId,
+    userId: user.id,
+    userName: user.fullName,
+    userUsername: user.username,
+    userEmail: user.email,
+    userPhone: user.phone,
+    status: 'pending',
+    requesterKeyHash: sha256(requesterKey),
+    approvalCodeHash: null as string | null,
+    requestedAt: nowIso,
+    expiresAt,
+  };
+  db.passwordRecoveryRequests.unshift(reqRecord);
+  if (db.passwordRecoveryRequests.length > 500) {
+    db.passwordRecoveryRequests = db.passwordRecoveryRequests.slice(0, 500);
+  }
+
+  for (const admin of db.users.filter((u) => u.role === 'admin' && u.status === 'active')) {
+    createUserNotification(
+      admin.id,
+      `Password Reset Approval Needed`,
+      `${user.fullName} (@${user.username}) requested a password reset. Open User Management to approve or reject.`,
+      'system',
+      reqRecord.id
     );
-
-    if (!chat) {
-      chat = {
-        id: 'chat-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
-        type: 'direct',
-        participants: [
-          { userId: user.id, joinedAt: now },
-          { userId: targetUserId, joinedAt: now }
-        ],
-        buyerId: user.id,
-        sellerId: targetUserId,
-        createdBy: user.id,
-        updatedAt: now
-      };
-      if (!db.chats) db.chats = [];
-      db.chats.push(chat);
-    }
-
-    const shareSummaryText = note ? note : `Shared ${item.type || 'content'}: "${item.title}"`;
-
-    const msg = {
-      id: 'msg-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
-      chatId: chat.id,
-      senderId: user.id,
-      senderName: user.name,
-      senderAvatar: user.avatar,
-      receiverId: targetUserId,
-      text: shareSummaryText,
-      sharedItem: item,
-      isReadBy: [user.id],
-      status: 'sent' as any,
-      timestamp: now
-    };
-
-    if (!db.messages) db.messages = [];
-    db.messages.push(msg);
-
-    chat.lastMessage = shareSummaryText;
-    chat.updatedAt = now;
-
-    sentMessages.push(msg);
-    notifyChatParticipants(chat.id, 'new_message', msg);
   }
+  logActivity(
+    user.id,
+    user.fullName,
+    'PASSWORD_RECOVERY_REQUESTED',
+    'user',
+    user.id,
+    `Submitted password recovery request (${reqRecord.id}).`
+  );
+  saveDatabaseSync();
 
-  // 2. Group messages
-  for (const groupId of groupIds) {
-    const chat = (db.chats || []).find(c => c.id === groupId || (c as any).groupId === groupId);
-    if (chat) {
-      const shareSummaryText = note ? note : `Shared ${item.type || 'content'}: "${item.title}"`;
-      const msg = {
-        id: 'msg-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
-        chatId: chat.id,
-        senderId: user.id,
-        senderName: user.name,
-        senderAvatar: user.avatar,
-        text: shareSummaryText,
-        sharedItem: item,
-        isReadBy: [user.id],
-        status: 'sent' as any,
-        timestamp: now
-      };
-
-      if (!db.messages) db.messages = [];
-      db.messages.push(msg);
-
-      chat.lastMessage = shareSummaryText;
-      chat.updatedAt = now;
-
-      sentMessages.push(msg);
-      notifyChatParticipants(chat.id, 'new_message', msg);
-    }
-  }
-
-  // 3. Increment share counter on source item if applicable
-  const totalSharesCount = recipientUserIds.length + groupIds.length;
-  if (totalSharesCount > 0) {
-    if (item.type === 'clip' || item.type === 'reel') {
-      const clip = (db.reels || []).find(r => r.id === item.id);
-      if (clip) clip.sharesCount = (clip.sharesCount || 0) + totalSharesCount;
-    } else if (item.type === 'post') {
-      const post = (db.posts || []).find(p => p.id === item.id);
-      if (post) post.sharesCount = (post.sharesCount || 0) + totalSharesCount;
-    } else if (item.type === 'product') {
-      const prod = (db.products || []).find(p => p.id === item.id);
-      if (prod) (prod as any).sharesCount = ((prod as any).sharesCount || 0) + totalSharesCount;
-    }
-  }
-
-  saveDatabase();
+  const cleanedReq = cleanRecoveryRequest(reqRecord);
+  broadcastToAdmins({ type: 'password_recovery:created', request: cleanedReq });
+  scheduleAdminOverviewBroadcast();
 
   res.json({
     success: true,
-    count: totalSharesCount,
-    sentMessages
+    requestId,
+    requesterKey,
+    status: 'pending',
+    message: 'Password recovery request sent to administrators. Once approved, this screen will unlock so you can set a new password.',
   });
 });
 
-app.post('/api/chats/start', requireAuth, (req, res) => {
-  const user = (req as any).user;
-  const { type, name, description, avatar, targetUserId, initialMessage, isPinned, requestId, serviceTitle } = req.body;
-  
-  if (type === 'direct' && (!targetUserId || !targetUserId.startsWith('u-'))) {
-    return res.status(400).json({ error: 'Invalid target user ID. Chats must be between users (u-XXX).' });
+app.get('/api/auth/forgot-password/status', (req, res) => {
+  const requestId = String(req.query.requestId || '').trim();
+  const key = String(req.query.key || '').trim();
+  if (!requestId || !key) {
+    return res.status(400).json({ error: 'Recovery request credentials required.' });
   }
 
-  let chat;
-  
-  if (type === 'direct') {
-    // Check existing
-    chat = db.chats.find(c => 
-      (c.type === 'direct' || !c.type) && 
-      ((c.buyerId === user.id && c.sellerId === targetUserId) || 
-       (c.buyerId === targetUserId && c.sellerId === user.id) ||
-       (c.participants && c.participants.some(p => p.userId === user.id) && c.participants.some(p => p.userId === targetUserId)))
-    );
-    if (chat) {
-      if (requestId) chat.requestId = requestId;
-      if (serviceTitle) chat.serviceTitle = serviceTitle;
-    }
-  }
-  
-  if (!chat) {
-    chat = {
-      id: 'chat-' + Date.now(),
-      type: type || 'direct',
-      participants: type === 'direct' 
-        ? [{userId: user.id, joinedAt: new Date().toISOString()}, {userId: targetUserId, joinedAt: new Date().toISOString()}]
-        : [{userId: user.id, role: 'admin', joinedAt: new Date().toISOString()}],
-      name,
-      description,
-      avatar,
-      isPinned,
-      requestId,
-      serviceTitle,
-      createdBy: user.id,
-      updatedAt: new Date().toISOString()
-    };
-    if (!db.chats) db.chats = [];
-    db.chats.push(chat);
-  }
-  
-  if (initialMessage) {
-    const msg = {
-      id: 'msg-' + Date.now(),
-      chatId: chat.id,
-      senderId: user.id,
-      senderName: user.name,
-      text: initialMessage,
-      isReadBy: [user.id],
-      status: 'sent' as any,
-      timestamp: new Date().toISOString()
-    };
-    db.messages.push(msg);
-    chat.lastMessage = initialMessage;
-    chat.updatedAt = msg.timestamp;
-  }
-  
-  saveDatabase();
-  notifyChatParticipants(chat.id, 'new_chat', chat);
-  
-  res.json({ success: true, chat });
-});
-
-app.delete('/api/chats/:id', requireAuth, (req, res) => {
-  const chatId = req.params.id;
-  
-  const chatIndex = db.chats.findIndex(c => c.id === chatId);
-  if (chatIndex === -1) return res.status(404).json({ error: 'Chat not found' });
-  
-  // Delete chat and messages
-  db.chats.splice(chatIndex, 1);
-  db.messages = db.messages.filter(m => m.chatId !== chatId);
-  
-  saveDatabase();
-  notifyChatParticipants(chatId, 'new_chat', { chatId, deleted: true });
-  res.json({ success: true });
-});
-
-app.post('/api/chats/:id/typing', (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = token ? db.tokens[token] : null;
-  if (userId) {
-    notifyChatParticipants(req.params.id, 'typing', { chatId: req.params.id, userId });
-  }
-  res.json({ success: true });
-});
-
-
-
-// --- ADMIN CONTROL ---
-app.post('/api/admin/notifications', requireAdmin, (req, res) => {
-  const { userId, title, message } = req.body;
-  if (!title || !message) {
-    return res.status(400).json({ error: 'Title and message are required.' });
+  const record = (db.passwordRecoveryRequests || []).find((r) => r.id === requestId);
+  if (!record || record.requesterKeyHash !== sha256(key)) {
+    return res.json({ status: 'pending' });
   }
 
-  const newNotifs: NotificationItem[] = [];
-
-  if (userId && userId !== 'ALL') {
-    // Send to specific user
-    const target = db.users.find((u) => u.id === userId);
-    if (!target) return res.status(404).json({ error: 'User not found' });
-    const notif: NotificationItem = {
-      id: 'notif-admin-msg-' + Date.now(),
-      userId: target.id,
-      title,
-      message,
-      type: 'system',
-      read: false,
-      createdAt: new Date().toISOString(),
-    };
-    newNotifs.push(notif);
-  } else {
-    // Send to all users
-    db.users.forEach((u) => {
-      newNotifs.push({
-        id: 'notif-admin-msg-' + Date.now() + '-' + u.id,
-        userId: u.id,
-        title,
-        message,
-        type: 'system',
-        read: false,
-        createdAt: new Date().toISOString(),
-      });
-    });
+  if (Date.parse(record.expiresAt) < Date.now() && (record.status === 'pending' || record.status === 'approved')) {
+    record.status = 'rejected';
+    record.reviewNote = 'Recovery request expired. Please submit a new request.';
+    saveDatabaseSync(false);
   }
 
-  // Prepend notifications
-  db.notifications = [...newNotifs, ...db.notifications];
-  saveDatabase();
-
-  res.status(201).json({ message: 'Notifications sent successfully', count: newNotifs.length });
-});
-
-app.get('/api/admin/finance/config', requireAdmin, (req, res) => {
-  res.json({ config: db.serviceFeeConfig || SEED_SERVICE_FEE_CONFIG });
-});
-
-app.post('/api/admin/finance/config', requireAdmin, (req, res) => {
-  const user = (req as any).user;
-  const newConfig = req.body;
-  
-  db.serviceFeeConfig = {
-    ...db.serviceFeeConfig,
-    ...newConfig,
-    updatedAt: new Date().toISOString(),
-    updatedBy: user.id
-  };
-  
-  const log: FinancialAuditLog = {
-    id: 'FLOG-' + Date.now(),
-    type: 'commission_change',
-    actorId: user.id,
-    currency: 'ETB',
-    details: `Commission configuration updated. Default Rate: ${db.serviceFeeConfig.defaultCommissionRate}%`,
-    timestamp: new Date().toISOString()
-  };
-  
-  if (!db.financialAuditLogs) db.financialAuditLogs = [];
-  db.financialAuditLogs.push(log);
-  
-  saveDatabase();
-  res.json({ success: true, config: db.serviceFeeConfig });
-});
-
-app.get('/api/admin/finance/audit-logs', requireAdmin, (req, res) => {
-  res.json({ logs: db.financialAuditLogs || [] });
-});
-
-app.get('/api/admin/finance/dashboard', requireAdmin, (req, res) => {
-  const escrowTotal = db.serviceRequests?.filter(r => r.escrowStatus === 'funded').reduce((sum, r) => sum + (r.escrowAmount || 0), 0) || 0;
-  const revenueTotal = db.revenueWallet?.totalCommissions || 0;
-  const pendingPayouts = db.payoutRequests?.filter(p => p.status === 'pending').reduce((sum, p) => sum + p.amount, 0) || 0;
-  
-  const dailyEarnings = db.transactions?.filter(t => t.type === 'marketplace_order' || t.type === 'employee_service').length || 0;
-  
   res.json({
-    summary: {
-      totalEscrow: escrowTotal,
-      platformRevenue: revenueTotal,
-      pendingPayouts,
-      dailyTransactions: dailyEarnings
-    },
-    auditLogs: (db.financialAuditLogs || []).slice(-20).reverse()
+    status: record.status,
+    reviewNote: record.reviewNote,
+    expiresAt: record.expiresAt,
   });
 });
 
-app.get('/api/admin/stats', requireAdmin, (req, res) => {
-  const totalUsers = db.users.length;
-  const activeListings = db.products.filter((p) => p.isApproved).length;
-  const pendingApprovalsCount = db.products.filter((p) => !p.isApproved).length;
-  const totalPostsCount = (db.posts || []).length;
-  const totalCommunitiesCount = (db.communities || []).length;
-  const pendingReportsCount = (db.reports || []).filter((r) => r.status === 'pending').length;
-  const ordersToday = db.orders.length;
-  const monthlyRevenueEtb = db.orders.reduce((acc, curr) => acc + curr.price, 0);
+app.post('/api/auth/reset-password', (req, res) => {
+  const { requestId, requesterKey, identifier, code, newPassword, confirmPassword } = req.body || {};
+  const rawNew = String(newPassword || '');
+  const rawConfirm = String(confirmPassword || '');
 
-  const stats: AdminAnalytics = {
-    totalUsers: totalUsers + 12440,
-    activeListings: activeListings + 3880,
-    totalPostsCount: totalPostsCount + 5400,
-    totalCommunitiesCount: totalCommunitiesCount + 18,
-    ordersToday: ordersToday + 143,
-    monthlyRevenueEtb: monthlyRevenueEtb + 245000,
-    pendingApprovalsCount,
-    pendingReportsCount,
-    growthStats: {
-      usersGrowth: '+12%',
-      listingsGrowth: '+5%',
-      ordersGrowth: '+24%',
-      revenueGrowth: '+18%',
-      communityGrowth: '+34%',
-    },
-  };
-
-  res.json(stats);
-});
-
-app.get('/api/admin/users', requireAdmin, (req, res) => {
-  const list = db.users.map(u => {
-    const cleaned = cleanUser(u) as any;
-    cleaned.rawPassword = u.rawPassword || 'euss1234';
-    return cleaned;
-  });
-  res.json(list);
-});
-
-app.get('/api/admin/password-resets', requireAdmin, (req, res) => {
-  if (!db.passwordResets) db.passwordResets = [];
-  res.json(db.passwordResets);
-});
-
-app.put('/api/admin/users/:id/password', requireAdmin, (req, res) => {
-  const userId = req.params.id;
-  const { newPassword } = req.body;
-  if (!newPassword) {
-    return res.status(400).json({ error: 'New password is required.' });
+  if (rawNew.length < 6) {
+    return res.status(400).json({ error: 'New password must be at least 6 characters long.' });
+  }
+  if (rawNew !== rawConfirm) {
+    return res.status(400).json({ error: 'New password and confirmation do not match.' });
   }
 
-  const target = db.users.find(u => u.id === userId);
-  if (!target) {
-    return res.status(404).json({ error: 'User not found.' });
-  }
+  let user: StoredUser | undefined;
+  let approvedRecord: any = null;
 
-  const { salt, passwordHash } = createPasswordFields(newPassword);
-  target.salt = salt;
-  target.passwordHash = passwordHash;
-  target.rawPassword = newPassword;
-
-  if (db.passwordResets) {
-    db.passwordResets.forEach(r => {
-      if (r.userId === target.id && r.status === 'pending') {
-        r.status = 'fulfilled';
-        r.newPassword = newPassword;
-        r.fulfilledAt = new Date().toISOString();
-      }
-    });
-  }
-
-  saveDatabase();
-  res.json({ success: true, message: `Password for ${target.name} updated successfully.` });
-});
-
-// Admin Accounts Management
-app.get('/api/admin/accounts', requireAdmin, (req, res) => {
-  const requester = (req as any).user as UserRecord;
-  const admins = db.users
-    .filter((u) => u.role === 'admin')
-    .map((u) => {
-      const cleaned = cleanUser(u) as any;
-      if (requester.isOwner) {
-        cleaned.rawPassword = u.rawPassword;
-      }
-      return cleaned;
-    });
-  res.json(admins);
-});
-
-app.post('/api/admin/create-admin', requireOwner, (req, res) => {
-  const { name, email, password, phone } = req.body;
-  if (!email || !name || !password) {
-    return res.status(400).json({ error: 'Name, email, and password are required.' });
-  }
-
-  const existing = db.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
-  if (existing) {
-    if (existing.role === 'admin') {
-      return res.status(400).json({ error: 'An admin account with this email already exists.' });
-    }
-    // Promote user to admin
-    existing.role = 'admin';
-    const { salt, passwordHash } = createPasswordFields(password);
-    existing.salt = salt;
-    existing.passwordHash = passwordHash;
-    existing.rawPassword = password;
-    saveDatabase();
-    return res.json({ message: 'Promoted existing user to Admin', user: cleanUser(existing) });
-  }
-
-  const { salt, passwordHash } = createPasswordFields(password);
-  const newAdmin: UserRecord = {
-    id: 'u-admin-' + Date.now(),
-    name,
-    email,
-    phone: phone || '+251 91 000 0000',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
-    role: 'admin',
-    dormLocation: { block: 'Admin HQ', building: 'Campus Center', room: 'Suite Admin' },
-    sellerRank: 'Diamond',
-    verified: true,
-    completedOrders: 0,
-    rating: 5.0,
-    reviewsCount: 0,
-    responseSpeed: 'Instant',
-    complaints: 0,
-    isSuspended: false,
-    createdAt: new Date().toISOString().split('T')[0],
-    salt,
-    passwordHash,
-    rawPassword: password,
-  };
-
-  db.users.push(newAdmin);
-  saveDatabase();
-  res.status(201).json({ message: 'New Admin created successfully', user: cleanUser(newAdmin) });
-});
-
-app.delete('/api/admin/accounts/:id', requireOwner, (req, res) => {
-  const { id } = req.params;
-  const adminIndex = db.users.findIndex((u) => u.id === id && u.role === 'admin');
-  
-  if (adminIndex === -1) {
-    return res.status(404).json({ error: 'Admin account not found.' });
-  }
-
-  const targetAdmin = db.users[adminIndex];
-  if (targetAdmin.isOwner) {
-    return res.status(403).json({ error: 'Cannot remove the Chief Owner (Platform Root).' });
-  }
-
-  db.users.splice(adminIndex, 1);
-  saveDatabase();
-  res.json({ message: 'Admin account removed successfully.' });
-});
-
-app.put('/api/admin/update-password', requireOwner, (req, res) => {
-  const { userId, newPassword } = req.body;
-  if (!userId || !newPassword) {
-    return res.status(400).json({ error: 'User ID and new password are required.' });
-  }
-
-  const target = db.users.find((u) => u.id === userId && u.role === 'admin');
-  if (!target) return res.status(404).json({ error: 'Admin account not found.' });
-
-  const { salt, passwordHash } = createPasswordFields(newPassword);
-  target.salt = salt;
-  target.passwordHash = passwordHash;
-  target.rawPassword = newPassword;
-  saveDatabase();
-
-  res.json({ success: true, message: `Password for ${target.name} updated successfully.` });
-});
-
-app.put('/api/admin/users/:id', requireAdmin, (req, res) => {
-  const u = db.users.find((usr) => usr.id === req.params.id);
-  if (!u) return res.status(404).json({ error: 'User not found' });
-
-  const { isSuspended, verified, sellerRank } = req.body;
-  if (isSuspended !== undefined) u.isSuspended = isSuspended;
-  if (verified !== undefined) u.verified = verified;
-  if (sellerRank !== undefined) u.sellerRank = sellerRank;
-
-  saveDatabase();
-  res.json(cleanUser(u));
-});
-
-app.delete('/api/admin/remove-admin/:id', requireAdmin, (req, res) => {
-  const adminId = req.params.id;
-  const targetIndex = db.users.findIndex((u) => u.id === adminId && u.role === 'admin');
-  if (targetIndex === -1) {
-    return res.status(404).json({ error: 'Admin account not found.' });
-  }
-
-  // Demote to student
-  const target = db.users[targetIndex];
-  target.role = 'student';
-  saveDatabase();
-
-  addAuditLog(req, 'Demoted Admin', `Demoted ${target.name} (${target.email}) back to student role.`, 'warning');
-  res.json({ message: `Revoked admin privileges for ${target.name}.`, user: cleanUser(target) });
-});
-
-app.get('/api/admin/orders', requireAdmin, (req, res) => {
-  const richOrders = db.orders.map((ord) => {
-    const product = db.products.find((p) => p.id === ord.productId);
-    const buyer = db.users.find((u) => u.id === ord.buyerId);
-    const seller = db.users.find((u) => u.id === ord.sellerId);
-    return {
-      ...ord,
-      productName: product?.name || ord.productName,
-      productImage: product?.photos?.[0] || 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=300&q=80',
-      buyerName: buyer?.name || ord.buyerName,
-      buyerPhone: buyer?.phone || '+251 91 123 4567',
-      sellerName: seller?.name || ord.sellerName,
-      sellerPhone: seller?.phone || '+251 91 987 6543',
-    };
-  });
-  res.json(richOrders);
-});
-
-app.put('/api/admin/orders/:id/status', requireAdmin, (req, res) => {
-  const { status } = req.body;
-  const order = db.orders.find((o) => o.id === req.params.id);
-  if (!order) return res.status(404).json({ error: 'Order not found.' });
-
-  const oldStatus = order.status;
-  order.status = status;
-  saveDatabase();
-
-  addAuditLog(
-    req,
-    'Order Status Override',
-    `Updated Order #${order.id.slice(-6)} status from '${oldStatus}' to '${status}'.`,
-    'info'
-  );
-
-  res.json(order);
-});
-
-// Audit Logs Endpoint
-let systemAuditLogs: Array<{
-  id: string;
-  timestamp: string;
-  adminName: string;
-  action: string;
-  details: string;
-  type: 'info' | 'warning' | 'security' | 'approval';
-}> = [
-  {
-    id: 'log-1',
-    timestamp: new Date().toISOString(),
-    adminName: 'EUS Chief Owner',
-    action: 'System Boot',
-    details: 'EUS MARKETPLACE™ Security & Audit Engine initialized.',
-    type: 'security',
-  },
-  {
-    id: 'log-2',
-    timestamp: new Date(Date.now() - 3600000).toISOString(),
-    adminName: 'Alex T. Moderator',
-    action: 'Verified Seller',
-    details: 'Approved seller status for Kirubel Tadesse (Block B, Bldg 4).',
-    type: 'approval',
-  },
-  {
-    id: 'log-3',
-    timestamp: new Date(Date.now() - 7200000).toISOString(),
-    adminName: 'Super Admin HQ',
-    action: 'Password Rotation',
-    details: 'Updated master password credentials for EUS Chief Owner.',
-    type: 'security',
-  },
-];
-
-function addAuditLog(
-  req: express.Request,
-  action: string,
-  details: string,
-  type: 'info' | 'warning' | 'security' | 'approval' = 'info'
-) {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = token ? db.tokens[token] : null;
-  const user = userId ? db.users.find((u) => u.id === userId) : null;
-
-  systemAuditLogs.unshift({
-    id: 'log-' + Date.now(),
-    timestamp: new Date().toISOString(),
-    adminName: user?.name || 'Campus System Admin',
-    action,
-    details,
-    type,
-  });
-  if (systemAuditLogs.length > 50) systemAuditLogs = systemAuditLogs.slice(0, 50);
-}
-
-app.get('/api/admin/audit-logs', requireAdmin, (req, res) => {
-  res.json(systemAuditLogs);
-});
-
-// Campus Broadcast Notification
-app.post('/api/admin/broadcast', requireAdmin, (req, res) => {
-  const { title, message, priority, category, bannerUrl, isPinned, actionButtonLabel, actionUrl, scheduledFor } = req.body;
-  
-  if (!title || !message) {
-    return res.status(400).json({ error: 'Title and message are required for broadcast.' });
-  }
-
-  const newNotice: NotificationItem = {
-    id: 'n-broadcast-' + Date.now(),
-    userId: 'all',
-    type: 'announcement',
-    title: `📢 ${title}`,
-    message,
-    priority: priority || 'Normal',
-    category: category || 'Announcement',
-    bannerUrl,
-    isPinned,
-    actionButtonLabel,
-    actionUrl,
-    scheduledFor,
-    senderName: 'EUS Admin',
-    senderAvatar: 'https://ui-avatars.com/api/?name=Admin&background=10b981&color=fff',
-    createdAt: scheduledFor || new Date().toISOString(),
-    read: false,
-  };
-
-  db.notifications.unshift(newNotice);
-  saveDatabase();
-
-  addAuditLog(req, 'Campus Broadcast Sent', `Announcement broadcasted: "${title}" (Priority: ${priority || 'Normal'})`, 'warning');
-
-  res.json({ success: true, message: 'Campus broadcast notification sent to all active users.', notice: newNotice });
-});
-
-// Image Upload
-// ========================================================
-// COMMUNITY & POSTS ENDPOINTS
-// ========================================================
-
-app.get('/api/posts', (req, res) => {
-  let list = db.posts || [];
-  const { category, type, communityId, search } = req.query;
-
-  if (category && category !== 'All') {
-    list = list.filter((p) => p.category === category);
-  }
-  if (type && type !== 'all') {
-    list = list.filter((p) => p.postType === type);
-  }
-  if (communityId) {
-    list = list.filter((p) => p.communityId === communityId);
-  }
-  if (search) {
-    const q = String(search).toLowerCase();
-    list = list.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.content.toLowerCase().includes(q) ||
-        p.authorName.toLowerCase().includes(q) ||
-        p.tags.some((t) => t.toLowerCase().includes(q))
+  if (requestId && requesterKey) {
+    const reqHash = sha256(String(requesterKey));
+    const rec = (db.passwordRecoveryRequests || []).find(
+      (r) => r.id === String(requestId) && r.requesterKeyHash === reqHash
     );
-  }
-
-  // Sort pinned first, then newest
-  list = [...list].sort((a, b) => {
-    if (a.isPinned && !b.isPinned) return -1;
-    if (!a.isPinned && b.isPinned) return 1;
-    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-  });
-
-  res.json(list);
-});
-
-app.get('/api/posts/:id', (req, res) => {
-  const post = (db.posts || []).find((p) => p.id === req.params.id);
-  if (!post) return res.status(404).json({ error: 'Post not found' });
-  res.json(post);
-});
-
-app.post('/api/posts', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find((u) => u.id === userId)!;
-
-  const { title, content, postType, category, communityId, photos, videoUrl, attachments, pollOptions, eventDetails, lostFoundDetails, tags } = req.body;
-
-  if (!title || !content) {
-    return res.status(400).json({ error: 'Title and content are required' });
-  }
-
-  let commName = undefined;
-  let commLogo = undefined;
-  if (communityId) {
-    const comm = (db.communities || []).find((c) => c.id === communityId);
-    if (comm) {
-      commName = comm.name;
-      commLogo = comm.logo;
-      comm.postCount = (comm.postCount || 0) + 1;
+    if (!rec) {
+      return res.status(400).json({ error: 'Invalid recovery request session.' });
+    }
+    if (rec.status !== 'approved') {
+      return res.status(403).json({ error: 'Administrator approval is required before resetting your password.' });
+    }
+    if (Date.parse(rec.expiresAt) < Date.now()) {
+      return res.status(400).json({ error: 'This approved recovery request has expired. Please request again.' });
+    }
+    approvedRecord = rec;
+    user = idx.usersById.get(rec.userId);
+  } else {
+    const cleanId = String(identifier || '').trim().toLowerCase();
+    const cleanCode = String(code || '').trim();
+    if (!cleanId || !cleanCode) {
+      return res.status(400).json({ error: 'Account identifier and admin approval code are required.' });
+    }
+    user = db.users.find(
+      (u) => u.email.toLowerCase() === cleanId || u.username.toLowerCase() === cleanId
+    );
+    if (user) {
+      const codeHash = sha256(cleanCode);
+      approvedRecord = (db.passwordRecoveryRequests || []).find(
+        (r) =>
+          r.userId === user!.id &&
+          r.status === 'approved' &&
+          r.approvalCodeHash === codeHash &&
+          Date.parse(r.expiresAt) >= Date.now()
+      );
     }
   }
 
-  const newPost: CommunityPost = {
-    id: 'p-' + Date.now(),
-    authorId: user.id,
-    authorName: user.name,
-    authorAvatar: user.avatar,
-    authorRole: user.role,
-    authorRank: user.sellerRank,
-    authorVerified: user.verified,
-    authorReputation: user.communityReputation || 80,
-    communityId,
-    communityName: commName,
-    communityLogo: commLogo,
-    title,
-    content,
-    postType: postType || 'discussion',
-    category: category || 'General',
-    photos: photos || [],
-    videoUrl,
-    attachments: attachments || [],
-    pollOptions: pollOptions ? pollOptions.map((o: any, idx: number) => ({ id: 'opt-' + idx, text: o.text || o, votes: 0 })) : undefined,
-    eventDetails,
-    lostFoundDetails,
-    likesCount: 0,
-    commentsCount: 0,
-    sharesCount: 0,
-    savesCount: 0,
-    comments: [],
-    tags: tags || ['#EUS'],
-    createdAt: new Date().toISOString(),
-  };
+  if (!user || !approvedRecord) {
+    return res.status(400).json({ error: 'Invalid or unapproved password reset request/code.' });
+  }
 
-  if (!db.posts) db.posts = [];
-  db.posts.unshift(newPost);
+  const nowIso = new Date().toISOString();
+  const { salt, passwordHash } = hashPassword(rawNew);
+  user.salt = salt;
+  user.passwordHash = passwordHash;
+  user.passwordLastUpdatedAt = nowIso;
+  user.resetCodeHash = null;
+  user.resetExpiresAt = null;
+  approvedRecord.status = 'completed';
+  approvedRecord.approvalCode = undefined;
+  approvedRecord.approvalCodeHash = null;
 
-  // Update user contribution score
-  user.contributionScore = (user.contributionScore || 0) + 10;
-  user.communityReputation = (user.communityReputation || 50) + 2;
+  for (const s of db.sessions) {
+    if (s.userId === user.id) idx.sessionsByHash.delete(s.tokenHash);
+  }
+  db.sessions = db.sessions.filter((s) => s.userId !== user.id);
 
-  saveDatabase();
-  res.json(newPost);
+  logActivity(user.id, user.fullName, 'PASSWORD_RESET', 'user', user.id, 'Completed admin-approved password reset.');
+  saveDatabaseSync();
+  broadcastToAdmins({ type: 'password_recovery:updated', request: cleanRecoveryRequest(approvedRecord) });
+
+  res.json({ success: true, message: 'Password updated! You can now sign in with your new password.' });
 });
 
-app.post('/api/posts/:id/like', requireAuth, (req, res) => {
-  const post = (db.posts || []).find((p) => p.id === req.params.id);
-  if (!post) return res.status(404).json({ error: 'Post not found' });
+app.put('/api/auth/profile', requireAuth, (req, res) => {
+  const user = (req as any).user as StoredUser;
+  const { fullName, username, phone, bio, city, avatar, preferences } = req.body || {};
 
-  post.likedByMe = !post.likedByMe;
-  post.likesCount = post.likedByMe ? post.likesCount + 1 : Math.max(0, post.likesCount - 1);
+  if (fullName !== undefined) {
+    const v = String(fullName).trim();
+    if (v.length < 2 || v.length > 100) return res.status(400).json({ error: 'Full name must be 2–100 characters.' });
+    user.fullName = v;
+  }
+  if (username !== undefined) {
+    const v = String(username).trim().replace(/^@/, '');
+    if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(v)) return res.status(400).json({ error: 'Invalid username format.' });
+    const existing = idx.usersByUsername.get(v.toLowerCase());
+    if (existing && existing.id !== user.id) return res.status(409).json({ error: 'Username already taken.' });
+    idx.usersByUsername.delete(user.username.toLowerCase());
+    user.username = v;
+    idx.usersByUsername.set(v.toLowerCase(), user);
+  }
+  if (phone !== undefined) {
+    const v = String(phone).trim();
+    if (v.replace(/\D/g, '').length < 9) return res.status(400).json({ error: 'Invalid phone number.' });
+    if (v !== user.phone) user.phoneVerified = false;
+    user.phone = v;
+  }
+  if (bio !== undefined) user.bio = String(bio).slice(0, 300);
+  if (city !== undefined) user.city = String(city).slice(0, 80);
+  if (avatar !== undefined) user.avatar = String(avatar).slice(0, 500);
+  if (preferences && typeof preferences === 'object') {
+    const enabledList =
+      Array.isArray(db.platformSettings.enabledThemes) && db.platformSettings.enabledThemes.length > 0
+        ? db.platformSettings.enabledThemes
+        : Array.from(ALLOWED_THEME_PRESETS);
 
-  saveDatabase();
-  res.json({ likesCount: post.likesCount, likedByMe: post.likedByMe });
+    let requestedPreset =
+      preferences.themePreset === null
+        ? null
+        : preferences.themePreset !== undefined
+          ? sanitizeThemePreset(preferences.themePreset)
+          : user.preferences?.themePreset || null;
+
+    if (
+      preferences.themePreset !== undefined &&
+      preferences.themePreset !== null &&
+      !requestedPreset
+    ) {
+      return res.status(400).json({ error: 'Invalid theme preset selected.' });
+    }
+
+    // If user previously had a theme preset that was later disabled by admin, fall back to null smoothly
+    // rather than failing light/dark toggles or accent saves.
+    if (requestedPreset && !enabledList.includes(requestedPreset)) {
+      if (preferences.themePreset !== undefined && preferences.themePreset !== user.preferences?.themePreset) {
+        return res.status(400).json({ error: 'Selected theme is currently disabled by administrator.' });
+      }
+      requestedPreset = null;
+    }
+
+    const requestedAccent =
+      preferences.accentColor === null || preferences.accentColor === ''
+        ? null
+        : preferences.accentColor !== undefined
+          ? sanitizeHexColor(preferences.accentColor)
+          : user.preferences?.accentColor || null;
+
+    if (
+      preferences.accentColor !== undefined &&
+      preferences.accentColor !== null &&
+      preferences.accentColor !== '' &&
+      !requestedAccent
+    ) {
+      return res.status(400).json({ error: 'Accent color must be a valid 6-digit hex code.' });
+    }
+
+    user.preferences = {
+      theme: preferences.theme === 'light' ? 'light' : 'dark',
+      themePreset: requestedPreset,
+      accentColor: requestedAccent,
+      followPlatformDefault:
+        preferences.followPlatformDefault !== undefined
+          ? Boolean(preferences.followPlatformDefault)
+          : Boolean(user.preferences?.followPlatformDefault),
+      emailNotifications: preferences.emailNotifications !== false,
+    };
+  }
+
+  // Sync display name/avatar/phone to user's memories & tickets
+  for (const m of db.memories) {
+    if (m.userId === user.id) {
+      m.userName = user.fullName;
+      m.userUsername = user.username;
+      m.userAvatar = user.avatar;
+    }
+  }
+  for (const tkt of db.tickets) {
+    if (tkt.userId === user.id) {
+      tkt.holderName = user.fullName;
+      tkt.holderPhone = user.phone;
+      tkt.holderAvatar = user.avatar;
+      tkt.qrPayload = buildTicketQrPayload(tkt);
+      broadcastToUser(user.id, { type: 'ticket:updated', ticket: tkt });
+      broadcastToAdmins({ type: 'ticket:updated', ticket: tkt });
+    }
+  }
+  saveDatabaseSync();
+  const cleaned = cleanUser(user);
+  broadcastToUser(user.id, { type: 'user:updated', user: cleaned });
+  res.json({ user: cleaned });
 });
 
-app.post('/api/posts/:id/save', requireAuth, (req, res) => {
-  const post = (db.posts || []).find((p) => p.id === req.params.id);
-  if (!post) return res.status(404).json({ error: 'Post not found' });
-
-  post.savedByMe = !post.savedByMe;
-  post.savesCount = post.savedByMe ? post.savesCount + 1 : Math.max(0, post.savesCount - 1);
-
-  saveDatabase();
-  res.json({ savesCount: post.savesCount, savedByMe: post.savedByMe });
+app.put('/api/auth/password', requireAuth, (req, res) => {
+  const user = (req as any).user as StoredUser;
+  const { currentPassword, newPassword, confirmPassword } = req.body || {};
+  if (!verifyPassword(String(currentPassword || ''), user)) {
+    return res.status(401).json({ error: 'Current password is incorrect.' });
+  }
+  if (!newPassword || String(newPassword).length < 6) {
+    return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+  }
+  if (newPassword !== confirmPassword) {
+    return res.status(400).json({ error: 'Passwords do not match.' });
+  }
+  const { salt, passwordHash } = hashPassword(String(newPassword));
+  user.salt = salt;
+  user.passwordHash = passwordHash;
+  user.passwordLastUpdatedAt = new Date().toISOString();
+  const currentTokenHash = (req as any).sessionTokenHash as string | undefined;
+  db.sessions = db.sessions.filter(
+    (s) => s.userId !== user.id || (currentTokenHash && s.tokenHash === currentTokenHash)
+  );
+  logActivity(user.id, user.fullName, 'PASSWORD_UPDATED', 'user', user.id, 'Updated account password.');
+  saveDatabaseSync();
+  res.json({ success: true });
 });
 
-// ========================================================
-// SOCIAL PLATFORM ENDPOINTS
-// ========================================================
+// ---------------------------------------------------------------------------
+// Secure Upload Endpoints (Base64 + Large Binary Video Upload)
+// ---------------------------------------------------------------------------
+const UPLOADS_ROOT = STORAGE_PATHS.uploadsDir;
+const ALLOWED_FOLDERS = new Set(['posters', 'proofs', 'payment-qr', 'memories', 'avatars', 'videos']);
+const MIME_TO_EXT: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'video/mp4': '.mp4',
+  'video/webm': '.webm',
+  'video/quicktime': '.mov',
+  'video/x-matroska': '.mkv',
+  'video/matroska': '.mkv',
+  'video/x-msvideo': '.avi',
+  'video/avi': '.avi',
+  'video/x-m4v': '.m4v',
+  'video/ogg': '.ogv',
+  'video/3gpp': '.3gp',
+  'video/3gpp2': '.3gp',
+  'video/mpeg': '.mpeg',
+  'application/pdf': '.pdf',
+};
+const ALLOWED_BINARY_EXT = new Set([
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+  '.gif',
+  '.pdf',
+  '.mp4',
+  '.webm',
+  '.mov',
+  '.mkv',
+  '.avi',
+  '.m4v',
+  '.ogv',
+  '.3gp',
+  '.mpeg',
+]);
 
-// Stories
-app.get('/api/stories', (req, res) => {
-  const now = new Date().getTime();
-  // Filter out expired stories (24h)
-  const list = db.stories.filter(s => new Date(s.expiresAt).getTime() > now);
-  res.json(list);
+app.get('/api/members/:id/public', requireAuth, (req, res) => {
+  const member = idx.usersById.get(String(req.params.id || ''));
+  if (!member || member.status === 'suspended') {
+    return res.status(404).json({ error: 'Member profile not found.' });
+  }
+  const memberMemoriesCount = db.memories.filter((m) => m.userId === member.id && !m.isHidden).length;
+  res.json({
+    member: {
+      id: member.id,
+      fullName: member.fullName,
+      username: member.username,
+      avatar: member.avatar || '',
+      bio: member.bio || '',
+      city: member.city || '',
+      role: member.role,
+      verified: Boolean(member.emailVerified || member.phoneVerified),
+      createdAt: member.createdAt,
+      memoriesCount: memberMemoriesCount,
+    },
+  });
 });
 
-app.post('/api/stories', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find(u => u.id === userId)!;
+app.post('/api/uploads', requireAuth, (req, res) => {
+  const { dataBase64, folder } = req.body || {};
+  const targetFolder = ALLOWED_FOLDERS.has(folder) ? folder : 'proofs';
 
-  const { mediaUrl, mediaType, caption, mentions } = req.body;
-  
-  const newStory: Story = {
-    id: 's-' + Date.now(),
-    userId: user.id,
-    userName: user.name,
-    userAvatar: user.avatar,
-    mediaUrl,
-    mediaType,
-    caption,
-    mentions: mentions || [],
-    viewers: [],
-    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-    createdAt: new Date().toISOString(),
-  };
+  if (!dataBase64 || typeof dataBase64 !== 'string') {
+    return res.status(400).json({ error: 'File payload is required.' });
+  }
 
-  db.stories.push(newStory);
-  saveDatabase();
-  res.json(newStory);
+  const match = dataBase64.match(/^data:([a-zA-Z0-9/+.-]+);base64,(.+)$/);
+  if (!match) {
+    return res.status(400).json({ error: 'Invalid base64 data URI format.' });
+  }
+  const mime = match[1].toLowerCase();
+  const ext = MIME_TO_EXT[mime];
+  if (!ext) {
+    return res.status(400).json({ error: 'Unsupported file type.' });
+  }
+
+  const buffer = Buffer.from(match[2], 'base64');
+  if (buffer.length > 16 * 1024 * 1024) {
+    return res.status(413).json({ error: 'File exceeds the 16MB base64 upload limit.' });
+  }
+
+  const folderDir = path.resolve(UPLOADS_ROOT, targetFolder);
+  if (!folderDir.startsWith(UPLOADS_ROOT + path.sep)) {
+    return res.status(400).json({ error: 'Invalid upload directory.' });
+  }
+  fs.mkdirSync(folderDir, { recursive: true });
+
+  const safeName = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${ext}`;
+  const destination = path.resolve(folderDir, safeName);
+  if (!destination.startsWith(folderDir + path.sep)) {
+    return res.status(400).json({ error: 'Invalid destination path.' });
+  }
+
+  fs.writeFileSync(destination, buffer);
+  const assetRecord = mirrorUploadedFile(STORAGE_PATHS, `${targetFolder}/${safeName}`, buffer);
+  if (!Array.isArray(db.mediaAssets)) db.mediaAssets = [];
+  db.mediaAssets.unshift(assetRecord);
+  if (db.mediaAssets.length > 5000) {
+    db.mediaAssets = db.mediaAssets.slice(0, 5000);
+  }
+  saveDatabaseSync(false);
+
+  res.status(201).json({
+    url: `/uploads/${targetFolder}/${safeName}`,
+    mimeType: mime,
+    size: buffer.length,
+    sha256: assetRecord.sha256,
+  });
 });
 
-app.post('/api/stories/:id/view', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find(u => u.id === userId)!;
+app.post(
+  '/api/uploads/binary',
+  requireAuth,
+  express.raw({ type: () => true, limit: '105mb' }),
+  (req, res) => {
+    const rawFolder = String(req.query.folder || 'videos').trim();
+    const targetFolder = ALLOWED_FOLDERS.has(rawFolder) ? rawFolder : 'videos';
+    const rawMime = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+    const rawHeaderName = String(req.headers['x-file-name'] || req.query.filename || '');
+    let decodedName = rawHeaderName;
+    try {
+      decodedName = decodeURIComponent(rawHeaderName);
+    } catch {
+      // keep raw
+    }
+    const rawExt = path.extname(path.basename(decodedName)).toLowerCase();
+    const ext = MIME_TO_EXT[rawMime] || (ALLOWED_BINARY_EXT.has(rawExt) ? rawExt : '');
 
-  const story = db.stories.find(s => s.id === req.params.id);
-  if (!story) return res.status(404).json({ error: 'Story not found' });
+    if (!ext) {
+      return res.status(400).json({
+        error: 'Unsupported video or media format. Supported formats include MP4, MOV, WebM, MKV, AVI, M4V, OGV, 3GP.',
+      });
+    }
 
-  if (!story.viewers.some(v => v.userId === user.id)) {
-    story.viewers.push({
-      userId: user.id,
-      userName: user.name,
-      userAvatar: user.avatar,
-      viewedAt: new Date().toISOString(),
+    const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    if (buffer.length === 0) {
+      return res.status(400).json({ error: 'Uploaded file is empty.' });
+    }
+    if (buffer.length > 100 * 1024 * 1024) {
+      return res.status(413).json({ error: 'File exceeds the 100MB upload limit.' });
+    }
+
+    const folderDir = path.resolve(UPLOADS_ROOT, targetFolder);
+    if (!folderDir.startsWith(UPLOADS_ROOT + path.sep)) {
+      return res.status(400).json({ error: 'Invalid upload directory.' });
+    }
+    fs.mkdirSync(folderDir, { recursive: true });
+
+    const safeName = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${ext}`;
+    const destination = path.resolve(folderDir, safeName);
+    if (!destination.startsWith(folderDir + path.sep)) {
+      return res.status(400).json({ error: 'Invalid destination path.' });
+    }
+
+    fs.writeFileSync(destination, buffer);
+    const assetRecord = mirrorUploadedFile(STORAGE_PATHS, `${targetFolder}/${safeName}`, buffer);
+    if (!Array.isArray(db.mediaAssets)) db.mediaAssets = [];
+    db.mediaAssets.unshift(assetRecord);
+    if (db.mediaAssets.length > 5000) {
+      db.mediaAssets = db.mediaAssets.slice(0, 5000);
+    }
+    saveDatabaseSync(false);
+
+    res.status(201).json({
+      url: `/uploads/${targetFolder}/${safeName}`,
+      mimeType: rawMime || 'video/mp4',
+      size: buffer.length,
+      sha256: assetRecord.sha256,
     });
-    saveDatabase();
+  }
+);
+
+// ---------------------------------------------------------------------------
+// User Ticket Purchase & Orders
+// ---------------------------------------------------------------------------
+app.post('/api/orders', requireAuth, async (req, res) => {
+  const user = (req as any).user as StoredUser;
+  const idemKey = getIdempotencyKey(req);
+  const idemScope = idemKey ? `order:${user.id}:${idemKey}` : '';
+  if (idemScope) {
+    const cached = checkIdempotency(idemScope);
+    if (cached) return res.status(cached.status).json(cached.body);
+  }
+
+  syncScheduledEvents();
+
+  if (db.platformSettings.maintenanceMode && user.role !== 'admin') {
+    return res.status(503).json({ error: 'Ticketing is temporarily paused for scheduled maintenance.' });
+  }
+
+  const { eventId, quantity, paymentMethodId, transactionReference, payerName, payerPhone, proofUrl, proofFileName } = req.body || {};
+  const qty = Number(quantity);
+
+  if (!eventId || !Number.isInteger(qty) || qty < 1 || qty > db.platformSettings.maxTicketsPerOrder) {
+    return res.status(400).json({ error: `Ticket quantity must be between 1 and ${db.platformSettings.maxTicketsPerOrder}.` });
+  }
+
+  const method = db.paymentMethods.find((m) => m.id === paymentMethodId && m.isActive);
+  if (!method) {
+    return res.status(400).json({ error: 'Selected payment method is invalid or inactive.' });
+  }
+
+  const cleanRef = String(transactionReference || '').trim();
+  const cleanProofUrl = String(proofUrl || '').trim();
+  if (!cleanRef || cleanRef.length < 3) {
+    return res.status(400).json({ error: 'Payment transaction reference is required.' });
+  }
+  if (!cleanProofUrl) {
+    return res.status(400).json({ error: 'Please upload your payment proof screenshot or receipt.' });
+  }
+
+  const result = await withEntityLock(`event:${eventId}`, () => {
+    if (idemScope) {
+      const cached = checkIdempotency(idemScope);
+      if (cached) return cached;
+    }
+
+    const event = idx.eventsById.get(eventId);
+    if (!event || event.status !== 'published') {
+      return { status: 404, body: { error: 'This event is not currently available for ticket sales.' } };
+    }
+    if (isEventScheduleEnded(event)) {
+      return { status: 409, body: { error: 'This event has already ended and ticket sales are closed.' } };
+    }
+
+    const remaining = Math.max(0, Number(event.totalTickets) - Number(event.soldTickets) - Number(event.pendingTickets || 0));
+    if (qty > remaining) {
+      return {
+        status: 409,
+        body: {
+          error: remaining === 0
+            ? 'Tickets for this event are currently sold out or reserved.'
+            : `Only ${remaining} ticket(s) currently remain available.`,
+        },
+      };
+    }
+
+    const nowIso = new Date().toISOString();
+    const totalAmount = Number(event.price) * qty;
+    const order = {
+      id: 'ord-' + Date.now() + '-' + crypto.randomBytes(4).toString('hex'),
+      orderNumber: `DYN-${new Date().getFullYear()}-${crypto.randomInt(10000, 99999)}`,
+      userId: user.id,
+      userName: user.fullName,
+      userEmail: user.email,
+      userPhone: user.phone,
+      eventId: event.id,
+      eventTitle: event.title,
+      eventCategory: event.category,
+      eventDate: event.date,
+      eventEndDate: event.endDate || event.date,
+      eventTime: event.time,
+      eventEndTime: event.endTime || '22:00',
+      eventVenue: event.venue,
+      eventCity: event.city || 'Addis Ababa',
+      eventPosterUrl: event.posterUrl,
+      quantity: qty,
+      unitPrice: Number(event.price),
+      totalAmount,
+      currency: event.currency || db.platformSettings.currency,
+      paymentMethodId: method.id,
+      paymentMethodName: method.name,
+      transactionReference: cleanRef.slice(0, 120),
+      payerName: String(payerName || user.fullName).trim().slice(0, 100),
+      payerPhone: String(payerPhone || user.phone).trim().slice(0, 40),
+      proofUrl: cleanProofUrl,
+      proofFileName: String(proofFileName || 'payment-proof').slice(0, 120),
+      status: 'pending',
+      adminNotes: '',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    event.pendingTickets = Number(event.pendingTickets || 0) + qty;
+    event.updatedAt = nowIso;
+    db.orders.unshift(order);
+    idx.ordersById.set(order.id, order);
+
+    createUserNotification(
+      user.id,
+      `Payment Submitted: ${order.orderNumber}`,
+      `Your proof for ${qty}x ${event.title} (${totalAmount} ${order.currency}) via ${method.name} is awaiting admin verification.`,
+      'payment',
+      order.id
+    );
+
+    for (const admin of db.users.filter((u) => u.role === 'admin' && u.status === 'active')) {
+      createUserNotification(
+        admin.id,
+        `New Payment Proof: ${order.orderNumber}`,
+        `${user.fullName} submitted ${totalAmount} ${order.currency} via ${method.name} for ${qty}x ${event.title}.`,
+        'payment',
+        order.id
+      );
+    }
+
+    logActivity(user.id, user.fullName, 'PAYMENT_PROOF_SUBMITTED', 'order', order.id, `${qty}x ${event.title} (${totalAmount} ${order.currency})`);
+    saveDatabaseSync();
+
+    // Real-time broadcasts
+    broadcastToUser(user.id, { type: 'order:created', order });
+    broadcastToAdmins({ type: 'order:created', order });
+    broadcastEventChange('updated', event);
+    scheduleAdminOverviewBroadcast();
+
+    const payload = { status: 201, body: { order } };
+    if (idemScope) storeIdempotency(idemScope, payload.status, payload.body);
+    return payload;
+  });
+
+  res.status(result.status).json(result.body);
+});
+
+// ---------------------------------------------------------------------------
+// Event Memories Routes
+// ---------------------------------------------------------------------------
+app.get('/api/memories', (req, res) => {
+  const eventId = req.query.eventId ? String(req.query.eventId) : '';
+  const limit = Math.min(200, Math.max(1, Number(req.query.limit || 100)));
+  const offset = Math.max(0, Number(req.query.offset || 0));
+
+  const filtered = db.memories
+    .filter((m) => !m.isHidden && (!eventId || m.eventId === eventId))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  const list = filtered.slice(offset, offset + limit).map((m) => ({
+    ...m,
+    comments: [...(idx.commentsByMemoryId.get(m.id) || [])].sort((a, b) =>
+      a.createdAt.localeCompare(b.createdAt)
+    ),
+  }));
+  res.json({ memories: list, total: filtered.length, hasMore: offset + list.length < filtered.length });
+});
+
+app.post('/api/memories', requireAuth, (req, res) => {
+  const user = (req as any).user as StoredUser;
+  const idemKey = getIdempotencyKey(req);
+  const idemScope = idemKey ? `mem:${user.id}:${idemKey}` : '';
+  if (idemScope) {
+    const cached = checkIdempotency(idemScope);
+    if (cached) return res.status(cached.status).json(cached.body);
+  }
+
+  if (!db.platformSettings.allowMemoriesUploads && user.role !== 'admin') {
+    return res.status(403).json({ error: 'Memory uploads are currently disabled by administrator.' });
+  }
+  const { eventId, caption, mediaUrl, mediaType } = req.body || {};
+  const event = idx.eventsById.get(eventId);
+  if (!event) {
+    return res.status(404).json({ error: 'Please select a valid event for your memory.' });
+  }
+  if (!mediaUrl || typeof mediaUrl !== 'string') {
+    return res.status(400).json({ error: 'Please upload a photo or video.' });
+  }
+
+  const nowIso = new Date().toISOString();
+  const memory = {
+    id: 'mem-' + Date.now() + '-' + crypto.randomBytes(4).toString('hex'),
+    userId: user.id,
+    userName: user.fullName,
+    userUsername: user.username,
+    userAvatar: user.avatar,
+    eventId: event.id,
+    eventTitle: event.title,
+    caption: String(caption || '').trim().slice(0, 1000),
+    mediaUrl,
+    mediaType: mediaType === 'video' ? 'video' : 'image',
+    likes: [],
+    commentsCount: 0,
+    reports: [],
+    isHidden: false,
+    createdAt: nowIso,
+  };
+
+  db.memories.unshift(memory);
+  const fullMemory = { ...memory, comments: [] };
+  logActivity(user.id, user.fullName, 'MEMORY_POSTED', 'memory', memory.id, `Shared memory for ${event.title}`);
+  saveDatabaseSync();
+
+  broadcastPacket({ type: 'memory:created', memory: fullMemory });
+  scheduleAdminOverviewBroadcast();
+
+  const responseBody = { memory: fullMemory };
+  if (idemScope) storeIdempotency(idemScope, 201, responseBody);
+  res.status(201).json(responseBody);
+});
+
+app.post('/api/memories/:id/like', requireAuth, (req, res) => {
+  const user = (req as any).user as StoredUser;
+  const memory = db.memories.find((m) => m.id === req.params.id && !m.isHidden);
+  if (!memory) return res.status(404).json({ error: 'Memory not found.' });
+
+  if (!Array.isArray(memory.likes)) memory.likes = [];
+  const i = memory.likes.indexOf(user.id);
+  if (i >= 0) {
+    memory.likes.splice(i, 1);
+  } else {
+    memory.likes.push(user.id);
+  }
+  saveDatabaseSync();
+  broadcastPacket({ type: 'memory:liked', memoryId: memory.id, likes: [...memory.likes] });
+  res.json({ likes: memory.likes });
+});
+
+app.post('/api/memories/:id/comments', requireAuth, (req, res) => {
+  const user = (req as any).user as StoredUser;
+  const idemKey = getIdempotencyKey(req);
+  const idemScope = idemKey ? `cmt:${user.id}:${req.params.id}:${idemKey}` : '';
+  if (idemScope) {
+    const cached = checkIdempotency(idemScope);
+    if (cached) return res.status(cached.status).json(cached.body);
+  }
+
+  const memory = db.memories.find((m) => m.id === req.params.id && !m.isHidden);
+  if (!memory) return res.status(404).json({ error: 'Memory not found.' });
+
+  const text = String(req.body?.text || '').trim();
+  if (!text || text.length > 500) {
+    return res.status(400).json({ error: 'Comment must be between 1 and 500 characters.' });
+  }
+
+  const comment = {
+    id: 'cmt-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    memoryId: memory.id,
+    userId: user.id,
+    userName: user.fullName,
+    userUsername: user.username,
+    userAvatar: user.avatar,
+    text,
+    createdAt: new Date().toISOString(),
+  };
+
+  db.memoryComments.push(comment);
+  const memComments = idx.commentsByMemoryId.get(memory.id);
+  if (memComments) memComments.push(comment);
+  else idx.commentsByMemoryId.set(memory.id, [comment]);
+
+  memory.commentsCount = (idx.commentsByMemoryId.get(memory.id) || []).length;
+  saveDatabaseSync();
+
+  broadcastPacket({
+    type: 'memory:commented',
+    memoryId: memory.id,
+    comment,
+    commentsCount: memory.commentsCount,
+  });
+
+  const responseBody = { comment, commentsCount: memory.commentsCount };
+  if (idemScope) storeIdempotency(idemScope, 201, responseBody);
+  res.status(201).json(responseBody);
+});
+
+app.post('/api/memories/:id/report', requireAuth, (req, res) => {
+  const user = (req as any).user as StoredUser;
+  const memory = db.memories.find((m) => m.id === req.params.id);
+  if (!memory) return res.status(404).json({ error: 'Memory not found.' });
+
+  const reason = String(req.body?.reason || 'Inappropriate content').trim().slice(0, 300);
+  if (!Array.isArray(memory.reports)) memory.reports = [];
+  if (!memory.reports.some((r: any) => r.userId === user.id)) {
+    memory.reports.push({
+      id: 'rep-' + Date.now(),
+      userId: user.id,
+      userName: user.fullName,
+      reason,
+      createdAt: new Date().toISOString(),
+    });
+    for (const admin of db.users.filter((u) => u.role === 'admin')) {
+      createUserNotification(admin.id, 'Memory Reported', `${user.fullName} reported a memory on ${memory.eventTitle}: "${reason}"`, 'system', memory.id);
+    }
+    saveDatabaseSync();
+    broadcastToAdmins({ type: 'memory:moderated', memory });
+    scheduleAdminOverviewBroadcast();
   }
   res.json({ success: true });
 });
 
-// Reels
+app.delete('/api/memories/:id', requireAuth, (req, res) => {
+  const user = (req as any).user as StoredUser;
+  const i = db.memories.findIndex((m) => m.id === req.params.id);
+  if (i === -1) return res.status(404).json({ error: 'Memory not found.' });
 
-// CLIPS & REELS SYSTEM ENDPOINTS
+  const memory = db.memories[i];
+  if (memory.userId !== user.id && user.role !== 'admin') {
+    return res.status(403).json({ error: 'You can only delete your own memories.' });
+  }
 
-// Helper to sanitize clip/reel with user context (likedByMe, savedByMe, repostedByMe, followedCreatorByMe)
-function formatClipForUser(clip: Reel, currentUserId?: string): Reel {
-  const isLiked = currentUserId ? (db.bookmarks || []).some(b => b.userId === currentUserId && (b.targetType === 'clip_like' || b.targetType === 'reel_like') && b.targetId === clip.id) : false;
-  const isSaved = currentUserId ? (db.bookmarks || []).some(b => b.userId === currentUserId && (b.targetType === 'clip' || b.targetType === 'reel') && b.targetId === clip.id) : false;
-  const isReposted = currentUserId ? (db.clipReposts || []).some((r: any) => r.userId === currentUserId && r.clipId === clip.id) : false;
-  const isFollowed = currentUserId ? (db.follows || []).some(f => f.followerId === currentUserId && f.followingId === clip.userId) : false;
+  db.memories.splice(i, 1);
+  idx.commentsByMemoryId.delete(memory.id);
+  db.memoryComments = db.memoryComments.filter((c) => c.memoryId !== memory.id);
+  logActivity(user.id, user.fullName, 'MEMORY_DELETED', 'memory', memory.id, `Removed memory from ${memory.eventTitle}`);
+  saveDatabaseSync();
 
-  const commentsCount = clip.comments ? clip.comments.reduce((acc, c) => acc + 1 + (c.replies ? c.replies.length : 0), 0) : (clip.commentsCount || 0);
+  broadcastPacket({ type: 'memory:deleted', memoryId: memory.id });
+  scheduleAdminOverviewBroadcast();
+  res.json({ success: true });
+});
+
+// ---------------------------------------------------------------------------
+// Notifications
+// ---------------------------------------------------------------------------
+app.post('/api/notifications/:id/read', requireAuth, (req, res) => {
+  const user = (req as any).user as StoredUser;
+  const notif = db.notifications.find((n) => n.id === req.params.id && n.userId === user.id);
+  if (!notif) return res.status(404).json({ error: 'Notification not found.' });
+  notif.read = true;
+  saveDatabaseSync();
+  broadcastToUser(user.id, { type: 'notifications:read', notificationId: notif.id });
+  res.json({ success: true });
+});
+
+app.post('/api/notifications/read-all', requireAuth, (req, res) => {
+  const user = (req as any).user as StoredUser;
+  for (const n of db.notifications) {
+    if (n.userId === user.id) n.read = true;
+  }
+  saveDatabaseSync();
+  broadcastToUser(user.id, { type: 'notifications:read_all' });
+  res.json({ success: true });
+});
+
+// ---------------------------------------------------------------------------
+// Admin Control Panel Routes (Single-Pass Indexed Overview & Bootstrap)
+// ---------------------------------------------------------------------------
+function buildAdminOverviewData() {
+  const approvedOrders: any[] = [];
+  let pendingPayments = 0;
+  let approvedPayments = 0;
+  let rejectedPayments = 0;
+  let totalRevenue = 0;
+
+  const daysMap = new Map<string, { date: string; revenue: number; tickets: number }>();
+  for (let i = 9; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000).toISOString().split('T')[0];
+    daysMap.set(d, { date: d.slice(5), revenue: 0, tickets: 0 });
+  }
+  const revenueByEventMap = new Map<string, number>();
+  const pmMap = new Map<string, { name: string; count: number; amount: number }>();
+
+  for (const o of db.orders) {
+    if (o.status === 'pending') pendingPayments += 1;
+    else if (o.status === 'rejected') rejectedPayments += 1;
+    else if (o.status === 'approved') {
+      approvedPayments += 1;
+      approvedOrders.push(o);
+      const amt = Number(o.totalAmount || 0);
+      totalRevenue += amt;
+      revenueByEventMap.set(o.eventId, (revenueByEventMap.get(o.eventId) || 0) + amt);
+
+      const dayKey = (o.reviewedAt || o.createdAt).split('T')[0];
+      const bucket = daysMap.get(dayKey);
+      if (bucket) {
+        bucket.revenue += amt;
+        bucket.tickets += Number(o.quantity || 0);
+      }
+      const curPm = pmMap.get(o.paymentMethodName) || { name: o.paymentMethodName, count: 0, amount: 0 };
+      curPm.count += 1;
+      curPm.amount += amt;
+      pmMap.set(o.paymentMethodName, curPm);
+    }
+  }
+
+  const totalTicketsSold = db.tickets
+    .filter((t) => t.status !== 'cancelled')
+    .reduce((sum, t) => sum + Math.max(1, Number(t.quantity || 1)), 0);
+  const todayStr = new Date().toISOString().split('T')[0];
+  let publishedEvents = 0;
+  let upcomingEvents = 0;
+  const revenueByEvent = db.events.map((e) => {
+    if (e.status === 'published') {
+      publishedEvents += 1;
+      if (e.date >= todayStr) upcomingEvents += 1;
+    }
+    return {
+      eventId: e.id,
+      title: e.title,
+      sold: Number(e.soldTickets || 0),
+      total: Number(e.totalTickets || 0),
+      revenue: revenueByEventMap.get(e.id) || 0,
+    };
+  });
 
   return {
-    ...clip,
-    likedByMe: isLiked,
-    savedByMe: isSaved,
-    repostedByMe: isReposted,
-    followedCreatorByMe: isFollowed,
-    commentsCount,
-    repostsCount: clip.repostsCount || 0,
-    uniqueViewersCount: clip.analytics?.uniqueViewers || Math.round((clip.viewsCount || 0) * 0.85),
-    todayViewsCount: clip.analytics?.todayViews || Math.round((clip.viewsCount || 0) * 0.2),
-    weeklyViewsCount: clip.analytics?.weeklyViews || Math.round((clip.viewsCount || 0) * 0.6),
-    monthlyViewsCount: clip.analytics?.monthlyViews || Math.round((clip.viewsCount || 0) * 0.9),
-    lifetimeViewsCount: clip.viewsCount || 0,
-    soundTitle: clip.soundTitle || 'Original Audio',
-    soundAuthor: clip.soundAuthor || clip.userName || 'Creator',
-    resolution: clip.resolution || '1080x1920',
-    aspectRatio: clip.aspectRatio || '9:16',
-    status: clip.status || 'active',
-    processingState: clip.processingState || 'ready',
-    moderationStatus: clip.moderationStatus || 'clean'
+    metrics: {
+      totalUsers: db.users.length,
+      activeUsers: db.users.filter((u) => u.status === 'active').length,
+      totalEvents: db.events.length,
+      publishedEvents,
+      upcomingEvents,
+      totalTicketsSold,
+      totalRevenue,
+      pendingPayments,
+      approvedPayments,
+      rejectedPayments,
+      totalMemories: db.memories.length,
+      reportedMemories: db.memories.filter((m) => Array.isArray(m.reports) && m.reports.length > 0).length,
+    },
+    revenueByDay: Array.from(daysMap.values()),
+    revenueByEvent,
+    paymentMethodBreakdown: Array.from(pmMap.values()),
+    recentRegistrations: [...db.users].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8).map(cleanUser),
+    recentTransactions: [...db.orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 10),
+    activityFeed: db.activityLogs.slice(0, 20),
   };
 }
-const formatReelForUser = formatClipForUser;
 
-// GET /api/clips & /api/reels with infinite cursor pagination & feed types
-const handleGetClips = (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const currentUserId = token ? db.tokens[token] : undefined;
+function buildAdminUsersList() {
+  const orderCountByUser = new Map<string, number>();
+  const spentByUser = new Map<string, number>();
+  const ticketCountByUser = new Map<string, number>();
 
-  const { q, category, userId, status, feedType = 'for_you', cursor, limit = '10' } = req.query;
-  const pageSize = Math.min(Math.max(parseInt(String(limit), 10) || 10, 1), 50);
-
-  let list: Reel[] = [...(db.reels || SEED_REELS)];
-
-  // Filter out muted creators and not-interested clips for logged in user
-  if (currentUserId) {
-    const mutedUserIds = (db.mutes || []).filter((m: any) => m.userId === currentUserId).map((m: any) => m.mutedUserId);
-    const blockedUserIds = (db.blocks || []).filter((b: any) => b.userId === currentUserId).map((b: any) => b.blockedUserId);
-    const notInterestedClipIds = (db.notInterestedClips || []).filter((n: any) => n.userId === currentUserId).map((n: any) => n.clipId);
-
-    list = list.filter(r => !mutedUserIds.includes(r.userId) && !blockedUserIds.includes(r.userId) && !notInterestedClipIds.includes(r.id));
+  for (const o of db.orders) {
+    orderCountByUser.set(o.userId, (orderCountByUser.get(o.userId) || 0) + 1);
+    if (o.status === 'approved') {
+      spentByUser.set(o.userId, (spentByUser.get(o.userId) || 0) + Number(o.totalAmount || 0));
+    }
   }
-
-  // Filter out rejected / hidden clips for normal users
-  if (!status) {
-    list = list.filter(r => r.status !== 'rejected' && r.status !== 'hidden');
-  } else {
-    list = list.filter(r => r.status === status);
-  }
-
-  // Feed types logic
-  if (feedType === 'following' && currentUserId) {
-    const followingIds = (db.follows || [])
-      .filter(f => f.followerId === currentUserId)
-      .map(f => f.followingId);
-    list = list.filter(r => followingIds.includes(r.userId) || r.userId === currentUserId);
-  } else if (feedType === 'trending') {
-    list.sort((a, b) => ((b.likesCount || 0) * 2 + (b.viewsCount || 0)) - ((a.likesCount || 0) * 2 + (a.viewsCount || 0)));
-  } else if (feedType === 'saved' && currentUserId) {
-    const savedClipIds = (db.bookmarks || [])
-      .filter(b => b.userId === currentUserId && (b.targetType === 'clip' || b.targetType === 'reel'))
-      .map(b => b.targetId);
-    list = list.filter(r => savedClipIds.includes(r.id));
-  } else if (feedType === 'my_clips' && currentUserId) {
-    list = list.filter(r => r.userId === currentUserId);
-  }
-
-  if (category && category !== 'all') {
-    list = list.filter(r => r.category?.toLowerCase() === String(category).toLowerCase());
-  }
-
-  if (userId) {
-    list = list.filter(r => r.userId === String(userId));
-  }
-
-  if (q) {
-    const query = String(q).toLowerCase();
-    list = list.filter(r => 
-      r.caption.toLowerCase().includes(query) ||
-      (r.hashtags && r.hashtags.some(h => h.toLowerCase().includes(query))) ||
-      r.userName.toLowerCase().includes(query) ||
-      (r.soundTitle && r.soundTitle.toLowerCase().includes(query)) ||
-      (r.location && r.location.toLowerCase().includes(query))
-    );
-  }
-
-  // Pagination with cursor (clip ID or timestamp)
-  let startIndex = 0;
-  if (cursor) {
-    const foundIdx = list.findIndex(r => r.id === cursor);
-    if (foundIdx >= 0) {
-      startIndex = foundIdx + 1;
+  for (const t of db.tickets) {
+    if (t.status !== 'cancelled') {
+      ticketCountByUser.set(
+        t.userId,
+        (ticketCountByUser.get(t.userId) || 0) + Math.max(1, Number(t.quantity || 1))
+      );
     }
   }
 
-  const paginatedClips = list.slice(startIndex, startIndex + pageSize);
-  const nextCursor = (startIndex + pageSize < list.length && paginatedClips.length > 0)
-    ? paginatedClips[paginatedClips.length - 1].id
-    : null;
+  return [...db.users]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map((u) => ({
+      ...cleanUser(u),
+      ordersCount: orderCountByUser.get(u.id) || 0,
+      ticketsCount: ticketCountByUser.get(u.id) || 0,
+      totalSpent: spentByUser.get(u.id) || 0,
+    }));
+}
 
-  const formatted = paginatedClips.map(r => formatClipForUser(r, currentUserId));
-
+app.get('/api/admin/bootstrap', requireAuth, requireAdmin, (_req, res) => {
+  syncScheduledEvents();
+  res.setHeader('Cache-Control', 'private, no-cache');
   res.json({
-    clips: formatted,
-    reels: formatted,
-    nextCursor,
-    total: list.length,
-    hasMore: nextCursor !== null
+    stateVersion: dbStateVersion,
+    overview: buildAdminOverviewData(),
+    events: [...db.events].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    categories: [...(db.categories || [])].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)),
+    audiences: [...(db.audiences || [])],
+    orders: [...db.orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    tickets: [...db.tickets].sort((a, b) => b.issuedAt.localeCompare(a.issuedAt)),
+    paymentMethods: [...db.paymentMethods].sort((a, b) => a.sortOrder - b.sortOrder),
+    users: buildAdminUsersList(),
+    passwordRecoveryRequests: [...(db.passwordRecoveryRequests || [])]
+      .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))
+      .map(cleanRecoveryRequest),
+    memories: [...db.memories].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    announcements: [...db.announcements].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   });
-};
+});
 
-app.get('/api/clips', handleGetClips);
-app.get('/api/reels', handleGetClips);
+app.get('/api/admin/overview', requireAuth, requireAdmin, (_req, res) => {
+  syncScheduledEvents();
+  res.json(buildAdminOverviewData());
+});
 
-// GET analytics
-const handleGetClipAnalytics = (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
+// Admin Events CRUD
+app.get('/api/admin/events', requireAuth, requireAdmin, (_req, res) => {
+  syncScheduledEvents();
+  res.json({ events: [...db.events].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) });
+});
 
-  const userClips = (db.reels || []).filter(r => r.userId === userId);
+app.post('/api/admin/events', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const body = req.body || {};
+  const title = String(body.title || '').trim();
+  const venue = String(body.venue || '').trim();
+  const date = String(body.date || '').trim();
+  const endDate = String(body.endDate || date).trim() || date;
+  const time = String(body.time || '18:00').trim();
+  const endTime = String(body.endTime || '22:00').trim();
+  const price = Number(body.price);
+  const totalTickets = Number(body.totalTickets);
 
-  const totalClips = userClips.length;
-  const totalViews = userClips.reduce((acc, r) => acc + (r.viewsCount || 0), 0);
-  const totalLikes = userClips.reduce((acc, r) => acc + (r.likesCount || 0), 0);
-  const totalComments = userClips.reduce((acc, r) => acc + (r.commentsCount || 0), 0);
-  const totalShares = userClips.reduce((acc, r) => acc + (r.sharesCount || 0), 0);
-  const totalSaves = userClips.reduce((acc, r) => acc + (r.savesCount || 0), 0);
-  const totalWatchTime = userClips.reduce((acc, r) => acc + (r.analytics?.watchTimeSeconds || 0), 0);
-
-  const avgWatchSec = totalViews > 0 ? Math.round((totalWatchTime / totalViews) * 10) / 10 : 0;
-  const avgCompletion = totalClips > 0 ? Math.round(userClips.reduce((acc, r) => acc + (r.analytics?.completionRatePercent || 80), 0) / totalClips) : 0;
-
-  res.json({
-    totalClips,
-    totalReels: totalClips,
-    totalViews,
-    totalLikes,
-    totalComments,
-    totalShares,
-    totalSaves,
-    totalWatchTimeSeconds: totalWatchTime,
-    avgWatchDuration: avgWatchSec,
-    avgCompletionRatePercent: avgCompletion,
-    topClips: userClips.sort((a, b) => (b.viewsCount || 0) - (a.viewsCount || 0)).slice(0, 5),
-    topReels: userClips.sort((a, b) => (b.viewsCount || 0) - (a.viewsCount || 0)).slice(0, 5)
-  });
-};
-
-app.get('/api/clips/analytics/creator', requireAuth, handleGetClipAnalytics);
-app.get('/api/reels/analytics/creator', requireAuth, handleGetClipAnalytics);
-
-// GET by id
-const handleGetClipById = (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const currentUserId = token ? db.tokens[token] : undefined;
-
-  const clip = (db.reels || []).find(r => r.id === req.params.id);
-  if (!clip) return res.status(404).json({ error: 'Clip not found' });
-
-  res.json(formatClipForUser(clip, currentUserId));
-};
-
-app.get('/api/clips/:id', handleGetClipById);
-app.get('/api/reels/:id', handleGetClipById);
-
-// POST upload media (video clips, thumbnails, images)
-const handleUploadMedia = async (req: any, res: any) => {
-  try {
-    const contentType = req.headers['content-type'] || '';
-    const rawFileName = req.headers['x-file-name'] || req.query.filename || 'media_file';
-    
-    let ext = path.extname(String(rawFileName)).toLowerCase();
-    if (!ext || ext === '') {
-      if (contentType.includes('mp4')) ext = '.mp4';
-      else if (contentType.includes('webm')) ext = '.webm';
-      else if (contentType.includes('quicktime')) ext = '.mov';
-      else if (contentType.includes('png')) ext = '.png';
-      else if (contentType.includes('jpeg') || contentType.includes('jpg')) ext = '.jpg';
-      else ext = '.mp4';
-    }
-
-    const isVideo = contentType.includes('video') || ['.mp4', '.mov', '.webm', '.avi', '.mkv'].includes(ext);
-    const isThumb = String(rawFileName).includes('thumb') || String(rawFileName).includes('cover');
-    
-    const uploadsDir = path.join(process.cwd(), 'public', 'uploads');
-    const targetFolder = path.join(uploadsDir, isVideo ? 'videos' : isThumb ? 'thumbnails' : 'images');
-    if (!fs.existsSync(targetFolder)) {
-      fs.mkdirSync(targetFolder, { recursive: true });
-    }
-
-    const folderUrlName = isVideo ? 'videos' : isThumb ? 'thumbnails' : 'images';
-    const prefix = isVideo ? 'vid' : isThumb ? 'thumb' : 'img';
-
-    const filename = `${prefix}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}${ext}`;
-    const targetPath = path.join(targetFolder, filename);
-
-    // Case 1: JSON body with dataUri (base64 URI fallback)
-    if (req.body && typeof req.body === 'object' && req.body.dataUri) {
-      const dataUri = req.body.dataUri;
-      const base64Data = dataUri.replace(/^data:[^;]+;base64,/, '');
-      fs.writeFileSync(targetPath, Buffer.from(base64Data, 'base64'));
-    } 
-    // Case 2: Body is raw Buffer
-    else if (Buffer.isBuffer(req.body) && req.body.length > 0) {
-      fs.writeFileSync(targetPath, req.body);
-    } 
-    // Case 3: Direct binary stream
-    else {
-      await new Promise<void>((resolve, reject) => {
-        const outStream = fs.createWriteStream(targetPath);
-        req.pipe(outStream);
-        outStream.on('finish', () => resolve());
-        outStream.on('error', (err: any) => reject(err));
-      });
-    }
-
-    const fileStats = fs.statSync(targetPath);
-    const mediaUrl = `/uploads/${folderUrlName}/${filename}`;
-
-    return res.json({
-      success: true,
-      url: mediaUrl,
-      filename,
-      size: fileStats.size,
-      contentType: isVideo ? 'video/mp4' : 'image/jpeg',
-    });
-  } catch (err: any) {
-    console.error('❌ Upload media error:', err);
-    return res.status(500).json({ error: 'Failed to upload media file: ' + err.message });
+  if (!title || !venue || !date || isNaN(price) || price < 0 || !Number.isInteger(totalTickets) || totalTickets < 1) {
+    return res.status(400).json({ error: 'Title, venue, date, valid price, and ticket quantity are required.' });
   }
-};
-
-app.post('/api/upload/media', express.raw({ type: ['video/*', 'image/*', 'application/octet-stream'], limit: '100mb' }), handleUploadMedia);
-app.post('/api/clips/upload', express.raw({ type: ['video/*', 'image/*', 'application/octet-stream'], limit: '100mb' }), handleUploadMedia);
-
-// POST create clip
-const handleCreateClip = (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find(u => u.id === userId)!;
-
-  const {
-    videoUrl,
-    thumbnailUrl,
-    previewUrl,
-    caption,
-    hashtags,
-    mentions,
-    soundTitle,
-    soundAuthor,
-    location,
-    category,
-    visibility,
-    allowComments,
-    allowDuet,
-    allowDownloads,
-    duration,
-    width,
-    height,
-    resolution,
-    aspectRatio,
-    size,
-    codec,
-    rotation
-  } = req.body;
-
-  if (!videoUrl) {
-    return res.status(400).json({ error: 'Video URL or file is required' });
+  if (endDate < date) {
+    return res.status(400).json({ error: 'Event end date cannot be earlier than the start date.' });
+  }
+  if (endDate === date && endTime && time && endTime <= time) {
+    return res.status(400).json({ error: 'For same-day events, end time must be later than start time (or select a later end date).' });
   }
 
-  const clipId = 'clip-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex');
-  const newClip: Reel = {
-    id: clipId,
-    userId: user.id,
-    userName: user.name,
-    userAvatar: user.avatar,
-    userRole: user.role,
-    userVerified: user.verified,
-    videoUrl,
-    thumbnailUrl: thumbnailUrl || 'https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&q=80&w=400',
-    previewUrl: previewUrl || thumbnailUrl,
-    caption: caption || '',
-    hashtags: Array.isArray(hashtags) ? hashtags : (hashtags ? String(hashtags).split(',').map((s: string) => s.trim().replace('#', '')).filter(Boolean) : []),
-    mentions: Array.isArray(mentions) ? mentions : [],
-    soundTitle: soundTitle || `${user.name} • Original Sound`,
-    soundAuthor: soundAuthor || user.name,
-    location: location || '',
-    category: category || 'Entertainment',
-    visibility: visibility || 'public',
-    allowComments: allowComments !== false,
-    allowDuet: allowDuet !== false,
-    allowDownloads: allowDownloads !== false,
-    likesCount: 0,
-    commentsCount: 0,
-    sharesCount: 0,
-    savesCount: 0,
-    viewsCount: 1,
-    reportsCount: 0,
-    status: 'active',
-    processingState: 'ready',
-    moderationStatus: 'clean',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    duration: duration || 15,
-    width: width || 1080,
-    height: height || 1920,
-    resolution: resolution || (width && height ? `${width}x${height}` : '1080x1920'),
-    aspectRatio: aspectRatio || '9:16',
-    size: size || 5000000,
-    codec: codec || 'H.264 / AAC',
-    rotation: rotation || 0,
-    featured: false,
-    pinned: false,
-    comments: [],
-    analytics: {
-      watchTimeSeconds: 0,
-      avgWatchDuration: 0,
-      completionRatePercent: 100,
-      reach: 1,
-      impressions: 1,
-      visibilityScore: 100,
-      retentionCurve: [100, 95, 90, 85, 80, 75, 70, 68, 65, 60]
+  let cleanVideoUrl = '';
+  let cleanVideoDuration: number | undefined = undefined;
+  if (body.videoUrl !== undefined && String(body.videoUrl || '').trim() !== '') {
+    const safeVideo = sanitizeEventMediaUrl(body.videoUrl);
+    if (!safeVideo) {
+      return res.status(400).json({ error: 'Invalid event promo video URL.' });
     }
+    const dur = Number(body.videoDurationSeconds);
+    if (!isNaN(dur) && dur >= 300) {
+      return res.status(400).json({ error: 'Event promo video must be strictly under 5 minutes (less than 300 seconds).' });
+    }
+    cleanVideoUrl = safeVideo;
+    if (!isNaN(dur) && dur > 0) cleanVideoDuration = Math.round(dur);
+  }
+
+  const status = ['draft', 'scheduled', 'published'].includes(body.status) ? body.status : 'published';
+  const nowIso = new Date().toISOString();
+
+  const newEvent = {
+    id: 'evt-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    title,
+    subtitle: String(body.subtitle || '').trim(),
+    description: String(body.description || '').trim(),
+    category: String(body.category || (db.categories?.[0]?.name || 'Music & Concerts')).trim(),
+    targetAudience: String(body.targetAudience || 'Everyone / Open to All').trim().slice(0, 120) || 'Everyone / Open to All',
+    date,
+    endDate,
+    time,
+    endTime,
+    venue,
+    city: String(body.city || 'Addis Ababa'),
+    organizerName: String(body.organizerName || 'TEAM DYNAMIC').trim(),
+    organizerContact: String(body.organizerContact || db.platformSettings.supportPhone).trim(),
+    posterUrl: String(body.posterUrl || '/media/hero.jpg'),
+    videoUrl: cleanVideoUrl,
+    videoDurationSeconds: cleanVideoDuration,
+    price,
+    currency: db.platformSettings.currency,
+    totalTickets,
+    soldTickets: 0,
+    pendingTickets: 0,
+    status,
+    scheduledPublishAt: status === 'scheduled' ? body.scheduledPublishAt || null : null,
+    isFeatured: Boolean(body.isFeatured),
+    createdBy: admin.id,
+    createdAt: nowIso,
+    updatedAt: nowIso,
   };
 
-  db.reels.unshift(newClip);
-  saveDatabase();
+  db.events.unshift(newEvent);
+  idx.eventsById.set(newEvent.id, newEvent);
 
-  res.json(formatClipForUser(newClip, userId));
-};
+  if (status === 'published') {
+    notifyAllActiveUsers(
+      `New Event Published: ${newEvent.title}`,
+      `${newEvent.title} (${newEvent.targetAudience}) is now live for ${newEvent.date} at ${newEvent.venue}.`,
+      'event',
+      newEvent.id,
+      admin.id
+    );
+  }
+  logActivity(admin.id, admin.fullName, 'EVENT_CREATED', 'event', newEvent.id, `Created "${newEvent.title}" (${status}).`);
+  saveDatabaseSync();
+  broadcastEventChange('created', newEvent);
+  scheduleAdminOverviewBroadcast();
+  res.status(201).json({ event: newEvent });
+});
 
-app.post('/api/clips', requireAuth, handleCreateClip);
-app.post('/api/reels', requireAuth, handleCreateClip);
+app.put('/api/admin/events/:id', requireAuth, requireAdmin, async (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const result = await withEntityLock(`event:${req.params.id}`, () => {
+    const event = idx.eventsById.get(req.params.id);
+    if (!event) return { status: 404, body: { error: 'Event not found.' } };
 
-// POST like
-const handleLikeClip = (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find(u => u.id === userId)!;
+    const body = req.body || {};
+    const oldDate = event.date;
+    const oldEndDate = event.endDate || event.date;
+    const oldTime = event.time;
+    const oldEndTime = event.endTime;
+    const oldVenue = event.venue;
+    const oldStatus = event.status;
 
-  const clip = (db.reels || []).find(r => r.id === req.params.id);
-  if (!clip) return res.status(404).json({ error: 'Clip not found' });
+    const nextDate = body.date !== undefined ? String(body.date).trim() : event.date;
+    const nextEndDate =
+      body.endDate !== undefined
+        ? String(body.endDate || nextDate).trim() || nextDate
+        : event.endDate || nextDate;
+    const nextTime = body.time !== undefined ? String(body.time).trim() : event.time;
+    const nextEndTime = body.endTime !== undefined ? String(body.endTime).trim() : event.endTime;
 
-  db.bookmarks = db.bookmarks || [];
-  const existingBookmarkIndex = db.bookmarks.findIndex(b => b.userId === userId && (b.targetType === 'clip_like' || b.targetType === 'reel_like') && b.targetId === clip.id);
-
-  let liked = false;
-  if (existingBookmarkIndex >= 0) {
-    db.bookmarks.splice(existingBookmarkIndex, 1);
-    clip.likesCount = Math.max(0, (clip.likesCount || 0) - 1);
-  } else {
-    db.bookmarks.push({
-      id: 'bm-' + Date.now(),
-      userId,
-      targetType: 'clip_like',
-      targetId: clip.id,
-      createdAt: new Date().toISOString()
-    });
-    clip.likesCount = (clip.likesCount || 0) + 1;
-    liked = true;
-
-    if (clip.userId !== userId) {
-      sendSocialNotification(clip.userId, 'like', 'Clip Liked', `${user.name} liked your clip "${clip.caption.substring(0, 30)}..."`, userId, clip.id);
+    if (nextEndDate < nextDate) {
+      return { status: 400, body: { error: 'Event end date cannot be earlier than the start date.' } };
     }
-  }
-
-  saveDatabase();
-  res.json({ success: true, liked, likesCount: clip.likesCount });
-};
-
-app.post('/api/clips/:id/like', requireAuth, handleLikeClip);
-app.post('/api/reels/:id/like', requireAuth, handleLikeClip);
-
-// POST save
-const handleSaveClip = (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-
-  const clip = (db.reels || []).find(r => r.id === req.params.id);
-  if (!clip) return res.status(404).json({ error: 'Clip not found' });
-
-  db.bookmarks = db.bookmarks || [];
-  const existingBookmarkIndex = db.bookmarks.findIndex(b => b.userId === userId && (b.targetType === 'clip' || b.targetType === 'reel') && b.targetId === clip.id);
-
-  let saved = false;
-  if (existingBookmarkIndex >= 0) {
-    db.bookmarks.splice(existingBookmarkIndex, 1);
-    clip.savesCount = Math.max(0, (clip.savesCount || 0) - 1);
-  } else {
-    db.bookmarks.push({
-      id: 'bm-' + Date.now(),
-      userId,
-      targetType: 'clip',
-      targetId: clip.id,
-      createdAt: new Date().toISOString()
-    });
-    clip.savesCount = (clip.savesCount || 0) + 1;
-    saved = true;
-  }
-
-  saveDatabase();
-  res.json({ success: true, saved, savesCount: clip.savesCount });
-};
-
-app.post('/api/clips/:id/save', requireAuth, handleSaveClip);
-app.post('/api/reels/:id/save', requireAuth, handleSaveClip);
-
-// POST share
-const handleShareClip = (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = token ? db.tokens[token] : undefined;
-  const clip = (db.reels || []).find(r => r.id === req.params.id);
-  if (!clip) return res.status(404).json({ error: 'Clip not found' });
-
-  clip.sharesCount = (clip.sharesCount || 0) + 1;
-  if (userId) {
-    db.clipShares = db.clipShares || [];
-    db.clipShares.push({ id: 'cs-' + Date.now(), userId, clipId: clip.id, createdAt: new Date().toISOString() });
-  }
-
-  saveDatabase();
-  res.json({ success: true, sharesCount: clip.sharesCount });
-};
-
-app.post('/api/clips/:id/share', handleShareClip);
-app.post('/api/reels/:id/share', handleShareClip);
-
-// POST repost clip
-const handleRepostClip = (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find(u => u.id === userId)!;
-  const clip = (db.reels || []).find(r => r.id === req.params.id);
-  if (!clip) return res.status(404).json({ error: 'Clip not found' });
-
-  db.clipReposts = db.clipReposts || [];
-  const existingIndex = db.clipReposts.findIndex((r: any) => r.userId === userId && r.clipId === clip.id);
-
-  let reposted = false;
-  if (existingIndex >= 0) {
-    db.clipReposts.splice(existingIndex, 1);
-    clip.repostsCount = Math.max(0, (clip.repostsCount || 1) - 1);
-  } else {
-    db.clipReposts.push({
-      id: 'cr-' + Date.now(),
-      userId,
-      clipId: clip.id,
-      createdAt: new Date().toISOString()
-    });
-    clip.repostsCount = (clip.repostsCount || 0) + 1;
-    reposted = true;
-
-    if (clip.userId !== userId) {
-      sendSocialNotification(clip.userId, 'repost', 'Clip Reposted', `${user.name} reposted your clip "${clip.caption.substring(0, 30)}..."`, userId, clip.id);
+    if (nextEndDate === nextDate && nextEndTime && nextTime && nextEndTime <= nextTime) {
+      return { status: 400, body: { error: 'For same-day events, end time must be later than start time (or select a later end date).' } };
     }
-  }
 
-  saveDatabase();
-  res.json({ success: true, reposted, repostsCount: clip.repostsCount });
-};
-
-app.post('/api/clips/:id/repost', requireAuth, handleRepostClip);
-
-// POST mark not interested
-app.post('/api/clips/:id/not-interested', requireAuth, (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-
-  db.notInterestedClips = db.notInterestedClips || [];
-  if (!db.notInterestedClips.some((n: any) => n.userId === userId && n.clipId === req.params.id)) {
-    db.notInterestedClips.push({
-      userId,
-      clipId: req.params.id,
-      createdAt: new Date().toISOString()
-    });
-    saveDatabase();
-  }
-  res.json({ success: true, message: 'Clip hidden from your feed.' });
-});
-
-// POST mute user
-app.post('/api/users/:id/mute', requireAuth, (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const targetId = req.params.id;
-
-  db.mutes = db.mutes || [];
-  const existingIdx = db.mutes.findIndex((m: any) => m.userId === userId && m.mutedUserId === targetId);
-
-  let muted = false;
-  if (existingIdx >= 0) {
-    db.mutes.splice(existingIdx, 1);
-  } else {
-    db.mutes.push({ userId, mutedUserId: targetId, createdAt: new Date().toISOString() });
-    muted = true;
-  }
-  saveDatabase();
-  res.json({ success: true, muted });
-});
-
-// POST block user
-app.post('/api/users/:id/block', requireAuth, (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const targetId = req.params.id;
-
-  db.blocks = db.blocks || [];
-  const existingIdx = db.blocks.findIndex((b: any) => b.userId === userId && b.blockedUserId === targetId);
-
-  let blocked = false;
-  if (existingIdx >= 0) {
-    db.blocks.splice(existingIdx, 1);
-  } else {
-    db.blocks.push({ userId, blockedUserId: targetId, createdAt: new Date().toISOString() });
-    blocked = true;
-  }
-  saveDatabase();
-  res.json({ success: true, blocked });
-});
-
-// GET clip interactions (likes, saves, shares, reposts, comments)
-app.get('/api/clips/:id/interactions', (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const currentUserId = token ? db.tokens[token] : undefined;
-  const { type = 'likes', q } = req.query;
-
-  const clip = (db.reels || []).find(r => r.id === req.params.id);
-  if (!clip) return res.status(404).json({ error: 'Clip not found' });
-
-  let userIdsWithTimestamps: { userId: string; timestamp?: string }[] = [];
-
-  if (type === 'likes') {
-    userIdsWithTimestamps = (db.bookmarks || [])
-      .filter(b => (b.targetType === 'clip_like' || b.targetType === 'reel_like') && b.targetId === clip.id)
-      .map(b => ({ userId: b.userId, timestamp: b.createdAt }));
-  } else if (type === 'saves') {
-    userIdsWithTimestamps = (db.bookmarks || [])
-      .filter(b => (b.targetType === 'clip' || b.targetType === 'reel') && b.targetId === clip.id)
-      .map(b => ({ userId: b.userId, timestamp: b.createdAt }));
-  } else if (type === 'shares') {
-    userIdsWithTimestamps = (db.clipShares || [])
-      .filter((s: any) => s.clipId === clip.id)
-      .map((s: any) => ({ userId: s.userId, timestamp: s.createdAt }));
-  } else if (type === 'reposts') {
-    userIdsWithTimestamps = (db.clipReposts || [])
-      .filter((r: any) => r.clipId === clip.id)
-      .map((r: any) => ({ userId: r.userId, timestamp: r.createdAt }));
-  } else if (type === 'comments') {
-    userIdsWithTimestamps = (clip.comments || []).map(c => ({ userId: c.userId, timestamp: c.createdAt }));
-  }
-
-  // Fallback demo user list if empty to ensure UI never renders empty state for demo clips
-  if (userIdsWithTimestamps.length === 0) {
-    userIdsWithTimestamps = db.users.slice(0, 3).map(u => ({ userId: u.id, timestamp: clip.createdAt }));
-  }
-
-  let matchedUsers = userIdsWithTimestamps.map(item => {
-    const user = db.users.find(u => u.id === item.userId);
-    if (!user) return null;
-    const isFollowed = currentUserId ? (db.follows || []).some(f => f.followerId === currentUserId && f.followingId === user.id) : false;
-    return {
-      id: user.id,
-      name: user.name,
-      avatar: user.avatar,
-      role: user.role,
-      verified: user.verified,
-      followedByMe: isFollowed,
-      followersCount: user.followersCount || 120,
-      timestamp: item.timestamp
-    };
-  }).filter(Boolean) as any[];
-
-  if (q) {
-    const query = String(q).toLowerCase();
-    matchedUsers = matchedUsers.filter(u => u.name.toLowerCase().includes(query));
-  }
-
-  res.json(matchedUsers);
-});
-
-// GET clip detailed creator analytics
-app.get('/api/clips/:id/analytics/detailed', (req: any, res: any) => {
-  const clip = (db.reels || []).find(r => r.id === req.params.id);
-  if (!clip) return res.status(404).json({ error: 'Clip not found' });
-
-  const viewsCount = clip.viewsCount || 0;
-  const uniqueViewers = clip.analytics?.uniqueViewers || Math.round(viewsCount * 0.82) || 10;
-  const todayViews = Math.round(viewsCount * 0.25);
-  const weeklyViews = Math.round(viewsCount * 0.65);
-  const monthlyViews = Math.round(viewsCount * 0.95);
-  const lifetimeViews = viewsCount;
-
-  const totalInteractions = (clip.likesCount || 0) + (clip.commentsCount || 0) + (clip.savesCount || 0) + (clip.repostsCount || 0);
-  const engagementRate = viewsCount > 0 ? Math.round((totalInteractions / viewsCount) * 1000) / 10 : 12.5;
-
-  res.json({
-    clipId: clip.id,
-    viewsCount,
-    uniqueViewers,
-    todayViews,
-    weeklyViews,
-    monthlyViews,
-    lifetimeViews,
-    likesCount: clip.likesCount || 0,
-    savesCount: clip.savesCount || 0,
-    sharesCount: clip.sharesCount || 0,
-    repostsCount: clip.repostsCount || 0,
-    commentsCount: clip.commentsCount || 0,
-    watchTimeSeconds: clip.analytics?.watchTimeSeconds || (viewsCount * 12),
-    avgWatchDuration: clip.analytics?.avgWatchDuration || 11.4,
-    completionRatePercent: clip.analytics?.completionRatePercent || 86,
-    engagementRatePercent: engagementRate,
-    retentionCurve: [100, 95, 88, 80, 72, 65, 58, 50, 42, 35],
-    trafficSources: {
-      'For You Feed': 68,
-      'Following Feed': 18,
-      'Search & Discover': 9,
-      'Direct Shares': 5
-    },
-    deviceTypes: {
-      'Mobile (iOS/Android)': 88,
-      'Desktop & Web': 12
-    },
-    peakViewingTimes: [1, 0, 0, 0, 2, 8, 15, 32, 45, 60, 85, 98, 120, 110, 95, 88, 76, 92, 115, 130, 105, 75, 42, 18],
-    newFollowers: Math.round((clip.likesCount || 10) * 0.15) || 5,
-    topRegions: [
-      { country: 'Ethiopia', city: 'Addis Ababa', count: Math.round(viewsCount * 0.75) },
-      { country: 'Ethiopia', city: 'Hawassa', count: Math.round(viewsCount * 0.12) },
-      { country: 'USA', city: 'Washington D.C.', count: Math.round(viewsCount * 0.08) }
-    ]
-  });
-});
-
-// GET user clip interaction history
-app.get('/api/users/me/clip-history', requireAuth, (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-
-  const reels = db.reels || SEED_REELS;
-
-  // Liked clips
-  const likedIds = (db.bookmarks || []).filter(b => b.userId === userId && (b.targetType === 'clip_like' || b.targetType === 'reel_like')).map(b => b.targetId);
-  const likedClips = reels.filter(r => likedIds.includes(r.id)).map(r => formatClipForUser(r, userId));
-
-  // Saved clips
-  const savedIds = (db.bookmarks || []).filter(b => b.userId === userId && (b.targetType === 'clip' || b.targetType === 'reel')).map(b => b.targetId);
-  const savedClips = reels.filter(r => savedIds.includes(r.id)).map(r => formatClipForUser(r, userId));
-
-  // Shared clips
-  const sharedIds = (db.clipShares || []).filter((s: any) => s.userId === userId).map((s: any) => s.clipId);
-  const sharedClips = reels.filter(r => sharedIds.includes(r.id)).map(r => formatClipForUser(r, userId));
-
-  // Recently viewed clips
-  const viewedIds = (db.clipViews || []).filter((v: any) => v.userId === userId).map((v: any) => v.clipId);
-  const recentlyViewedClips = reels.filter(r => viewedIds.includes(r.id) || true).slice(0, 12).map(r => formatClipForUser(r, userId));
-
-  // Comment history
-  const commentsHistory: any[] = [];
-  reels.forEach(r => {
-    (r.comments || []).forEach(c => {
-      if (c.userId === userId) {
-        commentsHistory.push({ clip: formatClipForUser(r, userId), commentText: c.text, createdAt: c.createdAt });
+    if (body.videoUrl !== undefined) {
+      const rawVid = String(body.videoUrl || '').trim();
+      if (rawVid === '') {
+        event.videoUrl = '';
+        event.videoDurationSeconds = undefined;
+      } else {
+        const safeVideo = sanitizeEventMediaUrl(rawVid);
+        if (!safeVideo) {
+          return { status: 400, body: { error: 'Invalid event promo video URL.' } };
+        }
+        const dur = Number(body.videoDurationSeconds);
+        if (!isNaN(dur) && dur >= 300) {
+          return { status: 400, body: { error: 'Event promo video must be strictly under 5 minutes (less than 300 seconds).' } };
+        }
+        event.videoUrl = safeVideo;
+        if (!isNaN(dur) && dur > 0) event.videoDurationSeconds = Math.round(dur);
       }
-    });
+    }
+
+    if (body.title !== undefined) event.title = String(body.title).trim();
+    if (body.subtitle !== undefined) event.subtitle = String(body.subtitle).trim();
+    if (body.description !== undefined) event.description = String(body.description).trim();
+    if (body.category !== undefined) event.category = String(body.category).trim();
+    if (body.targetAudience !== undefined) {
+      event.targetAudience = String(body.targetAudience || 'Everyone / Open to All').trim().slice(0, 120) || 'Everyone / Open to All';
+    }
+    event.date = nextDate;
+    event.endDate = nextEndDate;
+    event.time = nextTime;
+    event.endTime = nextEndTime;
+    if (body.venue !== undefined) event.venue = String(body.venue).trim();
+    if (body.city !== undefined) event.city = String(body.city).trim();
+    if (body.organizerName !== undefined) event.organizerName = String(body.organizerName).trim();
+    if (body.organizerContact !== undefined) event.organizerContact = String(body.organizerContact).trim();
+    if (body.posterUrl !== undefined) event.posterUrl = String(body.posterUrl);
+    if (body.price !== undefined && Number(body.price) >= 0) event.price = Number(body.price);
+    if (body.totalTickets !== undefined) {
+      const nextTotal = Number(body.totalTickets);
+      if (nextTotal < Number(event.soldTickets || 0)) {
+        return { status: 400, body: { error: `Total tickets cannot be less than already sold tickets (${event.soldTickets}).` } };
+      }
+      event.totalTickets = nextTotal;
+    }
+    if (body.status !== undefined && ['draft', 'scheduled', 'published', 'cancelled', 'completed'].includes(body.status)) {
+      event.status = body.status;
+    }
+    if (body.scheduledPublishAt !== undefined) event.scheduledPublishAt = body.scheduledPublishAt;
+    if (body.isFeatured !== undefined) event.isFeatured = Boolean(body.isFeatured);
+    event.updatedAt = new Date().toISOString();
+
+    for (const ord of db.orders) {
+      if (ord.eventId === event.id) {
+        ord.eventTitle = event.title;
+        ord.eventCategory = event.category;
+        ord.eventDate = event.date;
+        ord.eventEndDate = event.endDate;
+        ord.eventTime = event.time;
+        ord.eventEndTime = event.endTime;
+        ord.eventVenue = event.venue;
+        ord.eventCity = event.city;
+        ord.eventPosterUrl = event.posterUrl;
+        broadcastToUser(ord.userId, { type: 'order:updated', order: ord });
+      }
+    }
+    for (const tkt of db.tickets) {
+      if (tkt.eventId === event.id) {
+        tkt.eventTitle = event.title;
+        tkt.eventCategory = event.category;
+        tkt.eventDate = event.date;
+        tkt.eventEndDate = event.endDate;
+        tkt.eventTime = event.time;
+        tkt.eventEndTime = event.endTime;
+        tkt.eventVenue = event.venue;
+        tkt.eventCity = event.city;
+        tkt.organizerName = event.organizerName;
+        tkt.eventPosterUrl = event.posterUrl;
+        tkt.qrPayload = buildTicketQrPayload(tkt);
+        broadcastToUser(tkt.userId, { type: 'ticket:updated', ticket: tkt });
+      }
+    }
+
+    const scheduleChanged =
+      oldDate !== event.date ||
+      oldEndDate !== event.endDate ||
+      oldTime !== event.time ||
+      oldEndTime !== event.endTime ||
+      oldVenue !== event.venue;
+
+    if (oldStatus !== 'published' && event.status === 'published') {
+      notifyAllActiveUsers(
+        `New Event Published: ${event.title}`,
+        `${event.title} is now open for ticket bookings on ${event.date}.`,
+        'event',
+        event.id,
+        admin.id
+      );
+    } else if (event.status === 'published' && scheduleChanged) {
+      const holderIds = Array.from(new Set(db.tickets.filter((t) => t.eventId === event.id).map((t) => t.userId)));
+      for (const uid of holderIds) {
+        createUserNotification(
+          uid,
+          `Event Update: ${event.title}`,
+          `Schedule or venue updated (${event.date} ${event.time} – ${event.endDate} ${event.endTime} at ${event.venue}). Your digital ticket & QR code have been updated automatically.`,
+          'event',
+          event.id
+        );
+      }
+    }
+
+    logActivity(admin.id, admin.fullName, 'EVENT_UPDATED', 'event', event.id, `Updated "${event.title}".`);
+    saveDatabaseSync();
+    broadcastEventChange('updated', event);
+    scheduleAdminOverviewBroadcast();
+    return { status: 200, body: { event } };
   });
 
-  res.json({
-    likedClips,
-    savedClips,
-    sharedClips,
-    recentlyViewedClips,
-    commentsHistory
-  });
+  res.status(result.status).json(result.body);
 });
 
-// DELETE user clip history item
-app.delete('/api/users/me/clip-history/:type/:clipId', requireAuth, (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const { type, clipId } = req.params;
+app.delete('/api/admin/events/:id', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const i = db.events.findIndex((e) => e.id === req.params.id);
+  if (i === -1) return res.status(404).json({ error: 'Event not found.' });
 
-  if (type === 'liked') {
-    db.bookmarks = (db.bookmarks || []).filter(b => !(b.userId === userId && b.targetId === clipId && (b.targetType === 'clip_like' || b.targetType === 'reel_like')));
-  } else if (type === 'saved') {
-    db.bookmarks = (db.bookmarks || []).filter(b => !(b.userId === userId && b.targetId === clipId && (b.targetType === 'clip' || b.targetType === 'reel')));
-  } else if (type === 'viewed') {
-    db.clipViews = (db.clipViews || []).filter((v: any) => !(v.userId === userId && v.clipId === clipId));
-  } else if (type === 'shared') {
-    db.clipShares = (db.clipShares || []).filter((s: any) => !(s.userId === userId && s.clipId === clipId));
+  const hasApprovedTickets = db.tickets.some((t) => t.eventId === req.params.id && t.status === 'valid');
+  if (hasApprovedTickets) {
+    return res.status(409).json({ error: 'Cannot delete an event with active issued tickets. Set status to Cancelled instead.' });
   }
 
-  saveDatabase();
+  const [removed] = db.events.splice(i, 1);
+  idx.eventsById.delete(removed.id);
+  logActivity(admin.id, admin.fullName, 'EVENT_DELETED', 'event', removed.id, `Deleted event "${removed.title}".`);
+  saveDatabaseSync();
+  broadcastEventChange('deleted', removed);
+  scheduleAdminOverviewBroadcast();
   res.json({ success: true });
 });
 
-// GET clips by sound
-app.get('/api/clips/sound/:soundTitle', (req: any, res: any) => {
-  const soundTitle = decodeURIComponent(req.params.soundTitle).toLowerCase();
-  const list = (db.reels || SEED_REELS).filter(r => (r.soundTitle || 'original audio').toLowerCase().includes(soundTitle));
-  res.json(list.map(r => formatClipForUser(r)));
+// Admin Payment Verification & Atomic Ticket Issuance
+app.get('/api/admin/orders', requireAuth, requireAdmin, (req, res) => {
+  const status = String(req.query.status || '');
+  const eventId = String(req.query.eventId || '');
+  let orders = [...db.orders];
+  if (status) orders = orders.filter((o) => o.status === status);
+  if (eventId) orders = orders.filter((o) => o.eventId === eventId);
+  orders.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  res.json({ orders });
 });
 
-// POST report
-const handleReportClip = (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = token ? db.tokens[token] : 'anonymous';
-
-  const clip = (db.reels || []).find(r => r.id === req.params.id);
-  if (!clip) return res.status(404).json({ error: 'Clip not found' });
-
-  const { reason } = req.body;
-  clip.reportsCount = (clip.reportsCount || 0) + 1;
-  if (clip.reportsCount >= 3) {
-    clip.moderationStatus = 'flagged';
+app.post('/api/admin/orders/:id/approve', requireAuth, requireAdmin, async (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const idemKey = getIdempotencyKey(req);
+  const idemScope = idemKey ? `approve:${req.params.id}:${idemKey}` : '';
+  if (idemScope) {
+    const cached = checkIdempotency(idemScope);
+    if (cached) return res.status(cached.status).json(cached.body);
   }
 
-  db.clipReports = db.clipReports || [];
-  db.clipReports.push({
-    id: 'rep-' + Date.now(),
-    clipId: clip.id,
-    reporterId: userId,
-    reporterName: 'User',
-    reason: reason || 'Inappropriate content',
-    createdAt: new Date().toISOString(),
-    status: 'pending'
-  });
-
-  saveDatabase();
-  res.json({ success: true, message: 'Report submitted for review.' });
-};
-
-app.post('/api/clips/:id/report', handleReportClip);
-app.post('/api/reels/:id/report', handleReportClip);
-
-// POST view (Threshold based view counting & analytics)
-const handleViewClip = (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = token ? db.tokens[token] : 'anon-' + req.ip;
-  const { watchTimeSeconds } = req.body;
-
-  const clip = (db.reels || []).find(r => r.id === req.params.id);
-  if (!clip) return res.status(404).json({ error: 'Clip not found' });
-
-  // Threshold: View counts only if watched for at least 2 seconds
-  const sec = Number(watchTimeSeconds || 0);
-  if (sec >= 2 || !watchTimeSeconds) {
-    db.clipViews = db.clipViews || [];
-    const oneHourAgo = new Date(Date.now() - 3600000).toISOString();
-    
-    // Prevent duplicate view flood from same user within 1 hour
-    const recentView = db.clipViews.find((v: any) => v.clipId === clip.id && v.userId === userId && v.createdAt > oneHourAgo);
-    
-    if (!recentView) {
-      clip.viewsCount = (clip.viewsCount || 0) + 1;
-      db.clipViews.push({
-        id: 'cv-' + Date.now(),
-        clipId: clip.id,
-        userId,
-        watchTimeSeconds: sec,
-        createdAt: new Date().toISOString()
-      });
+  const result = await withEntityLock(`order:${req.params.id}`, async () => {
+    if (idemScope) {
+      const cached = checkIdempotency(idemScope);
+      if (cached) return cached;
     }
 
-    if (!clip.analytics) {
-      clip.analytics = { watchTimeSeconds: 0, avgWatchDuration: 0, completionRatePercent: 85, reach: 1, impressions: 1, visibilityScore: 100 };
-    }
+    const order = idx.ordersById.get(req.params.id);
+    if (!order) return { status: 404, body: { error: 'Payment order not found.' } };
 
-    if (sec > 0) {
-      clip.analytics.watchTimeSeconds = (clip.analytics.watchTimeSeconds || 0) + sec;
-      clip.analytics.avgWatchDuration = Math.round((clip.analytics.watchTimeSeconds / Math.max(1, clip.viewsCount)) * 10) / 10;
-      if (clip.duration && clip.duration > 0) {
-        clip.analytics.completionRatePercent = Math.min(100, Math.round((clip.analytics.avgWatchDuration / clip.duration) * 100));
+    return withEntityLock(`event:${order.eventId}`, () => {
+      if (order.status !== 'pending') {
+        return { status: 409, body: { error: `Order is already ${order.status}. Duplicate ticket issuance prevented.` } };
       }
-    }
-    saveDatabase();
-  }
 
-  res.json({ success: true, viewsCount: clip.viewsCount });
-};
+      const existingForOrder = db.tickets.filter((t) => t.orderId === order.id);
+      if (existingForOrder.length > 0) {
+        return { status: 409, body: { error: 'A ticket pass has already been issued for this order.' } };
+      }
 
-app.post('/api/clips/:id/view', handleViewClip);
-app.post('/api/reels/:id/view', handleViewClip);
+      const event = idx.eventsById.get(order.eventId);
+      if (!event) return { status: 404, body: { error: 'Associated event no longer exists.' } };
 
-// GET comments
-const handleGetClipComments = (req: any, res: any) => {
-  const clip = (db.reels || []).find(r => r.id === req.params.id);
-  if (!clip) return res.status(404).json({ error: 'Clip not found' });
+      const qty = Math.max(1, Number(order.quantity || 1));
+      if (Number(event.soldTickets || 0) + qty > Number(event.totalTickets)) {
+        return { status: 409, body: { error: 'Approving this order would exceed total event ticket capacity.' } };
+      }
 
-  res.json(clip.comments || []);
-};
+      const nowIso = new Date().toISOString();
+      order.status = 'approved';
+      order.adminNotes = String(req.body?.adminNotes || order.adminNotes || 'Payment verified by admin').trim();
+      order.reviewedBy = admin.id;
+      order.reviewedAt = nowIso;
+      order.updatedAt = nowIso;
 
-app.get('/api/clips/:id/comments', handleGetClipComments);
-app.get('/api/reels/:id/comments', handleGetClipComments);
+      event.pendingTickets = Math.max(0, Number(event.pendingTickets || 0) - qty);
+      event.soldTickets = Number(event.soldTickets || 0) + qty;
+      event.updatedAt = nowIso;
 
-// POST comment
-const handleAddClipComment = (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find(u => u.id === userId)!;
+      // Consolidated single digital pass per order (regardless of ticket quantity)
+      const holderUser = idx.usersById.get(order.userId);
+      const ticketId = 'tkt-' + Date.now() + '-' + crypto.randomBytes(4).toString('hex');
+      const ticketCode = `DYN-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
-  const clip = (db.reels || []).find(r => r.id === req.params.id);
-  if (!clip) return res.status(404).json({ error: 'Clip not found' });
+      const ticket: any = {
+        id: ticketId,
+        ticketCode,
+        qrPayload: '',
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        eventId: event.id,
+        eventTitle: event.title,
+        eventCategory: event.category || order.eventCategory || 'General',
+        eventDate: event.date,
+        eventEndDate: event.endDate || event.date,
+        eventTime: event.time,
+        eventEndTime: event.endTime || '22:00',
+        eventVenue: event.venue,
+        eventCity: event.city || 'Addis Ababa',
+        organizerName: event.organizerName || 'TEAM DYNAMIC',
+        eventPosterUrl: event.posterUrl,
+        userId: order.userId,
+        holderName: holderUser?.fullName || order.userName,
+        holderAvatar: holderUser?.avatar || '',
+        holderPhone: holderUser?.phone || order.userPhone,
+        quantity: qty,
+        checkedInCount: 0,
+        checkInHistory: [],
+        unitPrice: order.unitPrice,
+        totalPrice: order.totalAmount,
+        currency: order.currency,
+        paymentStatus: 'approved',
+        status: 'valid',
+        issuedAt: nowIso,
+      };
+      ticket.qrPayload = buildTicketQrPayload(ticket);
 
-  const { text, parentCommentId } = req.body;
-  if (!text || !text.trim()) {
-    return res.status(400).json({ error: 'Comment text is required' });
-  }
+      db.tickets.unshift(ticket);
+      idx.ticketsById.set(ticket.id, ticket);
+      idx.ticketsByCode.set(ticket.ticketCode.toLowerCase(), ticket);
 
-  clip.comments = clip.comments || [];
+      const issuedTickets = [ticket];
 
-  const newComment = {
-    id: 'rc-' + Date.now() + '-' + Math.random().toString(36).substring(2, 5),
-    clipId: clip.id,
-    reelId: clip.id,
-    userId: user.id,
-    userName: user.name,
-    userAvatar: user.avatar,
-    userRole: user.role,
-    userVerified: user.verified,
-    text: text.trim(),
-    createdAt: new Date().toISOString(),
-    likesCount: 0,
-    parentCommentId
-  };
+      createUserNotification(
+        order.userId,
+        `Ticket Pass Issued: ${event.title}`,
+        `Your payment (${order.orderNumber}) was approved! Your ${qty > 1 ? `consolidated ${qty}-guest group` : ''} digital QR pass (${ticket.ticketCode}) is now available in My Tickets.`,
+        'ticket',
+        ticket.id
+      );
+      logActivity(
+        admin.id,
+        admin.fullName,
+        'PAYMENT_APPROVED',
+        'order',
+        order.id,
+        `Approved ${order.orderNumber} and issued consolidated ${qty}-ticket pass ${ticket.ticketCode}.`
+      );
+      saveDatabaseSync();
 
-  if (parentCommentId) {
-    const parent = clip.comments.find(c => c.id === parentCommentId);
-    if (parent) {
-      parent.replies = parent.replies || [];
-      parent.replies.push(newComment);
-    } else {
-      clip.comments.unshift(newComment);
-    }
-  } else {
-    clip.comments.unshift(newComment);
-  }
+      broadcastToUser(order.userId, { type: 'order:updated', order });
+      broadcastToAdmins({ type: 'order:updated', order });
+      broadcastToUser(order.userId, { type: 'tickets:issued', tickets: issuedTickets });
+      broadcastToAdmins({ type: 'tickets:issued', tickets: issuedTickets });
+      broadcastEventChange('updated', event);
+      scheduleAdminOverviewBroadcast();
 
-  clip.commentsCount = (clip.commentsCount || 0) + 1;
-
-  if (clip.userId !== userId) {
-    sendSocialNotification(clip.userId, 'comment', 'New Clip Comment', `${user.name} commented on your clip: "${text.substring(0, 30)}..."`, userId, clip.id);
-  }
-
-  saveDatabase();
-  res.json(newComment);
-};
-
-app.post('/api/clips/:id/comments', requireAuth, handleAddClipComment);
-app.post('/api/reels/:id/comments', requireAuth, handleAddClipComment);
-
-// POST comment like
-const handleLikeClipComment = (req: any, res: any) => {
-  const clip = (db.reels || []).find(r => r.id === req.params.id);
-  if (!clip) return res.status(404).json({ error: 'Clip not found' });
-
-  let foundComment: any = null;
-  (clip.comments || []).forEach((c: any) => {
-    if (c.id === req.params.commentId) foundComment = c;
-    if (c.replies) {
-      const rep = c.replies.find((r: any) => r.id === req.params.commentId);
-      if (rep) foundComment = rep;
-    }
+      const body = { order, tickets: issuedTickets };
+      if (idemScope) storeIdempotency(idemScope, 200, body);
+      return { status: 200, body };
+    });
   });
 
-  if (!foundComment) return res.status(404).json({ error: 'Comment not found' });
+  res.status(result.status).json(result.body);
+});
 
-  foundComment.likedByMe = !foundComment.likedByMe;
-  foundComment.likesCount = foundComment.likedByMe ? (foundComment.likesCount || 0) + 1 : Math.max(0, (foundComment.likesCount || 0) - 1);
-
-  saveDatabase();
-  res.json({ success: true, comment: foundComment });
-};
-
-app.post('/api/clips/:id/comments/:commentId/like', requireAuth, handleLikeClipComment);
-app.post('/api/reels/:id/comments/:commentId/like', requireAuth, handleLikeClipComment);
-
-// POST comment pin
-const handlePinClipComment = (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find(u => u.id === userId)!;
-
-  const clip = (db.reels || []).find(r => r.id === req.params.id);
-  if (!clip) return res.status(404).json({ error: 'Clip not found' });
-
-  if (clip.userId !== userId && user.role !== 'admin' && user.role !== 'owner') {
-    return res.status(403).json({ error: 'Only creator or admin can pin comments' });
+app.post('/api/admin/orders/:id/reject', requireAuth, requireAdmin, async (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const reason = String(req.body?.adminNotes || req.body?.reason || '').trim();
+  if (!reason) {
+    return res.status(400).json({ error: 'Please provide a rejection note explaining the reason.' });
   }
 
-  const comment = (clip.comments || []).find(c => c.id === req.params.commentId);
-  if (!comment) return res.status(404).json({ error: 'Comment not found' });
+  const result = await withEntityLock(`order:${req.params.id}`, async () => {
+    const order = idx.ordersById.get(req.params.id);
+    if (!order) return { status: 404, body: { error: 'Payment order not found.' } };
 
-  comment.isPinned = !comment.isPinned;
-  saveDatabase();
+    return withEntityLock(`event:${order.eventId}`, () => {
+      if (order.status !== 'pending') {
+        return { status: 409, body: { error: `Order is already ${order.status}.` } };
+      }
 
-  res.json({ success: true, isPinned: comment.isPinned });
-};
+      const event = idx.eventsById.get(order.eventId);
+      const nowIso = new Date().toISOString();
 
-app.post('/api/clips/:id/comments/:commentId/pin', requireAuth, handlePinClipComment);
+      if (event) {
+        event.pendingTickets = Math.max(0, Number(event.pendingTickets || 0) - Number(order.quantity));
+        event.updatedAt = nowIso;
+      }
 
-// DELETE comment
-const handleDeleteClipComment = (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find(u => u.id === userId)!;
+      order.status = 'rejected';
+      order.adminNotes = reason;
+      order.reviewedBy = admin.id;
+      order.reviewedAt = nowIso;
+      order.updatedAt = nowIso;
 
-  const clip = (db.reels || []).find(r => r.id === req.params.id);
-  if (!clip) return res.status(404).json({ error: 'Clip not found' });
+      createUserNotification(
+        order.userId,
+        `Payment Rejected: ${order.orderNumber}`,
+        `Your payment submission for ${order.eventTitle} was rejected. Reason: ${reason}`,
+        'payment',
+        order.id
+      );
+      logActivity(admin.id, admin.fullName, 'PAYMENT_REJECTED', 'order', order.id, `Rejected ${order.orderNumber}: ${reason}`);
+      saveDatabaseSync();
 
-  const cIdx = (clip.comments || []).findIndex(c => c.id === req.params.commentId);
-  if (cIdx >= 0) {
-    const comm = clip.comments![cIdx];
-    if (comm.userId !== userId && clip.userId !== userId && user.role !== 'admin' && user.role !== 'owner') {
-      return res.status(403).json({ error: 'Unauthorized to delete this comment' });
+      broadcastToUser(order.userId, { type: 'order:updated', order });
+      broadcastToAdmins({ type: 'order:updated', order });
+      if (event) broadcastEventChange('updated', event);
+      scheduleAdminOverviewBroadcast();
+
+      return { status: 200, body: { order } };
+    });
+  });
+
+  res.status(result.status).json(result.body);
+});
+
+// Admin Ticket Management & Verification (O(1) Indexed Lookup & Atomic Check-In)
+app.get('/api/admin/tickets', requireAuth, requireAdmin, (_req, res) => {
+  res.json({ tickets: [...db.tickets].sort((a, b) => b.issuedAt.localeCompare(a.issuedAt)) });
+});
+
+app.post('/api/admin/tickets/verify', requireAuth, requireAdmin, async (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const rawInput = String(req.body?.code || '').trim();
+  if (!rawInput) return res.status(400).json({ error: 'Ticket code or QR payload is required.' });
+
+  let lookupCode = rawInput;
+  let scannedSig: string | null = null;
+  if (rawInput.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(rawInput);
+      if (parsed.ticketCode || parsed.code) {
+        lookupCode = String(parsed.ticketCode || parsed.code);
+      }
+      if (parsed.sig) {
+        scannedSig = String(parsed.sig);
+      }
+    } catch {
+      return res.status(400).json({ error: 'Invalid QR payload.' });
     }
-    clip.comments!.splice(cIdx, 1);
-    clip.commentsCount = Math.max(0, (clip.commentsCount || 1) - 1);
-    saveDatabase();
-    return res.json({ success: true });
   }
 
-  // Check in replies
-  let foundReply = false;
-  (clip.comments || []).forEach(c => {
-    if (c.replies) {
-      const rIdx = c.replies.findIndex(r => r.id === req.params.commentId);
-      if (rIdx >= 0) {
-        const rep = c.replies[rIdx];
-        if (rep.userId === userId || clip.userId === userId || user.role === 'admin' || user.role === 'owner') {
-          c.replies.splice(rIdx, 1);
-          clip.commentsCount = Math.max(0, (clip.commentsCount || 1) - 1);
-          foundReply = true;
+  const found = idx.ticketsByCode.get(lookupCode.toLowerCase()) || idx.ticketsById.get(lookupCode);
+  if (!found) {
+    return res.status(404).json({ error: 'No ticket found matching that code.' });
+  }
+
+  if (scannedSig) {
+    const expectedSig = computeTicketSig(found.id, found.ticketCode, found.eventId, found.userId);
+    const a = Buffer.from(scannedSig, 'utf8');
+    const b = Buffer.from(expectedSig, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return res.status(403).json({ error: 'QR cryptographic signature mismatch. Pass may be tampered or forged.' });
+    }
+  }
+
+  const holderUser = idx.usersById.get(found.userId);
+  if (holderUser) {
+    found.holderAvatar = holderUser.avatar || '';
+    found.holderName = holderUser.fullName;
+  }
+  const associatedOrder = idx.ordersById.get(found.orderId) || null;
+  const evt = idx.eventsById.get(found.eventId);
+  if (evt && !found.eventCategory) found.eventCategory = evt.category;
+
+  if (req.body?.markUsed) {
+    const result = await withEntityLock(`ticket:${found.id}`, () => {
+      if (found.status === 'cancelled') {
+        return {
+          status: 409,
+          body: {
+            error: `Ticket ${found.ticketCode} is CANCELLED and cannot be checked in.`,
+            ticket: found,
+            validityStatus: computeTicketValidityStatus(found, associatedOrder),
+            order: associatedOrder,
+          },
+        };
+      }
+      const qty = Math.max(1, Number(found.quantity || 1));
+      const alreadyIn = Number(found.checkedInCount || (found.status === 'used' ? qty : 0));
+      const remaining = Math.max(0, qty - alreadyIn);
+      if (remaining <= 0 || found.status === 'used') {
+        return {
+          status: 409,
+          body: {
+            error: `Ticket ${found.ticketCode} has already been fully checked in (${alreadyIn}/${qty}).`,
+            ticket: found,
+            validityStatus: computeTicketValidityStatus(found, associatedOrder),
+            order: associatedOrder,
+          },
+        };
+      }
+
+      const rawCount = req.body?.checkInCount ?? req.body?.count;
+      const requestedCount =
+        rawCount === 'all'
+          ? remaining
+          : Math.min(remaining, Math.max(1, Math.floor(Number(rawCount || 1))));
+      const nowIso = new Date().toISOString();
+      found.checkedInCount = alreadyIn + requestedCount;
+      found.checkedInAt = nowIso;
+      found.checkedInBy = admin.fullName;
+      if (!Array.isArray(found.checkInHistory)) found.checkInHistory = [];
+      found.checkInHistory.push({ count: requestedCount, checkedInAt: nowIso, checkedInBy: admin.fullName });
+      found.status = found.checkedInCount >= qty ? 'used' : 'valid';
+      found.qrPayload = buildTicketQrPayload(found);
+
+      logActivity(
+        admin.id,
+        admin.fullName,
+        'TICKET_CHECKED_IN',
+        'ticket',
+        found.id,
+        `Checked in ${requestedCount} guest(s) on ${found.ticketCode} (${found.checkedInCount}/${qty}, ${found.holderName}).`
+      );
+      saveDatabaseSync();
+
+      broadcastToUser(found.userId, { type: 'ticket:updated', ticket: found });
+      broadcastToAdmins({ type: 'ticket:updated', ticket: found });
+      scheduleAdminOverviewBroadcast();
+      return {
+        status: 200,
+        body: {
+          ticket: found,
+          validityStatus: computeTicketValidityStatus(found, associatedOrder),
+          order: associatedOrder,
+        },
+      };
+    });
+    return res.status(result.status).json(result.body);
+  }
+
+  res.json({
+    ticket: found,
+    validityStatus: computeTicketValidityStatus(found, associatedOrder),
+    order: associatedOrder,
+  });
+});
+
+app.post('/api/admin/tickets/:id/checkin', requireAuth, requireAdmin, async (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const result = await withEntityLock(`ticket:${req.params.id}`, () => {
+    const ticket = idx.ticketsById.get(req.params.id);
+    if (!ticket) return { status: 404, body: { error: 'Ticket not found.' } };
+    if (ticket.status === 'cancelled') {
+      return { status: 409, body: { error: 'Ticket is CANCELLED and cannot be checked in.' } };
+    }
+
+    const qty = Math.max(1, Number(ticket.quantity || 1));
+    const alreadyIn = Number(ticket.checkedInCount || (ticket.status === 'used' ? qty : 0));
+    const remaining = Math.max(0, qty - alreadyIn);
+    if (remaining <= 0 || ticket.status === 'used') {
+      return { status: 409, body: { error: `All ${qty} guest entries on this pass are already checked in.` } };
+    }
+
+    const requestedCount =
+      req.body?.count === 'all'
+        ? remaining
+        : Math.min(remaining, Math.max(1, Math.floor(Number(req.body?.count || 1))));
+    const nowIso = new Date().toISOString();
+
+    const holderUser = idx.usersById.get(ticket.userId);
+    if (holderUser) {
+      ticket.holderAvatar = holderUser.avatar || '';
+      ticket.holderName = holderUser.fullName;
+    }
+
+    ticket.checkedInCount = alreadyIn + requestedCount;
+    ticket.checkedInAt = nowIso;
+    ticket.checkedInBy = admin.fullName;
+    if (!Array.isArray(ticket.checkInHistory)) ticket.checkInHistory = [];
+    ticket.checkInHistory.push({ count: requestedCount, checkedInAt: nowIso, checkedInBy: admin.fullName });
+    ticket.status = ticket.checkedInCount >= qty ? 'used' : 'valid';
+    ticket.qrPayload = buildTicketQrPayload(ticket);
+
+    logActivity(
+      admin.id,
+      admin.fullName,
+      'TICKET_CHECKED_IN',
+      'ticket',
+      ticket.id,
+      `Checked in ${requestedCount} guest(s) on ${ticket.ticketCode} (${ticket.checkedInCount}/${qty}).`
+    );
+    saveDatabaseSync();
+
+    const associatedOrder = idx.ordersById.get(ticket.orderId) || null;
+    broadcastToUser(ticket.userId, { type: 'ticket:updated', ticket });
+    broadcastToAdmins({ type: 'ticket:updated', ticket });
+    scheduleAdminOverviewBroadcast();
+    return {
+      status: 200,
+      body: {
+        ticket,
+        validityStatus: computeTicketValidityStatus(ticket, associatedOrder),
+        order: associatedOrder,
+      },
+    };
+  });
+  res.status(result.status).json(result.body);
+});
+
+app.post('/api/admin/tickets/:id/cancel', requireAuth, requireAdmin, async (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const reason = String(req.body?.reason || 'Cancelled by administrator').trim().slice(0, 300);
+  const result = await withEntityLock(`ticket:${req.params.id}`, () => {
+    const ticket = idx.ticketsById.get(req.params.id);
+    if (!ticket) return { status: 404, body: { error: 'Ticket not found.' } };
+    const associatedOrder = idx.ordersById.get(ticket.orderId) || null;
+    if (ticket.status === 'cancelled') {
+      return { status: 200, body: { ticket, validityStatus: 'CANCELLED', order: associatedOrder } };
+    }
+
+    const nowIso = new Date().toISOString();
+    ticket.status = 'cancelled';
+    ticket.cancelledAt = nowIso;
+    ticket.cancelledBy = admin.fullName;
+    ticket.cancelReason = reason;
+    ticket.qrPayload = buildTicketQrPayload(ticket);
+
+    const qty = Math.max(1, Number(ticket.quantity || 1));
+    const evt = idx.eventsById.get(ticket.eventId);
+    if (evt && Number(evt.soldTickets) > 0) {
+      evt.soldTickets = Math.max(0, Number(evt.soldTickets) - qty);
+      evt.updatedAt = nowIso;
+    }
+
+    createUserNotification(
+      ticket.userId,
+      `Ticket Cancelled: ${ticket.ticketCode}`,
+      `Your pass for ${ticket.eventTitle} was cancelled by an administrator. Reason: ${reason}`,
+      'ticket',
+      ticket.id
+    );
+    logActivity(
+      admin.id,
+      admin.fullName,
+      'TICKET_CANCELLED',
+      'ticket',
+      ticket.id,
+      `Cancelled ticket ${ticket.ticketCode} (${qty} guest(s)): ${reason}`
+    );
+    saveDatabaseSync();
+
+    broadcastToUser(ticket.userId, { type: 'ticket:updated', ticket });
+    broadcastToAdmins({ type: 'ticket:updated', ticket });
+    if (evt) broadcastEventChange('updated', evt);
+    scheduleAdminOverviewBroadcast();
+    return { status: 200, body: { ticket, validityStatus: 'CANCELLED', order: associatedOrder } };
+  });
+  res.status(result.status).json(result.body);
+});
+
+// Admin Event Categories CRUD (Real-time sync, preserves historical events on deletion)
+app.get('/api/admin/categories', requireAuth, requireAdmin, (_req, res) => {
+  const categories = [...(db.categories || [])].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
+  res.json({ categories });
+});
+
+app.post('/api/admin/categories', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const name = String(req.body?.name || '').trim().slice(0, 60);
+  if (!name) return res.status(400).json({ error: 'Category name is required.' });
+  if (!Array.isArray(db.categories)) db.categories = [];
+  if (db.categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+    return res.status(409).json({ error: 'A category with that name already exists.' });
+  }
+  const nowIso = new Date().toISOString();
+  const maxSort = db.categories.reduce((max, c) => Math.max(max, Number(c.sortOrder || 0)), 0);
+  const category = {
+    id: 'cat-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    name,
+    isActive: req.body?.isActive !== false,
+    sortOrder: maxSort + 1,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  db.categories.push(category);
+  logActivity(admin.id, admin.fullName, 'CATEGORY_ADDED', 'category', category.id, `Added category "${category.name}".`);
+  saveDatabaseSync();
+  const sorted = [...db.categories].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
+  broadcastPacket({ type: 'categories:updated', categories: sorted.filter((c) => c.isActive) }, (c) => c.role !== 'admin');
+  broadcastToAdmins({ type: 'categories:updated', categories: sorted });
+  res.status(201).json({ category, categories: sorted });
+});
+
+app.put('/api/admin/categories/:id', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const cat = (db.categories || []).find((c) => c.id === req.params.id);
+  if (!cat) return res.status(404).json({ error: 'Category not found.' });
+
+  const oldName = cat.name;
+  if (req.body?.name !== undefined) {
+    const nextName = String(req.body.name || '').trim().slice(0, 60);
+    if (!nextName) return res.status(400).json({ error: 'Category name cannot be empty.' });
+    const clash = db.categories.find((c) => c.id !== cat.id && c.name.toLowerCase() === nextName.toLowerCase());
+    if (clash) return res.status(409).json({ error: 'Another category already uses that name.' });
+    cat.name = nextName;
+    if (oldName !== nextName) {
+      for (const evt of db.events) {
+        if (evt.category === oldName) evt.category = nextName;
+      }
+      for (const tkt of db.tickets) {
+        if (tkt.eventCategory === oldName) {
+          tkt.eventCategory = nextName;
+          tkt.qrPayload = buildTicketQrPayload(tkt);
         }
       }
     }
-  });
-
-  if (foundReply) {
-    saveDatabase();
-    return res.json({ success: true });
   }
+  if (req.body?.isActive !== undefined) cat.isActive = Boolean(req.body.isActive);
+  if (req.body?.sortOrder !== undefined) cat.sortOrder = Number(req.body.sortOrder);
+  cat.updatedAt = new Date().toISOString();
 
-  return res.status(404).json({ error: 'Comment not found' });
-};
+  logActivity(admin.id, admin.fullName, 'CATEGORY_UPDATED', 'category', cat.id, `Updated category "${cat.name}".`);
+  saveDatabaseSync();
+  const sorted = [...db.categories].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
+  broadcastPacket({ type: 'categories:updated', categories: sorted.filter((c) => c.isActive) }, (c) => c.role !== 'admin');
+  broadcastToAdmins({ type: 'categories:updated', categories: sorted });
+  res.json({ category: cat, categories: sorted });
+});
 
-app.delete('/api/clips/:id/comments/:commentId', requireAuth, handleDeleteClipComment);
+app.delete('/api/admin/categories/:id', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const idxCat = (db.categories || []).findIndex((c) => c.id === req.params.id);
+  if (idxCat === -1) return res.status(404).json({ error: 'Category not found.' });
+  const [removed] = db.categories.splice(idxCat, 1);
+  logActivity(admin.id, admin.fullName, 'CATEGORY_DELETED', 'category', removed.id, `Deleted category "${removed.name}" (existing events preserved).`);
+  saveDatabaseSync();
+  const sorted = [...db.categories].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
+  broadcastPacket({ type: 'categories:updated', categories: sorted.filter((c) => c.isActive) }, (c) => c.role !== 'admin');
+  broadcastToAdmins({ type: 'categories:updated', categories: sorted });
+  res.json({ success: true, categories: sorted });
+});
 
-// DELETE clip
-const handleDeleteClip = (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find(u => u.id === userId)!;
+// Admin Event Audiences CRUD ("Who Is The Event For")
+app.get('/api/admin/audiences', requireAuth, requireAdmin, (_req, res) => {
+  res.json({ audiences: [...(db.audiences || [])] });
+});
 
-  const clipIndex = (db.reels || []).findIndex(r => r.id === req.params.id);
-  if (clipIndex === -1) return res.status(404).json({ error: 'Clip not found' });
-
-  const clip = db.reels[clipIndex];
-  if (clip.userId !== userId && user.role !== 'admin' && user.role !== 'owner') {
-    return res.status(403).json({ error: 'Unauthorized to delete this clip' });
+app.post('/api/admin/audiences', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const name = String(req.body?.name || '').trim().slice(0, 120);
+  if (!name) return res.status(400).json({ error: 'Audience label is required.' });
+  if (!Array.isArray(db.audiences)) db.audiences = [];
+  if (db.audiences.some((a) => a.name.toLowerCase() === name.toLowerCase())) {
+    return res.status(409).json({ error: 'That audience label already exists.' });
   }
-
-  db.reels.splice(clipIndex, 1);
-  saveDatabase();
-
-  res.json({ success: true, message: 'Clip deleted successfully' });
-};
-
-app.delete('/api/clips/:id', requireAuth, handleDeleteClip);
-app.delete('/api/reels/:id', requireAuth, handleDeleteClip);
-
-// ADMIN CLIPS MODERATION ENDPOINTS
-const handleAdminGetClips = (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find(u => u.id === userId)!;
-
-  if (user.role !== 'admin' && user.role !== 'owner') {
-    return res.status(403).json({ error: 'Admin access required' });
-  }
-
-  res.json(db.reels || []);
-};
-
-app.get('/api/admin/clips', requireAuth, handleAdminGetClips);
-app.get('/api/admin/reels', requireAuth, handleAdminGetClips);
-
-const handleAdminModerateClip = (req: any, res: any) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find(u => u.id === userId)!;
-
-  if (user.role !== 'admin' && user.role !== 'owner') {
-    return res.status(403).json({ error: 'Admin access required' });
-  }
-
-  const clip = (db.reels || []).find(r => r.id === req.params.id);
-  if (!clip) return res.status(404).json({ error: 'Clip not found' });
-
-  const { action } = req.body;
-
-  if (action === 'approve') {
-    clip.status = 'active';
-    clip.moderationStatus = 'approved';
-  }
-  if (action === 'reject') {
-    clip.status = 'rejected';
-    clip.moderationStatus = 'rejected';
-  }
-  if (action === 'hide') {
-    clip.status = 'hidden';
-  }
-  if (action === 'feature') clip.featured = !clip.featured;
-  if (action === 'pin') clip.pinned = !clip.pinned;
-  if (action === 'delete') {
-    db.reels = db.reels.filter(r => r.id !== clip.id);
-  }
-
-  saveDatabase();
-  res.json({ success: true, clip, reel: clip });
-};
-
-app.post('/api/admin/clips/:id/moderate', requireAuth, handleAdminModerateClip);
-app.post('/api/admin/reels/:id/moderate', requireAuth, handleAdminModerateClip);
-
-
-// Interactions & Notifications Helper
-function sendSocialNotification(userId: string, type: NotificationItem['type'], title: string, message: string, senderId: string, targetId?: string) {
-  const sender = db.users.find(u => u.id === senderId);
-  const newNotif: NotificationItem = {
-    id: 'notif-' + Date.now() + Math.random().toString(36).substr(2, 5),
-    userId,
-    title,
-    message,
-    type,
-    read: false,
-    createdAt: new Date().toISOString(),
-    targetId,
-    senderId,
-    senderName: sender?.name,
-    senderAvatar: sender?.avatar,
+  const nowIso = new Date().toISOString();
+  const audience = {
+    id: 'aud-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    name,
+    isActive: req.body?.isActive !== false,
+    createdAt: nowIso,
+    updatedAt: nowIso,
   };
-  db.notifications.unshift(newNotif);
-}
-
-// Follow
-app.post('/api/users/:id/follow', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const targetId = req.params.id;
-
-  if (userId === targetId) return res.status(400).json({ error: 'Cannot follow yourself' });
-
-  const existing = db.follows.findIndex(f => f.followerId === userId && f.followingId === targetId);
-  const user = db.users.find(u => u.id === userId)!;
-  const target = db.users.find(u => u.id === targetId);
-
-  if (!target) return res.status(404).json({ error: 'User not found' });
-
-  if (existing > -1) {
-    db.follows.splice(existing, 1);
-    user.followingCount = Math.max(0, (user.followingCount || 0) - 1);
-    target.followersCount = Math.max(0, (target.followersCount || 0) - 1);
-    res.json({ following: false });
-  } else {
-    db.follows.push({
-      id: 'f-' + Date.now(),
-      followerId: userId,
-      followingId: targetId,
-      createdAt: new Date().toISOString()
-    });
-    user.followingCount = (user.followingCount || 0) + 1;
-    target.followersCount = (target.followersCount || 0) + 1;
-    
-    sendSocialNotification(targetId, 'follow', 'New Follower', `${user.name} started following you!`, userId, userId);
-    res.json({ following: true });
-  }
-  saveDatabase();
+  db.audiences.push(audience);
+  logActivity(admin.id, admin.fullName, 'AUDIENCE_ADDED', 'audience', audience.id, `Added target audience "${audience.name}".`);
+  saveDatabaseSync();
+  broadcastPacket({ type: 'audiences:updated', audiences: db.audiences.filter((a) => a.isActive) }, (c) => c.role !== 'admin');
+  broadcastToAdmins({ type: 'audiences:updated', audiences: [...db.audiences] });
+  res.status(201).json({ audience, audiences: [...db.audiences] });
 });
 
-// Repost
-app.post('/api/posts/:id/repost', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find(u => u.id === userId)!;
+app.put('/api/admin/audiences/:id', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const aud = (db.audiences || []).find((a) => a.id === req.params.id);
+  if (!aud) return res.status(404).json({ error: 'Audience not found.' });
+  if (req.body?.name !== undefined) {
+    const nextName = String(req.body.name || '').trim().slice(0, 120);
+    if (!nextName) return res.status(400).json({ error: 'Audience label cannot be empty.' });
+    aud.name = nextName;
+  }
+  if (req.body?.isActive !== undefined) aud.isActive = Boolean(req.body.isActive);
+  aud.updatedAt = new Date().toISOString();
+  logActivity(admin.id, admin.fullName, 'AUDIENCE_UPDATED', 'audience', aud.id, `Updated target audience "${aud.name}".`);
+  saveDatabaseSync();
+  broadcastPacket({ type: 'audiences:updated', audiences: db.audiences.filter((a) => a.isActive) }, (c) => c.role !== 'admin');
+  broadcastToAdmins({ type: 'audiences:updated', audiences: [...db.audiences] });
+  res.json({ audience: aud, audiences: [...db.audiences] });
+});
 
-  const originalPost = db.posts.find(p => p.id === req.params.id);
-  if (!originalPost) return res.status(404).json({ error: 'Post not found' });
+app.delete('/api/admin/audiences/:id', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const idxAud = (db.audiences || []).findIndex((a) => a.id === req.params.id);
+  if (idxAud === -1) return res.status(404).json({ error: 'Audience not found.' });
+  const [removed] = db.audiences.splice(idxAud, 1);
+  logActivity(admin.id, admin.fullName, 'AUDIENCE_DELETED', 'audience', removed.id, `Deleted target audience "${removed.name}".`);
+  saveDatabaseSync();
+  broadcastPacket({ type: 'audiences:updated', audiences: db.audiences.filter((a) => a.isActive) }, (c) => c.role !== 'admin');
+  broadcastToAdmins({ type: 'audiences:updated', audiences: [...db.audiences] });
+  res.json({ success: true, audiences: [...db.audiences] });
+});
 
-  const newPost: CommunityPost = {
-    ...originalPost,
-    id: 'p-rp-' + Date.now(),
-    authorId: user.id,
-    authorName: user.name,
-    authorAvatar: user.avatar,
-    authorRole: user.role,
-    authorVerified: user.verified,
-    postType: 'repost',
-    sharedPostId: originalPost.id,
-    likesCount: 0,
-    commentsCount: 0,
-    sharesCount: 0,
-    savesCount: 0,
-    likedByMe: false,
-    savedByMe: false,
-    comments: [],
-    createdAt: new Date().toISOString(),
+// Admin-Approved Password Recovery Controls
+app.get('/api/admin/password-recoveries', requireAuth, requireAdmin, (_req, res) => {
+  const requests = [...(db.passwordRecoveryRequests || [])]
+    .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))
+    .map(cleanRecoveryRequest);
+  res.json({ requests });
+});
+
+app.post('/api/admin/password-recoveries/:id/approve', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const reqRecord = (db.passwordRecoveryRequests || []).find((r) => r.id === req.params.id);
+  if (!reqRecord) return res.status(404).json({ error: 'Password recovery request not found.' });
+  if (reqRecord.status === 'completed') {
+    return res.status(409).json({ error: 'This recovery request has already been completed.' });
+  }
+  const approvalCode = String(crypto.randomInt(100000, 999999));
+  reqRecord.status = 'approved';
+  reqRecord.approvalCode = approvalCode;
+  reqRecord.approvalCodeHash = sha256(approvalCode);
+  reqRecord.reviewedAt = new Date().toISOString();
+  reqRecord.reviewedBy = admin.id;
+  reqRecord.reviewedByName = admin.fullName;
+  reqRecord.reviewNote = String(req.body?.note || req.body?.adminNote || 'Approved for new password creation').trim().slice(0, 240);
+
+  logActivity(
+    admin.id,
+    admin.fullName,
+    'PASSWORD_RECOVERY_APPROVED',
+    'user',
+    reqRecord.userId,
+    `Approved password recovery for ${reqRecord.userName} (@${reqRecord.userUsername}).`
+  );
+  saveDatabaseSync();
+  broadcastToAdmins({ type: 'password_recovery:updated', request: cleanRecoveryRequest(reqRecord) });
+  res.json({ request: cleanRecoveryRequest(reqRecord), approvalCode });
+});
+
+app.post('/api/admin/password-recoveries/:id/reject', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const reqRecord = (db.passwordRecoveryRequests || []).find((r) => r.id === req.params.id);
+  if (!reqRecord) return res.status(404).json({ error: 'Password recovery request not found.' });
+  if (reqRecord.status === 'completed') {
+    return res.status(409).json({ error: 'This recovery request has already been completed.' });
+  }
+  reqRecord.status = 'rejected';
+  reqRecord.approvalCode = undefined;
+  reqRecord.approvalCodeHash = null;
+  reqRecord.reviewedAt = new Date().toISOString();
+  reqRecord.reviewedBy = admin.id;
+  reqRecord.reviewedByName = admin.fullName;
+  reqRecord.reviewNote = String(req.body?.note || req.body?.adminNote || 'Rejected by administrator').trim().slice(0, 240);
+
+  logActivity(
+    admin.id,
+    admin.fullName,
+    'PASSWORD_RECOVERY_REJECTED',
+    'user',
+    reqRecord.userId,
+    `Rejected password recovery for ${reqRecord.userName} (@${reqRecord.userUsername}).`
+  );
+  saveDatabaseSync();
+  broadcastToAdmins({ type: 'password_recovery:updated', request: cleanRecoveryRequest(reqRecord) });
+  res.json({ request: cleanRecoveryRequest(reqRecord) });
+});
+
+// Admin Payment Methods Settings (Dynamic CRUD + Reorder)
+app.get('/api/admin/payment-methods', requireAuth, requireAdmin, (_req, res) => {
+  const methods = [...db.paymentMethods].sort((a, b) => a.sortOrder - b.sortOrder);
+  res.json({ paymentMethods: methods });
+});
+
+app.post('/api/admin/payment-methods', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const body = req.body || {};
+  const name = String(body.name || '').trim();
+  const accountName = String(body.accountName || '').trim();
+  const accountNumber = String(body.accountNumber || '').trim();
+  if (!name || !accountName || !accountNumber) {
+    return res.status(400).json({ error: 'Method name, account holder name, and account/phone number are required.' });
+  }
+  const nowIso = new Date().toISOString();
+  const maxSort = db.paymentMethods.reduce((max, m) => Math.max(max, Number(m.sortOrder || 0)), 0);
+  const method = {
+    id: 'pm-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    name,
+    providerType: body.providerType || 'custom',
+    accountName,
+    accountNumber,
+    instructions: String(body.instructions || '').trim(),
+    description: String(body.description || 'Manual payment verification method').trim(),
+    qrImageUrl: String(body.qrImageUrl || ''),
+    isActive: body.isActive !== false,
+    sortOrder: maxSort + 1,
+    createdAt: nowIso,
+    updatedAt: nowIso,
   };
-
-  db.posts.unshift(newPost);
-  originalPost.sharesCount++;
-  
-  sendSocialNotification(originalPost.authorId, 'repost', 'Post Reposted', `${user.name} shared your post!`, userId, newPost.id);
-  
-  saveDatabase();
-  res.json(newPost);
+  db.paymentMethods.push(method);
+  logActivity(admin.id, admin.fullName, 'PAYMENT_METHOD_ADDED', 'paymentMethod', method.id, `Added payment method "${method.name}".`);
+  saveDatabaseSync();
+  const activePaymentMethods = db.paymentMethods.filter((m) => m.isActive).sort((a, b) => a.sortOrder - b.sortOrder);
+  broadcastPacket({ type: 'payment_methods:updated', paymentMethods: activePaymentMethods }, (c) => c.role !== 'admin');
+  broadcastToAdmins({ type: 'payment_methods:updated', paymentMethods: [...db.paymentMethods].sort((a, b) => a.sortOrder - b.sortOrder) });
+  res.status(201).json({ paymentMethod: method });
 });
 
-// Enhanced Profile
-app.get('/api/users/:id/social-profile', (req, res) => {
-  const user = db.users.find(u => u.id === req.params.id);
-  if (!user) return res.status(404).json({ error: 'User not found' });
+app.put('/api/admin/payment-methods/:id', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const method = db.paymentMethods.find((m) => m.id === req.params.id);
+  if (!method) return res.status(404).json({ error: 'Payment method not found.' });
 
-  const posts = db.posts.filter(p => p.authorId === user.id);
-  const reels = db.reels.filter(r => r.userId === user.id);
-  const products = db.products.filter(p => p.sellerId === user.id);
-  const bookmarks = db.bookmarks.filter(b => b.userId === user.id);
+  const body = req.body || {};
+  if (body.name !== undefined) method.name = String(body.name).trim();
+  if (body.providerType !== undefined) method.providerType = body.providerType;
+  if (body.accountName !== undefined) method.accountName = String(body.accountName).trim();
+  if (body.accountNumber !== undefined) method.accountNumber = String(body.accountNumber).trim();
+  if (body.instructions !== undefined) method.instructions = String(body.instructions).trim();
+  if (body.description !== undefined) method.description = String(body.description).trim();
+  if (body.qrImageUrl !== undefined) method.qrImageUrl = String(body.qrImageUrl);
+  if (body.isActive !== undefined) method.isActive = Boolean(body.isActive);
+  if (body.sortOrder !== undefined) method.sortOrder = Number(body.sortOrder);
+  method.updatedAt = new Date().toISOString();
 
-  res.json({
-    user: sanitizeUser(user),
-    stats: {
-      postsCount: posts.length,
-      reelsCount: reels.length,
-      productsCount: products.length,
-      clipsCount: reels.length,
-      followersCount: user.followersCount || 0,
-      followingCount: user.followingCount || 0,
-      totalLikes: [...posts, ...reels].reduce((acc, curr) => acc + (curr.likesCount || 0), 0)
-    },
-    posts,
-    clips: reels,
-    reels,
-    products,
-    bookmarks
+  logActivity(admin.id, admin.fullName, 'PAYMENT_METHOD_UPDATED', 'paymentMethod', method.id, `Updated "${method.name}".`);
+  saveDatabaseSync();
+  const activePaymentMethods = db.paymentMethods.filter((m) => m.isActive).sort((a, b) => a.sortOrder - b.sortOrder);
+  broadcastPacket({ type: 'payment_methods:updated', paymentMethods: activePaymentMethods }, (c) => c.role !== 'admin');
+  broadcastToAdmins({ type: 'payment_methods:updated', paymentMethods: [...db.paymentMethods].sort((a, b) => a.sortOrder - b.sortOrder) });
+  res.json({ paymentMethod: method });
+});
+
+app.post('/api/admin/payment-methods/reorder', requireAuth, requireAdmin, (req, res) => {
+  const orderedIds: string[] = Array.isArray(req.body?.orderedIds) ? req.body.orderedIds : [];
+  orderedIds.forEach((id, i) => {
+    const m = db.paymentMethods.find((item) => item.id === id);
+    if (m) m.sortOrder = i + 1;
   });
+  saveDatabaseSync();
+  const sorted = [...db.paymentMethods].sort((a, b) => a.sortOrder - b.sortOrder);
+  broadcastPacket({ type: 'payment_methods:updated', paymentMethods: sorted.filter((m) => m.isActive) }, (c) => c.role !== 'admin');
+  broadcastToAdmins({ type: 'payment_methods:updated', paymentMethods: sorted });
+  res.json({ paymentMethods: sorted });
 });
 
-app.post('/api/interactions/comment', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find(u => u.id === userId)!;
-  
-  const { targetType, targetId, text } = req.body;
-  
-  if (targetType === 'post') {
-    const post = db.posts.find(p => p.id === targetId);
-    if (!post) return res.status(404).json({ error: 'Post not found' });
-    
-    const newComment: PostComment = {
-      id: 'c-' + Date.now(),
-      postId: targetId,
-      authorId: user.id,
-      authorName: user.name,
-      authorAvatar: user.avatar,
-      authorRole: user.role,
-      authorVerified: user.verified,
-      text,
-      timestamp: new Date().toISOString(),
-      likesCount: 0,
-      replies: []
-    };
-    
-    post.comments = post.comments || [];
-    post.comments.push(newComment);
-    post.commentsCount++;
-    
-    sendSocialNotification(post.authorId, 'comment', 'New Comment', `${user.name} commented on your post.`, userId, post.id);
-    saveDatabase();
-    res.json(newComment);
-  } else if (targetType === 'clip' || targetType === 'reel') {
-    const clip = db.reels.find(r => r.id === targetId);
-    if (!clip) return res.status(404).json({ error: 'Clip not found' });
-    
-    clip.commentsCount++;
-    sendSocialNotification(clip.userId, 'comment', 'New Clip Comment', `${user.name} commented on your clip.`, userId, clip.id);
-    saveDatabase();
-    res.json({ success: true });
-  }
-});
-
-app.post('/api/posts/:id/poll/vote', requireAuth, (req, res) => {
-  try {
-    const post = (db.posts || []).find((p) => p.id === req.params.id);
-    if (!post || !post.pollOptions) return res.status(404).json({ error: 'Poll not found' });
-
-    const { optionId } = req.body;
-    const opt = post.pollOptions.find((o) => o && o.id === optionId);
-    if (!opt) return res.status(400).json({ error: 'Invalid poll option' });
-
-    // Ensure votes is a number before incrementing
-    opt.votes = (typeof opt.votes === 'number' ? opt.votes : 0) + 1;
-    
-    // Optionally track voterIds if needed
-    if (!opt.voterIds) opt.voterIds = [];
-    const user = (req as any).user;
-    if (user && !opt.voterIds.includes(user.id)) {
-      opt.voterIds.push(user.id);
-    }
-
-    // Set the user's vote ID on the post - NOTE: this is globally on the post in this simple DB
-    // but in a real app this would be in a separate table/collection.
-    post.myPollVoteId = optionId;
-
-    saveDatabase();
-    res.json(post.pollOptions);
-  } catch (error) {
-    console.error('Error voting on poll:', error);
-    res.status(500).json({ error: 'Failed to vote on poll' });
-  }
-});
-
-app.post('/api/posts/:id/rsvp', requireAuth, (req, res) => {
-  try {
-    const post = (db.posts || []).find((p) => p.id === req.params.id);
-    if (!post || !post.eventDetails) return res.status(404).json({ error: 'Event post not found' });
-
-    // Robust counter increment
-    post.eventDetails.rsvpCount = (typeof post.eventDetails.rsvpCount === 'number' ? post.eventDetails.rsvpCount : 0) + 1;
-
-    saveDatabase();
-    res.json(post.eventDetails);
-  } catch (error) {
-    console.error('Error in post RSVP:', error);
-    res.status(500).json({ error: 'Failed to RSVP' });
-  }
-});
-
-app.delete('/api/posts/:id', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find((u) => u.id === userId)!;
-
-  const idx = (db.posts || []).findIndex((p) => p.id === req.params.id);
-  if (idx === -1) return res.status(404).json({ error: 'Post not found' });
-
-  const post = db.posts![idx];
-  if (post.authorId !== user.id && user.role !== 'admin') {
-    return res.status(403).json({ error: 'Not authorized to delete this post' });
-  }
-
-  db.posts!.splice(idx, 1);
-  saveDatabase();
+app.delete('/api/admin/payment-methods/:id', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const i = db.paymentMethods.findIndex((m) => m.id === req.params.id);
+  if (i === -1) return res.status(404).json({ error: 'Payment method not found.' });
+  const [removed] = db.paymentMethods.splice(i, 1);
+  logActivity(admin.id, admin.fullName, 'PAYMENT_METHOD_DELETED', 'paymentMethod', removed.id, `Deleted payment method "${removed.name}".`);
+  saveDatabaseSync();
+  const sorted = [...db.paymentMethods].sort((a, b) => a.sortOrder - b.sortOrder);
+  broadcastPacket({ type: 'payment_methods:updated', paymentMethods: sorted.filter((m) => m.isActive) }, (c) => c.role !== 'admin');
+  broadcastToAdmins({ type: 'payment_methods:updated', paymentMethods: sorted });
   res.json({ success: true });
 });
 
-// ========================================================
-// GROUPS & COMMUNITIES PRODUCTION API ENDPOINTS
-// ========================================================
-
-const ROLE_PERMISSIONS: Record<GroupRole, GroupPermission[]> = {
-  Owner: [
-    'send_messages',
-    'upload_files',
-    'pin_messages',
-    'delete_messages',
-    'delete_posts',
-    'pin_posts',
-    'create_announcements',
-    'mute_members',
-    'ban_users',
-    'kick_members',
-    'approve_join_requests',
-    'manage_events',
-    'edit_group_info',
-    'assign_roles',
-    'delete_media',
-    'manage_reports',
-    'create_polls',
-    'invite_users',
-    'manage_stories',
-    'manage_live_streams',
-    'manage_bots',
-    'manage_marketplace',
-  ],
-  'Chief Owner': [
-    'send_messages',
-    'upload_files',
-    'pin_messages',
-    'delete_messages',
-    'delete_posts',
-    'pin_posts',
-    'create_announcements',
-    'mute_members',
-    'ban_users',
-    'kick_members',
-    'approve_join_requests',
-    'manage_events',
-    'edit_group_info',
-    'assign_roles',
-    'delete_media',
-    'manage_reports',
-    'create_polls',
-    'invite_users',
-    'manage_stories',
-    'manage_live_streams',
-    'manage_bots',
-    'manage_marketplace',
-  ],
-  Admin: [
-    'send_messages',
-    'upload_files',
-    'pin_messages',
-    'delete_messages',
-    'delete_posts',
-    'pin_posts',
-    'create_announcements',
-    'mute_members',
-    'ban_users',
-    'kick_members',
-    'approve_join_requests',
-    'manage_events',
-    'edit_group_info',
-    'delete_media',
-    'manage_reports',
-    'create_polls',
-    'invite_users',
-    'manage_stories',
-    'manage_live_streams',
-    'manage_bots',
-    'manage_marketplace',
-  ],
-  Moderator: [
-    'send_messages',
-    'upload_files',
-    'delete_messages',
-    'delete_posts',
-    'pin_posts',
-    'mute_members',
-    'kick_members',
-    'delete_media',
-    'manage_reports',
-    'create_polls',
-  ],
-  'Verified Leader': ['send_messages', 'upload_files', 'pin_posts', 'create_announcements', 'manage_events', 'invite_users'],
-  'Verified Seller': ['send_messages', 'upload_files', 'manage_marketplace', 'create_announcements'],
-  'Trusted Member': ['send_messages', 'upload_files', 'create_polls', 'invite_users'],
-  'Verified Member': ['send_messages', 'upload_files', 'manage_marketplace'],
-  Member: ['send_messages', 'upload_files', 'create_polls'],
-  'Restricted Member': ['send_messages'],
-  'Muted Member': [],
-  'Banned Member': [],
-  Guest: [],
-};
-
-// Helper: Ensure user role and permissions in group object with privacy sanitization
-function resolveGroupUserContext(comm: CommunityGroup, userId?: string | null): CommunityGroup {
-  let isSysAdmin = false;
-
-  if (userId) {
-    const requestingUser = db.users.find((u) => u.id === userId);
-    if (requestingUser && requestingUser.role === 'admin') {
-      isSysAdmin = true;
-    }
-  }
-
-  if (!userId) {
-    const base = {
-      ...comm,
-      isJoined: false,
-      userRole: 'Guest' as GroupRole,
-      userMemberStatus: 'active' as GroupMemberStatus,
-      userPermissions: ROLE_PERMISSIONS.Guest,
-    };
-
-    if (comm.privacy === 'private' || comm.privacy === 'invite_only') {
-      return {
-        ...base,
-        chatMessages: [],
-        files: [],
-        events: [],
-        announcements: [],
-        reports: [],
-        auditLogs: [],
-      };
-    }
-    return base;
-  }
-
-  const isOwner = comm.ownerId === userId;
-  const member = (comm.members || []).find((m) => m.userId === userId);
-
-  let role: GroupRole = isOwner ? 'Owner' : member ? member.role : isSysAdmin ? 'Chief Owner' : 'Guest';
-  let status: GroupMemberStatus = member ? member.status : 'active';
-  let isJoined = isOwner || (!!member && member.status === 'active') || isSysAdmin;
-
-  const result: CommunityGroup = {
-    ...comm,
-    isJoined,
-    userRole: role,
-    userMemberStatus: status,
-    userPermissions: isSysAdmin ? ROLE_PERMISSIONS.Owner : ROLE_PERMISSIONS[role] || [],
-  };
-
-  // Enforce privacy shield for non-members and non-sysadmins
-  if ((comm.privacy === 'private' || comm.privacy === 'invite_only') && !isJoined && !isSysAdmin) {
-    result.chatMessages = [];
-    result.files = [];
-    result.events = [];
-    result.announcements = [];
-    result.reports = [];
-    result.auditLogs = [];
-  }
-
-  return result;
-}
-
-// GET all groups / communities
-app.get(['/api/groups', '/api/communities'], (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = token ? db.tokens[token] : null;
-
-  const { category, search, privacy, tag } = req.query;
-  let list = db.communities || [];
-
-  if (category && category !== 'All') {
-    list = list.filter((c) => c.category === category);
-  }
-  if (privacy && privacy !== 'all') {
-    list = list.filter((c) => c.privacy === privacy);
-  }
-  if (tag) {
-    const t = String(tag).toLowerCase();
-    list = list.filter((c) => (c.tags || []).some((tg) => tg.toLowerCase().includes(t)));
-  }
-  if (search) {
-    const q = String(search).toLowerCase();
-    list = list.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        (c.username && c.username.toLowerCase().includes(q)) ||
-        c.description.toLowerCase().includes(q) ||
-        (c.tags || []).some((tg) => tg.toLowerCase().includes(q))
-    );
-  }
-
-  const resolvedList = list.map((c) => resolveGroupUserContext(c, userId));
-  resolvedList.sort((a, b) => (b.verified ? 1 : 0) - (a.verified ? 1 : 0));
-  res.json(resolvedList);
+// Admin User Management
+app.get('/api/admin/users', requireAuth, requireAdmin, (_req, res) => {
+  res.json({ users: buildAdminUsersList() });
 });
 
-// GET single group / community by ID or username or slug
-app.get(['/api/groups/:id', '/api/communities/:id'], (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = token ? db.tokens[token] : null;
-
-  const param = req.params.id;
-  const comm = (db.communities || []).find(
-    (c) => c.id === param || c.slug === param || c.username === param || c.username === `@${param}`
-  );
-
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  res.json(resolveGroupUserContext(comm, userId));
-});
-
-// POST Create new Group
-app.post(['/api/groups', '/api/communities'], requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find((u) => u.id === userId)!;
-
-  const {
-    name,
-    username,
-    description,
-    category,
-    type,
-    subType,
-    logo,
-    banner,
-    privacy,
-    approvalRequired,
-    welcomeMessage,
-    rules,
-    location,
-    maxMembers,
-    tags,
-    customThemeColor,
-    customLinks,
-    featureToggles,
-  } = req.body;
-
-  if (!name || !description) {
-    return res.status(400).json({ error: 'Group Name and Description are required' });
-  }
-
-  // Handle username formatting
-  let cleanUsername = username ? username.trim() : '';
-  if (cleanUsername && !cleanUsername.startsWith('@')) {
-    cleanUsername = `@${cleanUsername}`;
-  }
-  if (!cleanUsername) {
-    cleanUsername = `@${name.toLowerCase().replace(/[^a-z0-9]+/g, '')}`;
-  }
-
-  // Check unique handle
-  const existingHandle = (db.communities || []).find((c) => c.username?.toLowerCase() === cleanUsername.toLowerCase());
-  if (existingHandle) {
-    cleanUsername = `${cleanUsername}${Math.floor(100 + Math.random() * 900)}`;
-  }
-
-  const newComm: CommunityGroup = {
-    id: 'c-' + Date.now(),
-    name,
-    type: type || 'group',
-    subType: subType || 'standard',
-    username: cleanUsername,
-    slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-    logo: logo || 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=200&q=80',
-    banner: banner || 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1000&q=80',
-    description,
-    category: category || 'General',
-    tags: tags && Array.isArray(tags) && tags.length > 0 ? tags : ['#CampusGroup'],
-    privacy: privacy || 'public',
-    approvalRequired: user.role === 'admin' ? (!!approvalRequired || privacy === 'private') : false,
-    verified: false,
-    verificationRequested: false,
-    welcomeMessage: welcomeMessage || `Welcome to ${name}!`,
-    rules: Array.isArray(rules) && rules.length > 0 ? rules : ['Be respectful to all members.', 'No unauthorized promotional spam.'],
-    location: location || 'EUS Main Campus',
-    maxMembers: maxMembers ? Number(maxMembers) : 5000,
-    customThemeColor: customThemeColor || '#10b981',
-    customLinks: Array.isArray(customLinks) ? customLinks : [],
-    featureToggles: featureToggles || { enableChat: true, enableFiles: true, enableEvents: true, enableMarketplace: true },
-    ownerId: user.id,
-    ownerName: user.name,
-    ownerAvatar: user.avatar,
-    memberCount: 1,
-    postCount: 0,
-    fileCount: 0,
-    eventCount: 0,
-    isJoined: true,
-    userRole: 'Owner',
-    userMemberStatus: 'active',
-    userPermissions: ROLE_PERMISSIONS.Owner,
-    members: [
-      {
-        userId: user.id,
-        name: user.name,
-        avatar: user.avatar,
-        role: 'Owner',
-        status: 'active',
-        joinedAt: new Date().toISOString(),
-        warningsCount: 0,
-        verified: user.verified,
-        department: user.department,
-      },
-    ],
-    announcements: [
-      {
-        id: 'ann-' + Date.now(),
-        groupId: 'c-' + Date.now(),
-        title: `Welcome to ${name}!`,
-        content: welcomeMessage || `Group created by ${user.name}. Check out pinned guidelines and chats.`,
-        authorName: user.name,
-        authorAvatar: user.avatar,
-        isPinned: true,
-        createdAt: new Date().toISOString(),
-      },
-    ],
-    chatMessages: [
-      {
-        id: 'msg-' + Date.now(),
-        groupId: 'c-' + Date.now(),
-        senderId: user.id,
-        senderName: user.name,
-        senderAvatar: user.avatar,
-        senderRole: 'Owner',
-        text: `Group chat created for ${name}! Welcome members 👋`,
-        createdAt: new Date().toISOString(),
-        isPinned: true,
-      },
-    ],
-    files: [],
-    events: [],
-    joinRequests: [],
-    reports: [],
-    auditLogs: [
-      {
-        id: 'log-' + Date.now(),
-        groupId: 'c-' + Date.now(),
-        actorName: user.name,
-        action: 'Group Listed',
-        details: `Created and listed community ${name} (${cleanUsername})`,
-        timestamp: new Date().toISOString(),
-      },
-    ],
-    createdAt: new Date().toISOString(),
-  };
-
-  if (!db.communities) db.communities = [];
-  db.communities.unshift(newComm);
-
-  // Trigger immediate Notification to creator
-  if (!db.notifications) db.notifications = [];
-  db.notifications.unshift({
-    id: 'notif-' + Date.now() + '-c',
-    title: '🎉 Guild Listed & Active!',
-    message: `Your community "${newComm.name}" (${newComm.username}) has been created fast and listed live. Creator controls are enabled.`,
-    type: 'order',
-    createdAt: new Date().toISOString(),
-    read: false,
-    userId: user.id,
-  });
-
-  saveDatabase();
-  res.json(newComm);
-});
-
-// PUT Update group metadata & settings (Full Customizability)
-app.put('/api/groups/:id', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find((u) => u.id === userId)!;
-
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  const ctx = resolveGroupUserContext(comm, user.id);
-  if (!ctx.userPermissions?.includes('edit_group_info') && ctx.userRole !== 'Owner' && user.role !== 'admin') {
-    return res.status(403).json({ error: 'Unauthorized to edit group settings' });
-  }
-
-  const {
-    name,
-    username,
-    description,
-    category,
-    type,
-    subType,
-    logo,
-    banner,
-    privacy,
-    approvalRequired,
-    welcomeMessage,
-    rules,
-    location,
-    maxMembers,
-    tags,
-    customThemeColor,
-    customLinks,
-    featureToggles,
-  } = req.body;
-
-  if (name) comm.name = name;
-  if (type) comm.type = type;
-  if (subType) comm.subType = subType;
-  if (username) {
-    let clean = username.trim();
-    if (!clean.startsWith('@')) clean = `@${clean}`;
-    comm.username = clean;
-  }
-  if (description) comm.description = description;
-  if (category) comm.category = category;
-  if (logo) comm.logo = logo;
-  if (banner) comm.banner = banner;
-  if (privacy) comm.privacy = privacy;
-  if (approvalRequired !== undefined) comm.approvalRequired = !!approvalRequired;
-  if (welcomeMessage !== undefined) comm.welcomeMessage = welcomeMessage;
-  if (Array.isArray(rules)) comm.rules = rules;
-  if (location !== undefined) comm.location = location;
-  if (maxMembers) comm.maxMembers = Number(maxMembers);
-  if (Array.isArray(tags)) comm.tags = tags;
-  if (customThemeColor) comm.customThemeColor = customThemeColor;
-  if (Array.isArray(customLinks)) comm.customLinks = customLinks;
-  if (featureToggles) comm.featureToggles = featureToggles;
-
-  if (!comm.auditLogs) comm.auditLogs = [];
-  comm.auditLogs.unshift({
-    id: 'log-' + Date.now(),
-    groupId: comm.id,
-    actorName: user.name,
-    action: 'Customization Updated',
-    details: `Updated community customization settings by ${user.name}`,
-    timestamp: new Date().toISOString(),
-  });
-
-  saveDatabase();
-  res.json(resolveGroupUserContext(comm, user.id));
-});
-
-// POST Join Group or Request to Join
-app.post(['/api/groups/:id/join', '/api/communities/:id/join'], requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find((u) => u.id === userId)!;
-
-  const comm = (db.communities || []).find((c) => c.id === req.params.id || c.slug === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  if (!comm.members) comm.members = [];
-
-  const existingMember = comm.members.find((m) => m.userId === user.id);
-
-  if (existingMember) {
-    if (existingMember.status === 'banned') {
-      return res.status(403).json({ error: 'You are banned from this group.' });
-    }
-    return res.json({ success: true, isJoined: true, message: 'Already a member' });
-  }
-
-  if (comm.approvalRequired || comm.privacy === 'private') {
-    if (!comm.joinRequests) comm.joinRequests = [];
-    const existingReq = comm.joinRequests.find((r) => r.userId === user.id && r.status === 'pending');
-    if (existingReq) {
-      return res.json({ success: true, isPending: true, message: 'Join request already submitted to Creator.' });
-    }
-
-    const { message } = req.body;
-    comm.joinRequests.unshift({
-      id: 'req-' + Date.now(),
-      groupId: comm.id,
-      userId: user.id,
-      userName: user.name,
-      userAvatar: user.avatar,
-      message: message || 'I would like to join this private community.',
-      requestedAt: new Date().toISOString(),
-      status: 'pending',
-    });
-
-    // Send Notification to Creator
-    if (!db.notifications) db.notifications = [];
-    db.notifications.unshift({
-      id: 'notif-' + Date.now() + '-j',
-      title: '📩 New Join Request',
-      message: `${user.name} requested to join your private community "${comm.name}". Click to review.`,
-      type: 'approval',
-      createdAt: new Date().toISOString(),
-      read: false,
-      userId: comm.ownerId,
-    });
-
-    saveDatabase();
-    return res.json({ success: true, isPending: true, message: `Join request sent to Creator ${comm.ownerName}.` });
-  }
-
-  // Public instant join
-  comm.members.push({
-    userId: user.id,
-    name: user.name,
-    avatar: user.avatar,
-    role: 'Member',
-    status: 'active',
-    joinedAt: new Date().toISOString(),
-    warningsCount: 0,
-    verified: user.verified,
-    department: user.department,
-  });
-
-  comm.memberCount = comm.members.filter((m) => m.status === 'active').length;
-  comm.isJoined = true;
-
-  saveDatabase();
-  res.json({ success: true, isJoined: true, message: 'Joined group successfully!' });
-});
-
-// POST Leave Group
-app.post(['/api/groups/:id/leave', '/api/communities/:id/leave'], requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-
-  const comm = (db.communities || []).find((c) => c.id === req.params.id || c.slug === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  if (comm.ownerId === userId) {
-    return res.status(400).json({ error: 'Owners cannot leave group without transferring ownership.' });
-  }
-
-  if (comm.members) {
-    comm.members = comm.members.filter((m) => m.userId !== userId);
-    comm.memberCount = comm.members.filter((m) => m.status === 'active').length;
-  }
-
-  saveDatabase();
-  res.json({ success: true, isJoined: false });
-});
-
-// POST Process Join Request (Creator Approves Newcomers)
-app.post('/api/groups/:id/requests/:reqId', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find((u) => u.id === userId)!;
-
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  const ctx = resolveGroupUserContext(comm, user.id);
-  if (!ctx.userPermissions?.includes('approve_join_requests') && ctx.userRole !== 'Owner' && user.role !== 'admin') {
-    return res.status(403).json({ error: 'Unauthorized to approve join requests.' });
-  }
-
-  const { action } = req.body; // 'approve' | 'decline'
-  const reqObj = (comm.joinRequests || []).find((r) => r.id === req.params.reqId);
-  if (!reqObj) return res.status(404).json({ error: 'Join request not found.' });
-
-  reqObj.status = action === 'approve' ? 'approved' : 'declined';
-
-  if (action === 'approve') {
-    if (!comm.members) comm.members = [];
-    const existing = comm.members.find((m) => m.userId === reqObj.userId);
-    if (!existing) {
-      const targetUser = db.users.find((u) => u.id === reqObj.userId);
-      comm.members.push({
-        userId: reqObj.userId,
-        name: reqObj.userName,
-        avatar: reqObj.userAvatar,
-        role: 'Member',
-        status: 'active',
-        joinedAt: new Date().toISOString(),
-        warningsCount: 0,
-        department: targetUser?.department,
-        verified: targetUser?.verified,
-      });
-      comm.memberCount = comm.members.filter((m) => m.status === 'active').length;
-    }
-
-    // Notify approved user
-    if (!db.notifications) db.notifications = [];
-    db.notifications.unshift({
-      id: 'notif-' + Date.now() + '-a',
-      title: '🎉 Access Granted!',
-      message: `Creator ${user.name} approved your request to join "${comm.name}". You now have full member access.`,
-      type: 'approval',
-      createdAt: new Date().toISOString(),
-      read: false,
-      userId: reqObj.userId,
-    });
-  }
-
-  saveDatabase();
-  res.json({ success: true, status: reqObj.status });
-});
-
-// GET Real-Time Group Chat Messages
-app.get('/api/groups/:id/chat', (req, res) => {
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  res.json(comm.chatMessages || []);
-});
-
-// POST Send Group Chat Message
-app.post('/api/groups/:id/chat', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find((u) => u.id === userId)!;
-
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  const ctx = resolveGroupUserContext(comm, user.id);
-  if (!ctx.isJoined && comm.privacy !== 'public') {
-    return res.status(403).json({ error: 'Must be a group member to send messages.' });
-  }
-
-  if (ctx.userMemberStatus === 'muted') {
-    return res.status(403).json({ error: 'You are currently muted in this group.' });
-  }
-
-  const { text, mediaUrl, mediaType, fileName, fileSize, replyToId } = req.body;
-  if (!text && !mediaUrl) {
-    return res.status(400).json({ error: 'Message cannot be empty.' });
-  }
-
-  let replyToText: string | undefined;
-  let replyToSender: string | undefined;
-  if (replyToId && comm.chatMessages) {
-    const parentMsg = comm.chatMessages.find((m) => m.id === replyToId);
-    if (parentMsg) {
-      replyToText = parentMsg.text || 'Media attachment';
-      replyToSender = parentMsg.senderName;
-    }
-  }
-
-  const newMsg: GroupChatMessage = {
-    id: 'msg-' + Date.now(),
-    groupId: comm.id,
-    senderId: user.id,
-    senderName: user.name,
-    senderAvatar: user.avatar,
-    senderRole: ctx.userRole || 'Member',
-    text,
-    mediaUrl,
-    mediaType,
-    fileName,
-    fileSize,
-    replyToId,
-    replyToText,
-    replyToSender,
-    reactions: {},
-    createdAt: new Date().toISOString(),
-  };
-
-  if (!comm.chatMessages) comm.chatMessages = [];
-  comm.chatMessages.push(newMsg);
-
-  saveDatabase();
-  res.json(newMsg);
-});
-
-// POST Add/Remove Message Reaction
-app.post('/api/groups/:id/chat/:msgId/reaction', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm || !comm.chatMessages) return res.status(404).json({ error: 'Group or chat not found' });
-
-  const msg = comm.chatMessages.find((m) => m.id === req.params.msgId);
-  if (!msg) return res.status(404).json({ error: 'Message not found' });
-
-  const { emoji } = req.body;
-  if (!emoji) return res.status(400).json({ error: 'Emoji is required' });
-
-  if (!msg.reactions) msg.reactions = {};
-  if (!msg.reactions[emoji]) msg.reactions[emoji] = [];
-
-  const idx = msg.reactions[emoji].indexOf(userId);
-  if (idx > -1) {
-    msg.reactions[emoji].splice(idx, 1);
-    if (msg.reactions[emoji].length === 0) delete msg.reactions[emoji];
-  } else {
-    msg.reactions[emoji].push(userId);
-  }
-
-  saveDatabase();
-  res.json(msg.reactions);
-});
-
-// POST Toggle Pin Message
-app.post('/api/groups/:id/chat/:msgId/pin', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm || !comm.chatMessages) return res.status(404).json({ error: 'Group or chat not found' });
-
-  const msg = comm.chatMessages.find((m) => m.id === req.params.msgId);
-  if (!msg) return res.status(404).json({ error: 'Message not found' });
-
-  msg.isPinned = !msg.isPinned;
-  saveDatabase();
-  res.json({ isPinned: msg.isPinned });
-});
-
-// DELETE Chat Message
-app.delete('/api/groups/:id/chat/:msgId', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find((u) => u.id === userId)!;
-
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm || !comm.chatMessages) return res.status(404).json({ error: 'Group or chat not found' });
-
-  const msgIdx = comm.chatMessages.findIndex((m) => m.id === req.params.msgId);
-  if (msgIdx === -1) return res.status(404).json({ error: 'Message not found' });
-
-  const msg = comm.chatMessages[msgIdx];
-  const ctx = resolveGroupUserContext(comm, user.id);
-
-  if (msg.senderId !== user.id && !ctx.userPermissions?.includes('delete_media') && ctx.userRole !== 'Owner') {
-    return res.status(403).json({ error: 'Unauthorized to delete message.' });
-  }
-
-  comm.chatMessages.splice(msgIdx, 1);
-  saveDatabase();
-  res.json({ success: true });
-});
-
-// GET Group Resource Files
-app.get('/api/groups/:id/files', (req, res) => {
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  res.json(comm.files || []);
-});
-
-// POST Upload Resource File
-app.post('/api/groups/:id/files', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find((u) => u.id === userId)!;
-
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  const { name, fileUrl, fileType, fileSize, version, description } = req.body;
-  if (!name || !fileUrl) {
-    return res.status(400).json({ error: 'File name and URL are required' });
-  }
-
-  const newFile: GroupResourceFile = {
-    id: 'f-' + Date.now(),
-    groupId: comm.id,
-    name,
-    fileUrl,
-    fileType: fileType || 'pdf',
-    fileSize: fileSize || '1.5 MB',
-    uploadedBy: user.id,
-    uploadedByName: user.name,
-    downloadsCount: 0,
-    version: version || 'v1.0',
-    description,
-    createdAt: new Date().toISOString(),
-  };
-
-  if (!comm.files) comm.files = [];
-  comm.files.unshift(newFile);
-  comm.fileCount = comm.files.length;
-
-  saveDatabase();
-  res.json(newFile);
-});
-
-// POST Track Download Metric
-app.post('/api/groups/:id/files/:fileId/download', (req, res) => {
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm || !comm.files) return res.status(404).json({ error: 'File not found' });
-
-  const file = comm.files.find((f) => f.id === req.params.fileId);
-  if (!file) return res.status(404).json({ error: 'File not found' });
-
-  file.downloadsCount += 1;
-  saveDatabase();
-  res.json({ downloadsCount: file.downloadsCount });
-});
-
-// GET Group Events
-app.get('/api/groups/:id/events', (req, res) => {
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  res.json(comm.events || []);
-});
-
-// POST Create Group Event
-app.post('/api/groups/:id/events', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find((u) => u.id === userId)!;
-
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  const ctx = resolveGroupUserContext(comm, user.id);
-  if (!ctx.userPermissions?.includes('manage_events') && ctx.userRole !== 'Owner' && !ctx.isJoined) {
-    return res.status(403).json({ error: 'Unauthorized to create group events' });
-  }
-
-  const { title, description, date, time, location, maxAttendees, eventType } = req.body;
-  if (!title || !date) {
-    return res.status(400).json({ error: 'Title and Date are required' });
-  }
-
-  const newEv: GroupEvent = {
-    id: 'ev-' + Date.now(),
-    groupId: comm.id,
-    title,
-    description: description || 'Group activity event.',
-    date,
-    time: time || '12:00 PM',
-    location: location || 'Campus Main Hall',
-    organizerName: user.name,
-    organizerAvatar: user.avatar,
-    rsvpCount: 1,
-    rsvpedUserIds: [user.id],
-    maxAttendees: maxAttendees ? Number(maxAttendees) : undefined,
-    eventType: eventType || 'Meeting',
-    createdAt: new Date().toISOString(),
-  };
-
-  if (!comm.events) comm.events = [];
-  comm.events.unshift(newEv);
-  comm.eventCount = comm.events.length;
-
-  saveDatabase();
-  res.json(newEv);
-});
-
-// POST RSVP Toggle for Event
-app.post('/api/groups/:id/events/:eventId/rsvp', requireAuth, (req, res) => {
-  try {
-    const user = (req as any).user;
-    if (!user) return res.status(401).json({ error: 'Unauthorized' });
-    const userId = user.id;
-
-    const comm = (db.communities || []).find((c) => c.id === req.params.id);
-    if (!comm || !comm.events) return res.status(404).json({ error: 'Event not found' });
-
-    const ev = comm.events.find((e) => e.id === req.params.eventId);
-    if (!ev) return res.status(404).json({ error: 'Event not found' });
-
-    if (!ev.rsvpedUserIds) ev.rsvpedUserIds = [];
-    
-    // Ensure rsvpCount is a number
-    if (typeof ev.rsvpCount !== 'number') ev.rsvpCount = ev.rsvpedUserIds.length;
-
-    const idx = ev.rsvpedUserIds.indexOf(userId);
-    let isRsvped = false;
-    if (idx > -1) {
-      ev.rsvpedUserIds.splice(idx, 1);
-      ev.rsvpCount = Math.max(0, ev.rsvpCount - 1);
-      isRsvped = false;
-    } else {
-      ev.rsvpedUserIds.push(userId);
-      ev.rsvpCount += 1;
-      isRsvped = true;
-    }
-
-    saveDatabase();
-    res.json({ rsvpCount: ev.rsvpCount, isRsvped });
-  } catch (error) {
-    console.error('Error in group event RSVP:', error);
-    res.status(500).json({ error: 'Failed to RSVP to event' });
-  }
-});
-
-// GET Group Members
-app.get('/api/groups/:id/members', (req, res) => {
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  res.json(comm.members || []);
-});
-
-// POST Add Member to Group
-app.post('/api/groups/:id/members', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find((u) => u.id === userId)!;
-
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  const ctx = resolveGroupUserContext(comm, user.id);
-  if (!ctx.userPermissions?.includes('invite_users') && ctx.userRole !== 'Owner' && user.role !== 'admin') {
-    return res.status(403).json({ error: 'Unauthorized to add members.' });
-  }
-
-  const { targetUserId } = req.body;
-  if (!targetUserId) return res.status(400).json({ error: 'Target user ID is required.' });
-
-  const targetUser = db.users.find((u) => u.id === targetUserId);
-  if (!targetUser) return res.status(404).json({ error: 'Target user not found.' });
-
-  if (!comm.members) comm.members = [];
-
-  const existingMember = comm.members.find((m) => m.userId === targetUserId);
-  if (existingMember) {
-    if (existingMember.status === 'banned') {
-       return res.status(400).json({ error: 'User is banned from this group.' });
-    }
-    return res.status(400).json({ error: 'User is already a member.' });
-  }
-
-  // Remove pending join request if exists
-  if (comm.joinRequests) {
-    comm.joinRequests = comm.joinRequests.filter((r) => r.userId !== targetUserId);
-  }
-
-  comm.members.push({
-    userId: targetUserId,
-    name: targetUser.name,
-    avatar: targetUser.avatar,
-    role: 'Member',
-    status: 'active',
-    joinedAt: new Date().toISOString(),
-    warningsCount: 0,
-  });
-
-  // Notify user
-  if (!db.notifications) db.notifications = [];
-  db.notifications.unshift({
-    id: 'n-' + Date.now(),
-    title: 'Added to Group',
-    message: `You have been added to the group "${comm.name}".`,
-    type: 'system',
-    createdAt: new Date().toISOString(),
-    read: false,
-    userId: targetUserId,
-  });
-
-  saveDatabase();
-  res.json({ success: true, message: 'Member added successfully.' });
-});
-
-// PUT Assign/Change Member Role
-app.put('/api/groups/:id/members/:targetUserId/role', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find((u) => u.id === userId)!;
-
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  const ctx = resolveGroupUserContext(comm, user.id);
-  if (!ctx.userPermissions?.includes('assign_roles') && ctx.userRole !== 'Owner') {
-    return res.status(403).json({ error: 'Unauthorized to assign member roles.' });
-  }
-
-  const { newRole } = req.body;
-  if (!newRole) return res.status(400).json({ error: 'New role is required.' });
-
-  const member = (comm.members || []).find((m) => m.userId === req.params.targetUserId);
-  if (!member) return res.status(404).json({ error: 'Member not found in group.' });
-
-  member.role = newRole as GroupRole;
-
-  if (!comm.auditLogs) comm.auditLogs = [];
-  comm.auditLogs.unshift({
-    id: 'log-' + Date.now(),
-    groupId: comm.id,
-    actorName: user.name,
-    action: 'Role Change',
-    details: `Assigned role ${newRole} to ${member.name}`,
-    timestamp: new Date().toISOString(),
-  });
-
-  saveDatabase();
-  res.json({ success: true, member });
-});
-
-// POST Member Action (Mute, Kick, Ban, Warn)
-app.post('/api/groups/:id/members/:targetUserId/action', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find((u) => u.id === userId)!;
-
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  const ctx = resolveGroupUserContext(comm, user.id);
-  const { action, reason, durationHours } = req.body; // 'mute' | 'kick' | 'ban' | 'warn'
-
-  if (action === 'mute' && !ctx.userPermissions?.includes('mute_members')) {
-    return res.status(403).json({ error: 'Unauthorized to mute members.' });
-  }
-  if (action === 'kick' && !ctx.userPermissions?.includes('kick_members')) {
-    return res.status(403).json({ error: 'Unauthorized to kick members.' });
-  }
-  if (action === 'ban' && !ctx.userPermissions?.includes('ban_users')) {
-    return res.status(403).json({ error: 'Unauthorized to ban members.' });
-  }
-
-  const memberIdx = (comm.members || []).findIndex((m) => m.userId === req.params.targetUserId);
-  if (memberIdx === -1) return res.status(404).json({ error: 'Member not found.' });
-
-  const member = comm.members![memberIdx];
-
-  if (action === 'mute') {
-    member.status = 'muted';
-    const hours = durationHours ? Number(durationHours) : 24;
-    member.mutedUntil = new Date(Date.now() + hours * 3600 * 1000).toISOString();
-  } else if (action === 'kick') {
-    comm.members!.splice(memberIdx, 1);
-    comm.memberCount = comm.members!.filter((m) => m.status === 'active').length;
-  } else if (action === 'ban') {
-    member.status = 'banned';
-    comm.memberCount = comm.members!.filter((m) => m.status === 'active').length;
-  } else if (action === 'warn') {
-    member.warningsCount = (member.warningsCount || 0) + 1;
-  }
-
-  if (!comm.auditLogs) comm.auditLogs = [];
-  comm.auditLogs.unshift({
-    id: 'log-' + Date.now(),
-    groupId: comm.id,
-    actorName: user.name,
-    action: `Member ${action.toUpperCase()}`,
-    details: `${action} applied to ${member.name}. Reason: ${reason || 'Violation of group rules'}`,
-    timestamp: new Date().toISOString(),
-  });
-
-  saveDatabase();
-  res.json({ success: true, action, member });
-});
-
-// GET Group Marketplace Products
-app.get('/api/groups/:id/marketplace', (req, res) => {
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  // Filter products tagged or associated with this community
-  const groupProducts = db.products.filter(
-    (p) =>
-      p.tags.some((t) => t.toLowerCase() === comm.name.toLowerCase() || t.toLowerCase() === comm.username?.toLowerCase()) ||
-      p.description.toLowerCase().includes(comm.name.toLowerCase()) ||
-      p.category === comm.category
-  );
-
-  res.json(groupProducts);
-});
-
-// ========================================================
-// PLATFORM ADMIN MODERATION FOR COMMUNITIES & USERS
-// ========================================================
-
-// Request community verification
-app.post(['/api/groups/:id/verify-request', '/api/communities/:id/verify-request'], requireAuth, (req, res) => {
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Community not found' });
-  comm.verificationRequested = true;
-  saveDatabase();
-  res.json({ success: true, message: 'Verification request submitted to EUS Admin HQ.' });
-});
-
-// Admin verify community
-app.post(['/api/admin/groups/:id/verify', '/api/admin/communities/:id/verify'], requireAdmin, (req, res) => {
-  const { verified } = req.body;
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Community not found' });
-  comm.verified = !!verified;
-  comm.verificationRequested = false;
-  saveDatabase();
-  res.json({ success: true, verified: comm.verified });
-});
-
-// POST Suspend/Unsuspend Community (System Admin)
-app.post('/api/admin/groups/:id/suspend', requireAdmin, (req, res) => {
-  const comm = (db.communities || []).find((c) => c.id === req.params.id);
-  if (!comm) return res.status(404).json({ error: 'Group not found' });
-
-  comm.isSuspended = !comm.isSuspended;
-  if (comm.isSuspended) {
-    comm.suspendedReason = req.body.reason || 'Suspended by Platform Admin Moderation.';
-  } else {
-    delete comm.suspendedReason;
-  }
-
-  saveDatabase();
-  res.json({ success: true, isSuspended: comm.isSuspended, suspendedReason: comm.suspendedReason });
-});
-
-// DELETE Community (System Admin)
-app.delete('/api/admin/groups/:id', requireAdmin, (req, res) => {
-  const idx = (db.communities || []).findIndex((c) => c.id === req.params.id);
-  if (idx === -1) return res.status(404).json({ error: 'Group not found' });
-
-  const deleted = db.communities.splice(idx, 1)[0];
-  saveDatabase();
-  res.json({ success: true, message: `Community "${deleted.name}" deleted from platform.` });
-});
-
-// DELETE Standard User from Platform (System Admin)
-app.delete('/api/admin/users/:userId', requireAdmin, (req, res) => {
-  const targetId = req.params.userId;
-  const userIdx = db.users.findIndex((u) => u.id === targetId);
-  if (userIdx === -1) return res.status(404).json({ error: 'User not found' });
-
-  const targetUser = db.users[userIdx];
-  if (targetUser.role === 'admin') {
-    return res.status(403).json({ error: 'Cannot delete admin users via standard delete.' });
-  }
-
-  // Clear active tokens
-  for (const token in db.tokens) {
-    if (db.tokens[token] === targetId) {
-      delete db.tokens[token];
-    }
-  }
-
-  // Remove user from database
-  db.users.splice(userIdx, 1);
-
-  // Remove from community memberships
-  (db.communities || []).forEach((c) => {
-    if (c.members) {
-      c.members = c.members.filter((m) => m.userId !== targetId);
-      c.memberCount = c.members.filter((m) => m.status === 'active').length;
-    }
-  });
-
-  saveDatabase();
-  res.json({ success: true, message: `Standard user ${targetUser.name} deleted successfully.` });
-});
-
-// ========================================================
-// BIRTHDAY EXPERIENCE ECOSYSTEM APIs
-// ========================================================
-
-function checkIsBirthdayToday(dob?: string): boolean {
-  if (!dob) return false;
-  const today = new Date();
-  const currentMonthDay = `${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  
-  const parts = dob.split('-');
-  let dobMonthDay = '';
-  if (parts.length === 3) {
-    dobMonthDay = `${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
-  } else if (parts.length === 2) {
-    dobMonthDay = `${parts[0].padStart(2, '0')}-${parts[1].padStart(2, '0')}`;
-  }
-  return currentMonthDay === dobMonthDay;
-}
-
-function getDaysUntilBirthday(dob?: string): number {
-  if (!dob) return 999;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const parts = dob.split('-');
-  let month = 0;
-  let day = 0;
-  if (parts.length === 3) {
-    month = parseInt(parts[1], 10) - 1;
-    day = parseInt(parts[2], 10);
-  } else if (parts.length === 2) {
-    month = parseInt(parts[0], 10) - 1;
-    day = parseInt(parts[1], 10);
-  } else {
-    return 999;
-  }
-
-  let nextBday = new Date(today.getFullYear(), month, day);
-  if (nextBday.getTime() < today.getTime()) {
-    nextBday = new Date(today.getFullYear() + 1, month, day);
-  }
-
-  const diffTime = nextBday.getTime() - today.getTime();
-  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-}
-
-// GET Today's Birthdays (Community Hub)
-app.get('/api/birthdays/today', (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const currentUserId = token ? db.tokens[token] : null;
-
-  const todayBirthdays = (db.users || [])
-    .filter(u => {
-      const isBday = checkIsBirthdayToday(u.dob);
-      if (!isBday) return false;
-      const vis = u.birthdayVisibility || u.birthdayPrivacySettings?.visibility || 'public';
-      if (vis === 'private' && u.id !== currentUserId) return false;
-      return true;
-    })
-    .map(u => {
-      const wishes = (db.birthdayWishes || []).filter(w => w.recipientId === u.id);
-      const gifts = wishes.filter(w => w.gift);
-      return {
-        ...cleanUser(u),
-        isBirthdayToday: true,
-        daysUntilBirthday: 0,
-        wishesCount: wishes.length,
-        giftsCount: gifts.length,
-        mutualFriendsCount: Math.floor(3 + (u.id.charCodeAt(u.id.length - 1) % 12)),
-      };
-    });
-
-  res.json(todayBirthdays);
-});
-
-// GET Upcoming Birthdays (Next 30 Days)
-app.get('/api/birthdays/upcoming', (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const currentUserId = token ? db.tokens[token] : null;
-
-  const upcoming = (db.users || [])
-    .map(u => {
-      const days = getDaysUntilBirthday(u.dob);
-      return { user: u, days };
-    })
-    .filter(({ user: u, days }) => {
-      if (days > 30 || days === 0) return false;
-      const vis = u.birthdayVisibility || u.birthdayPrivacySettings?.visibility || 'public';
-      if (vis === 'private' && u.id !== currentUserId) return false;
-      return true;
-    })
-    .sort((a, b) => a.days - b.days)
-    .map(({ user: u, days }) => {
-      const wishes = (db.birthdayWishes || []).filter(w => w.recipientId === u.id);
-      return {
-        ...cleanUser(u),
-        isBirthdayToday: false,
-        daysUntilBirthday: days,
-        wishesCount: wishes.length,
-        mutualFriendsCount: Math.floor(3 + (u.id.charCodeAt(u.id.length - 1) % 12)),
-      };
-    });
-
-  res.json(upcoming);
-});
-
-// GET Birthday Wall for User
-app.get('/api/birthdays/:userId/wall', (req, res) => {
-  const targetId = req.params.userId;
-  const user = db.users.find(u => u.id === targetId);
-  if (!user) return res.status(404).json({ error: 'User not found' });
-
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const currentUserId = token ? db.tokens[token] : null;
-
-  // Track visitor for birthday analytics if it's their birthday today
-  if (currentUserId && currentUserId !== targetId && checkIsBirthdayToday(user.dob)) {
-    if (!db.birthdayViews) db.birthdayViews = [];
-    const todayStr = new Date().toISOString().split('T')[0];
-    const alreadyVisited = db.birthdayViews.some(v => v.userId === targetId && v.visitorId === currentUserId && v.date === todayStr);
-    if (!alreadyVisited) {
-      db.birthdayViews.push({ userId: targetId, visitorId: currentUserId, date: todayStr });
-      saveDatabase();
-    }
-  }
-
-  const wishes = (db.birthdayWishes || [])
-    .filter(w => w.recipientId === targetId)
-    .map(w => ({
-      ...w,
-      likedByMe: currentUserId ? ((w as any).likedBy || []).includes(currentUserId) : false,
-    }));
-
-  const isBday = checkIsBirthdayToday(user.dob);
-  const daysUntil = getDaysUntilBirthday(user.dob);
-
+app.get('/api/admin/users/:id/history', requireAuth, requireAdmin, (req, res) => {
+  const user = db.users.find((u) => u.id === req.params.id);
+  if (!user) return res.status(404).json({ error: 'User not found.' });
   res.json({
     user: cleanUser(user),
-    isBirthdayToday: isBday,
-    daysUntilBirthday: daysUntil,
-    wishes,
-    achievements: user.birthdayAchievements || [],
-    privacy: user.birthdayPrivacySettings || {
-      showBirthYear: user.showBirthYear || false,
-      visibility: user.birthdayVisibility || 'public',
-      allowWishes: true,
-      allowComments: true,
-      notifyFriends: true,
-      autoPostBirthday: true,
-    }
+    orders: db.orders.filter((o) => o.userId === user.id),
+    tickets: db.tickets.filter((t) => t.userId === user.id),
+    memories: db.memories.filter((m) => m.userId === user.id),
   });
 });
 
-// POST Wish or Digital Gift to Birthday Wall
-app.post('/api/birthdays/:userId/wish', requireAuth, (req, res) => {
-  const recipientId = req.params.userId;
-  const recipient = db.users.find(u => u.id === recipientId);
-  if (!recipient) return res.status(404).json({ error: 'Recipient user not found' });
+app.post('/api/admin/admins', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const { fullName, username, email, phone, password, confirmPassword } = req.body || {};
 
-  const authUser = getAuthUser(req)!;
-  const { text, emojiReaction, stickerUrl, voiceNoteUrl, voiceDuration, photoUrl, giftType, giftMessage } = req.body;
+  const cleanFullName = String(fullName || '').trim();
+  const cleanUsername = String(username || '').trim().replace(/^@/, '');
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanPhone = String(phone || '').trim();
+  const rawPassword = String(password || '');
+  const rawConfirm = String(confirmPassword || '');
 
-  if (!text && !emojiReaction && !stickerUrl && !voiceNoteUrl && !photoUrl && !giftType) {
-    return res.status(400).json({ error: 'Wish must contain text, emoji, voice note, photo, or virtual gift.' });
+  if (!cleanFullName || cleanFullName.length < 2 || cleanFullName.length > 100) {
+    return res.status(400).json({ error: 'Full name is required (2–100 characters).' });
+  }
+  if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(cleanUsername)) {
+    return res.status(400).json({ error: 'Username must be 3–30 characters using letters, numbers, underscores, dots, or hyphens.' });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return res.status(400).json({ error: 'Please provide a valid email address.' });
+  }
+  if (cleanPhone.replace(/\D/g, '').length < 9) {
+    return res.status(400).json({ error: 'Please provide a valid phone number.' });
+  }
+  if (rawPassword.length < 6) {
+    return res.status(400).json({ error: 'Admin password must be at least 6 characters.' });
+  }
+  if (rawPassword !== rawConfirm) {
+    return res.status(400).json({ error: 'Password and confirmation do not match.' });
+  }
+  if (db.users.some((u) => u.email.toLowerCase() === cleanEmail)) {
+    return res.status(409).json({ error: 'An account with this email already exists.' });
+  }
+  if (db.users.some((u) => u.username.toLowerCase() === cleanUsername.toLowerCase())) {
+    return res.status(409).json({ error: 'This username is already taken.' });
   }
 
-  let gift: BirthdayGift | undefined = undefined;
-  if (giftType) {
-    const giftNames: Record<string, { name: string; icon: string }> = {
-      cake: { name: 'Deluxe Birthday Cake', icon: '🎂' },
-      champagne: { name: 'Celebration Champagne', icon: '🍾' },
-      balloons: { name: 'Party Balloons', icon: '🎈' },
-      crown: { name: 'Royal Birthday Crown', icon: '👑' },
-      star: { name: 'Golden Star', icon: '⭐' },
-      giftbox: { name: 'Mystery Gift Box', icon: '🎁' },
-    };
-    const info = giftNames[giftType] || { name: 'Special Birthday Gift', icon: '🎁' };
-    gift = {
-      id: 'bg-' + Date.now(),
-      type: giftType,
-      name: info.name,
-      icon: info.icon,
-      senderId: authUser.id,
-      senderName: authUser.name,
-      senderAvatar: authUser.avatar,
-      message: giftMessage || text || 'Happy Birthday!',
-      createdAt: new Date().toISOString()
-    };
-  }
-
-  const newWish: BirthdayWish = {
-    id: 'bw-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
-    recipientId,
-    senderId: authUser.id,
-    senderName: authUser.name,
-    senderAvatar: authUser.avatar,
-    senderRole: authUser.role,
-    text: text || (gift ? gift.message : ''),
-    emojiReaction,
-    stickerUrl,
-    voiceNoteUrl,
-    voiceDuration,
-    photoUrl,
-    gift,
-    likesCount: 0,
-    createdAt: new Date().toISOString()
-  };
-
-  if (!db.birthdayWishes) db.birthdayWishes = [];
-  db.birthdayWishes.unshift(newWish);
-
-  // Trigger Notification to Recipient
-  if (!db.notifications) db.notifications = [];
-  db.notifications.unshift({
-    id: 'notif-bday-' + Date.now(),
-    userId: recipientId,
-    title: '🎂 New Birthday Wish Received!',
-    message: `${authUser.name} wished you a Happy Birthday! "${text || gift?.name || '🎉'}"`,
-    type: 'system',
-    read: false,
-    createdAt: new Date().toISOString(),
-    senderName: authUser.name,
-    senderAvatar: authUser.avatar,
-    actionUrl: `/profile/${recipientId}?tab=birthday`
-  });
-
-  // Award Achievements
-  if (!recipient.birthdayAchievements) recipient.birthdayAchievements = [];
-  if (!recipient.birthdayAchievements.some(a => a.title === 'Birthday Star')) {
-    recipient.birthdayAchievements.push({
-      id: 'ba-' + Date.now(),
-      title: 'Birthday Star',
-      icon: '🎂',
-      description: 'Celebrated a birthday with the EUS community',
-      dateUnlocked: new Date().toISOString().split('T')[0],
-      isPermanent: true
-    });
-  }
-
-  const recipientWishes = db.birthdayWishes.filter(w => w.recipientId === recipientId);
-  if (recipientWishes.length >= 5 && !recipient.birthdayAchievements.some(a => a.title === 'Most Wishes Received')) {
-    recipient.birthdayAchievements.push({
-      id: 'ba-most-' + Date.now(),
-      title: 'Most Wishes Received',
-      icon: '💌',
-      description: 'Received 5+ birthday wishes on their birthday',
-      dateUnlocked: new Date().toISOString().split('T')[0],
-      isPermanent: true
-    });
-  }
-
-  saveDatabase();
-  res.status(201).json({ success: true, wish: newWish });
-});
-
-// LIKE / UNLIKE Wish
-app.post('/api/birthdays/wishes/:wishId/like', requireAuth, (req, res) => {
-  const wish = (db.birthdayWishes || []).find(w => w.id === req.params.wishId);
-  if (!wish) return res.status(404).json({ error: 'Wish not found' });
-
-  const authUser = getAuthUser(req)!;
-  if (!(wish as any).likedBy) (wish as any).likedBy = [];
-  const index = (wish as any).likedBy.indexOf(authUser.id);
-
-  let liked = false;
-  if (index >= 0) {
-    (wish as any).likedBy.splice(index, 1);
-    wish.likesCount = Math.max(0, (wish.likesCount || 1) - 1);
-  } else {
-    (wish as any).likedBy.push(authUser.id);
-    wish.likesCount = (wish.likesCount || 0) + 1;
-    liked = true;
-  }
-
-  saveDatabase();
-  res.json({ success: true, liked, likesCount: wish.likesCount });
-});
-
-// UPDATE Birthday Settings & Privacy
-app.put('/api/users/me/birthday-settings', requireAuth, (req, res) => {
-  const authUser = getAuthUser(req)!;
-  const user = db.users.find(u => u.id === authUser.id);
-  if (!user) return res.status(404).json({ error: 'User not found' });
-
-  const { dob, showBirthYear, birthdayVisibility, birthdayPrivacySettings } = req.body;
-
-  if (dob !== undefined) user.dob = dob;
-  if (showBirthYear !== undefined) user.showBirthYear = !!showBirthYear;
-  if (birthdayVisibility !== undefined) user.birthdayVisibility = birthdayVisibility;
-  if (birthdayPrivacySettings !== undefined) {
-    user.birthdayPrivacySettings = {
-      ...(user.birthdayPrivacySettings || {
-        showBirthYear: false,
-        visibility: 'public',
-        allowWishes: true,
-        allowComments: true,
-        notifyFriends: true,
-        autoPostBirthday: true,
-      }),
-      ...birthdayPrivacySettings,
-    };
-  }
-
-  saveDatabase();
-  res.json({ success: true, user: cleanUser(user) });
-});
-
-// GET Birthday Memories & Analytics
-app.get('/api/birthdays/me/memories', requireAuth, (req, res) => {
-  const authUser = getAuthUser(req)!;
-  const wishes = (db.birthdayWishes || []).filter(w => w.recipientId === authUser.id);
-  const gifts = wishes.filter(w => w.gift);
-  const voiceNotes = wishes.filter(w => w.voiceNoteUrl);
-  const photos = wishes.filter(w => w.photoUrl);
-  
-  const todayStr = new Date().toISOString().split('T')[0];
-  const todayVisitors = (db.birthdayViews || []).filter(v => v.userId === authUser.id && v.date === todayStr).length;
-
-  res.json({
-    wishes,
-    achievements: authUser.birthdayAchievements || [],
-    analytics: {
-      wishesReceived: wishes.length,
-      reactionsCount: wishes.reduce((acc, w) => acc + (w.likesCount || 0), 0),
-      profileVisitorsCount: Math.max(todayVisitors, wishes.length * 2 + 1),
-      giftsCount: gifts.length,
-      voiceNotesCount: voiceNotes.length,
-      photosCount: photos.length,
-    }
-  });
-});
-
-// POST Automatic or One-click Birthday Post to Community Feed
-app.post('/api/birthdays/me/auto-post', requireAuth, (req, res) => {
-  const authUser = getAuthUser(req)!;
-  
-  const newPost: CommunityPost = {
-    id: 'post-bday-' + Date.now(),
-    authorId: authUser.id,
-    authorName: authUser.name,
-    authorAvatar: authUser.avatar,
-    authorRole: authUser.role,
-    title: `🎂 Celebrating ${authUser.name}'s Birthday Today!`,
-    content: `🎉 Today is ${authUser.name}'s Birthday! Join us in wishing them an amazing, happy, and prosperous day! Send your wishes and virtual gifts below! 🎈🍰✨`,
-    postType: 'discussion',
-    category: 'Events',
-    tags: ['#Birthday', '#CampusCelebration', '#EUSBirthdays'],
-    likesCount: 1,
-    commentsCount: 0,
-    sharesCount: 0,
-    savesCount: 0,
-    createdAt: new Date().toISOString(),
-  };
-
-  if (!db.posts) db.posts = [];
-  db.posts.unshift(newPost);
-  saveDatabase();
-
-  res.status(201).json({ success: true, post: newPost });
-});
-
-// ========================================================
-// EXTENDED PROFILE & REPUTATION
-// ========================================================
-
-app.get('/api/users/:id/profile', (req, res) => {
-  const user = db.users.find((u) => u.id === req.params.id);
-  if (!user) return res.status(404).json({ error: 'User not found' });
-
-  const userPosts = (db.posts || []).filter((p) => p.authorId === user.id);
-  const userProducts = db.products.filter((p) => p.sellerId === user.id);
-  const userReviews = db.reviews.filter((r) => r.sellerId === user.id);
-
-  res.json({
-    user: sanitizeUser(user),
-    posts: userPosts,
-    products: userProducts,
-    reviews: userReviews,
-  });
-});
-
-app.post('/api/users/:id/follow', requireAuth, (req, res) => {
-  const user = db.users.find((u) => u.id === req.params.id);
-  if (!user) return res.status(404).json({ error: 'User not found' });
-
-  user.followersCount = (user.followersCount || 10) + 1;
-  saveDatabase();
-  res.json({ isFollowing: true, followersCount: user.followersCount });
-});
-
-// ========================================================
-// REPORTS & CONTENT MODERATION
-// ========================================================
-
-app.post('/api/reports', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find((u) => u.id === userId)!;
-
-  const { type, targetId, reason } = req.body;
-  if (!type || !targetId || !reason) return res.status(400).json({ error: 'All report fields are required' });
-
-  if (!db.reports) db.reports = [];
-  db.reports.unshift({
-    id: 'rep-' + Date.now(),
-    reporterName: user.name,
-    type,
-    targetId,
-    reason,
-    status: 'pending',
-    createdAt: new Date().toISOString(),
-  });
-
-  saveDatabase();
-  res.json({ success: true });
-});
-
-app.get('/api/admin/reports', requireAdmin, (req, res) => {
-  res.json(db.reports || []);
-});
-
-app.put('/api/admin/reports/:id/resolve', requireAdmin, (req, res) => {
-  const rep = (db.reports || []).find((r) => r.id === req.params.id);
-  if (!rep) return res.status(404).json({ error: 'Report not found' });
-
-  rep.status = 'resolved';
-  saveDatabase();
-  res.json({ success: true });
-});
-
-// ========================================================
-// FIND FRIENDS COMMUNITY API ENDPOINTS & MATCHING ENGINE
-// ========================================================
-
-const DEFAULT_FIND_FRIENDS_SPACES: FindFriendsCommunitySpace[] = [
-  {
-    id: 'space-study',
-    name: 'Study & Exam Grind Rooms',
-    category: 'Academic',
-    icon: 'menu_book',
-    description: 'Quiet virtual study rooms, past exam practice, and peer tutoring sessions.',
-    membersCount: 342,
-    onlineCount: 48,
-    tags: ['#Study', '#Grind', '#Exams', '#AAU']
-  },
-  {
-    id: 'space-startup',
-    name: 'Startup Builders & Co-founders',
-    category: 'Business',
-    icon: 'rocket_launch',
-    description: 'Connect with pitch partners, developers, marketers, and co-founders building startups.',
-    membersCount: 215,
-    onlineCount: 32,
-    tags: ['#Startups', '#Tech', '#Founders', '#Innovation']
-  },
-  {
-    id: 'space-fitness',
-    name: 'Campus Fitness & Gym Buddies',
-    category: 'Health',
-    icon: 'fitness_center',
-    description: 'Daily gym partners, running groups, workout routines, and sports companions.',
-    membersCount: 189,
-    onlineCount: 26,
-    tags: ['#Gym', '#Workout', '#Calisthenics', '#Health']
-  },
-  {
-    id: 'space-music',
-    name: 'Music Producers & DJ Hub',
-    category: 'Creative',
-    icon: 'headphones',
-    description: 'Beatmakers, singers, instrumentalists, and DJs collaborating on campus tracks.',
-    membersCount: 142,
-    onlineCount: 19,
-    tags: ['#Beats', '#Music', '#DJing', '#Vibes']
-  },
-  {
-    id: 'space-coding',
-    name: 'Code & AI Guild',
-    category: 'Technology',
-    icon: 'code',
-    description: 'Full-stack devs, ML enthusiasts, hackathon teams, and open-source contributors.',
-    membersCount: 410,
-    onlineCount: 64,
-    tags: ['#Python', '#React', '#AI', '#Hackathons']
-  },
-  {
-    id: 'space-photo',
-    name: 'Photography & Creative Arts',
-    category: 'Creative',
-    icon: 'photo_camera',
-    description: 'Campus photographers, videographers, visual artists, and content creators.',
-    membersCount: 128,
-    onlineCount: 15,
-    tags: ['#Photo', '#Creative', '#Visuals', '#Art']
-  },
-  {
-    id: 'space-lang',
-    name: 'Language Exchange Circle',
-    category: 'Social',
-    icon: 'translate',
-    description: 'Practice English, French, Amharic, Oromiffa, German, or Chinese in casual chats.',
-    membersCount: 176,
-    onlineCount: 22,
-    tags: ['#Languages', '#Culture', '#Global', '#Exchange']
-  },
-  {
-    id: 'space-gaming',
-    name: 'Esports & Gaming Lounge',
-    category: 'Entertainment',
-    icon: 'sports_esports',
-    description: 'FIFA, Valorant, Call of Duty, PUBG, and casual multiplayer gaming sessions.',
-    membersCount: 290,
-    onlineCount: 51,
-    tags: ['#Gaming', '#Esports', '#Squad', '#FIFA']
-  }
-];
-
-function ensureFindFriendsSeedData() {
-  if (!db.findFriendsProfiles) db.findFriendsProfiles = [];
-  if (!db.findFriendRequests) db.findFriendRequests = [];
-  if (!db.findFriendRelations) db.findFriendRelations = [];
-  if (!db.findFriendBlocks) db.findFriendBlocks = [];
-
-  const existingIds = db.findFriendsProfiles.map(p => p.userId);
-  
-  const seedProfiles: FindFriendsProfile[] = [
-    {
-      userId: 'u-1',
-      displayName: 'Kirubel Tadesse',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=300',
-      age: 22,
-      gender: 'Male',
-      university: 'Addis Ababa University',
-      campus: 'Main 6 Kilo Campus',
-      department: 'Computer Science',
-      academicYear: 'Senior',
-      languages: ['English', 'Amharic'],
-      location: '6 Kilo Dorms, Block 4',
-      photos: [
-        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=600',
-        'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&q=80&w=600'
-      ],
-      bio: 'CS Senior passionate about AI & full-stack web dev. Looking for hackathon partners and fellow startup co-founders! 🚀💻',
-      voiceIntroUrl: 'https://actions.google.com/sounds/v1/ambiences/outdoor_park.ogg',
-      lookingFor: ['Coding Partner', 'Startup Co-founder', 'Gym Partner', 'New Friends'],
-      interests: ['Artificial Intelligence', 'Programming', 'Business', 'Fitness', 'Entrepreneurship', 'Tech'],
-      personality: ['Extrovert', 'Creative', 'Disciplined', 'Leader', 'Curious'],
-      personalGoals: ['Build a Startup', 'Learn Coding', 'Become Fit', 'Launch a Business'],
-      preferences: {
-        preferredGenders: ['Any'],
-        ageMin: 18,
-        ageMax: 26,
-        universityPref: 'same',
-        departmentPref: 'any',
-        languages: ['English', 'Amharic'],
-        availability: 'evenings',
-        onlineOnly: false,
-        verifiedOnly: false,
-        withPhotoOnly: true,
-      },
-      privacy: {
-        whoCanMessage: 'everyone',
-        whoCanFindMe: 'everyone',
-        hideAge: false,
-        hideUniversity: false,
-        hideLocation: false,
-        hideOnlineStatus: false,
-        privateProfile: false,
-        limitMessagesToFriends: false,
-      },
-      badges: ['Verified', 'Startup Founder', 'Top Contributor', 'Study Champion'],
-      isOnline: true,
-      lastActive: new Date().toISOString(),
-      verified: true,
-      completedOnboarding: true,
-      achievements: ['Won AAU Hackathon 2025', 'EUS Core Contributor'],
-      socialLinks: { github: 'https://github.com', linkedin: 'https://linkedin.com' }
-    },
-    {
-      userId: 'u-2',
-      displayName: 'Dawit Tadesse',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=300',
-      age: 23,
-      gender: 'Male',
-      university: 'Addis Ababa University',
-      campus: 'CNCS 4 Kilo',
-      department: 'Software Engineering',
-      academicYear: 'Senior',
-      languages: ['English', 'Amharic'],
-      location: '4 Kilo Campus',
-      photos: [
-        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=600',
-        'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&q=80&w=600'
-      ],
-      bio: 'Audio engineer & DJ by night, software developer by day. Always down for music collabs, gaming, and coffee chats! 🎧✨',
-      lookingFor: ['Music Producer', 'DJ Partner', 'Gaming Friend', 'Creative Collaborator'],
-      interests: ['Music', 'DJing', 'Programming', 'Gaming', 'Videography', 'Technology'],
-      personality: ['Ambivert', 'Funny', 'Creative', 'Deep Thinker'],
-      personalGoals: ['Music Collaboration', 'Make Friends', 'Build a Startup'],
-      preferences: {
-        preferredGenders: ['Any'],
-        ageMin: 18,
-        ageMax: 28,
-        universityPref: 'any',
-        departmentPref: 'any',
-        languages: ['English', 'Amharic'],
-        availability: 'evenings',
-        onlineOnly: false,
-        verifiedOnly: false,
-        withPhotoOnly: true,
-      },
-      privacy: {
-        whoCanMessage: 'everyone',
-        whoCanFindMe: 'everyone',
-        hideAge: false,
-        hideUniversity: false,
-        hideLocation: false,
-        hideOnlineStatus: false,
-        privateProfile: false,
-        limitMessagesToFriends: false,
-      },
-      badges: ['Verified', 'Creative Creator', 'Top Contributor'],
-      isOnline: true,
-      lastActive: new Date().toISOString(),
-      verified: true,
-      completedOnboarding: true,
-      achievements: ['Campus DJ of the Year', 'Published 3 EUS Audio Tracks']
-    },
-    {
-      userId: 'u-3',
-      displayName: 'Helen Mulugeta',
-      avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=300',
-      age: 21,
-      gender: 'Female',
-      university: 'Addis Ababa University',
-      campus: 'Commerce Campus',
-      department: 'Business Administration',
-      academicYear: 'Junior',
-      languages: ['English', 'Amharic', 'French'],
-      location: 'Commerce Hall',
-      photos: [
-        'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=600',
-        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=600'
-      ],
-      bio: 'Marketing enthusiast & event organizer! Love networking, startup ideas, and travel. Looking for ambitious campus friends! 🌸✨',
-      lookingFor: ['Business Partner', 'Event Companion', 'Networking', 'Travel Buddy'],
-      interests: ['Business', 'Marketing', 'Entrepreneurship', 'Travel', 'Fashion', 'Photography'],
-      personality: ['Extrovert', 'Optimistic', 'Leader', 'Curious'],
-      personalGoals: ['Launch a Business', 'Travel More', 'Improve Grades'],
-      preferences: {
-        preferredGenders: ['Any'],
-        ageMin: 18,
-        ageMax: 25,
-        universityPref: 'same',
-        departmentPref: 'any',
-        languages: ['English', 'Amharic', 'French'],
-        availability: 'weekends',
-        onlineOnly: false,
-        verifiedOnly: false,
-        withPhotoOnly: true,
-      },
-      privacy: {
-        whoCanMessage: 'everyone',
-        whoCanFindMe: 'everyone',
-        hideAge: false,
-        hideUniversity: false,
-        hideLocation: false,
-        hideOnlineStatus: false,
-        privateProfile: false,
-        limitMessagesToFriends: false,
-      },
-      badges: ['Verified', 'Event Organizer', 'Community Builder'],
-      isOnline: true,
-      lastActive: new Date().toISOString(),
-      verified: true,
-      completedOnboarding: true,
-      achievements: ['Head of AAU Commerce Club']
-    },
-    {
-      userId: 'u-seed-4',
-      displayName: 'Selam Tesfaye',
-      avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&q=80&w=300',
-      age: 22,
-      gender: 'Female',
-      university: 'Addis Ababa University',
-      campus: 'EiABC Ethiopian Institute of Architecture',
-      department: 'Architecture & Design',
-      academicYear: 'Junior',
-      languages: ['English', 'Amharic'],
-      location: 'Lideta Campus',
-      photos: [
-        'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&q=80&w=600',
-        'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&q=80&w=600'
-      ],
-      bio: 'Architecture student obsessed with urban aesthetics, interior design, photography, and weekend hiking! 🌿🏛️',
-      lookingFor: ['Creative Collaborator', 'Travel Buddy', 'New Friends', 'Study Partner'],
-      interests: ['Design', 'Art', 'Photography', 'Architecture', 'Nature', 'Travel'],
-      personality: ['Introvert', 'Creative', 'Calm', 'Deep Thinker'],
-      personalGoals: ['Travel More', 'Build a Startup', 'Make Friends'],
-      preferences: {
-        preferredGenders: ['Any'],
-        ageMin: 18,
-        ageMax: 26,
-        universityPref: 'same',
-        departmentPref: 'any',
-        languages: ['English', 'Amharic'],
-        availability: 'any',
-        onlineOnly: false,
-        verifiedOnly: true,
-        withPhotoOnly: true,
-      },
-      privacy: {
-        whoCanMessage: 'everyone',
-        whoCanFindMe: 'everyone',
-        hideAge: false,
-        hideUniversity: false,
-        hideLocation: false,
-        hideOnlineStatus: false,
-        privateProfile: false,
-        limitMessagesToFriends: false,
-      },
-      badges: ['Verified', 'Creative Creator', 'Trusted Member'],
-      isOnline: true,
-      lastActive: new Date().toISOString(),
-      verified: true,
-      completedOnboarding: true
-    },
-    {
-      userId: 'u-seed-5',
-      displayName: 'Yared Kebede',
-      avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=300',
-      age: 24,
-      gender: 'Male',
-      university: 'Addis Ababa University',
-      campus: 'CNCS 4 Kilo',
-      department: 'Data Science & AI',
-      academicYear: 'Senior',
-      languages: ['English', 'Amharic'],
-      location: '4 Kilo Dorms',
-      photos: [
-        'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=600'
-      ],
-      bio: 'Data Analyst & LLM researcher. Building automated AI pipelines and analyzing sports statistics. Let us code together! 🤖📊',
-      lookingFor: ['Coding Partner', 'Study Partner', 'Research Projects', 'Startup Co-founder'],
-      interests: ['Artificial Intelligence', 'Science', 'Programming', 'Basketball', 'Investing'],
-      personality: ['Introvert', 'Disciplined', 'Deep Thinker', 'Curious'],
-      personalGoals: ['Research Projects', 'Learn Coding', 'Improve Grades'],
-      preferences: {
-        preferredGenders: ['Any'],
-        ageMin: 19,
-        ageMax: 27,
-        universityPref: 'same',
-        departmentPref: 'same',
-        languages: ['English', 'Amharic'],
-        availability: 'evenings',
-        onlineOnly: false,
-        verifiedOnly: false,
-        withPhotoOnly: true,
-      },
-      privacy: {
-        whoCanMessage: 'everyone',
-        whoCanFindMe: 'everyone',
-        hideAge: false,
-        hideUniversity: false,
-        hideLocation: false,
-        hideOnlineStatus: false,
-        privateProfile: false,
-        limitMessagesToFriends: false,
-      },
-      badges: ['Verified', 'Study Champion', 'Helpful Member'],
-      isOnline: false,
-      lastActive: new Date(Date.now() - 3600000 * 2).toISOString(),
-      verified: true,
-      completedOnboarding: true
-    },
-    {
-      userId: 'u-seed-6',
-      displayName: 'Bethlehem Assefa',
-      avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=300',
-      age: 20,
-      gender: 'Female',
-      university: 'Addis Ababa University',
-      campus: 'Black Lion Medical Campus',
-      department: 'Medicine & Surgery',
-      academicYear: 'Sophomore',
-      languages: ['English', 'Amharic', 'German'],
-      location: 'Tikur Anbessa Hospital',
-      photos: [
-        'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=600'
-      ],
-      bio: 'Med student by day, avid book reader and jogger by morning! Looking for study partners and language exchange buddies. 🩺📚',
-      lookingFor: ['Study Partner', 'Language Exchange', 'Gym Partner', 'General Chat'],
-      interests: ['Psychology', 'Reading', 'Fitness', 'Volunteering', 'Science'],
-      personality: ['Ambivert', 'Listener', 'Calm', 'Disciplined'],
-      personalGoals: ['Improve Grades', 'Become Fit', 'Find Accountability Partners'],
-      preferences: {
-        preferredGenders: ['Any'],
-        ageMin: 18,
-        ageMax: 24,
-        universityPref: 'same',
-        departmentPref: 'any',
-        languages: ['English', 'Amharic', 'German'],
-        availability: 'mornings',
-        onlineOnly: false,
-        verifiedOnly: false,
-        withPhotoOnly: true,
-      },
-      privacy: {
-        whoCanMessage: 'everyone',
-        whoCanFindMe: 'everyone',
-        hideAge: false,
-        hideUniversity: false,
-        hideLocation: false,
-        hideOnlineStatus: false,
-        privateProfile: false,
-        limitMessagesToFriends: false,
-      },
-      badges: ['Verified', 'Helpful Member', 'Study Champion'],
-      isOnline: true,
-      lastActive: new Date().toISOString(),
-      verified: true,
-      completedOnboarding: true
-    }
-  ];
-
-  seedProfiles.forEach(p => {
-    if (!existingIds.includes(p.userId)) {
-      db.findFriendsProfiles.push(p);
-    }
-  });
-}
-
-function calculateSmartCompatibilityScore(p1: FindFriendsProfile, p2: FindFriendsProfile): { score: number; reasons: string[] } {
-  let score = 55;
-  const reasons: string[] = [];
-
-  // 1. Shared interests
-  const commonInterests = (p1.interests || []).filter(i => (p2.interests || []).includes(i));
-  if (commonInterests.length > 0) {
-    score += Math.min(25, commonInterests.length * 4);
-    reasons.push(`You share ${commonInterests.length} interest${commonInterests.length > 1 ? 's' : ''} (${commonInterests.slice(0, 3).join(', ')})`);
-  }
-
-  // 2. Common friendship goals
-  const commonGoals = (p1.lookingFor || []).filter(g => (p2.lookingFor || []).includes(g));
-  if (commonGoals.length > 0) {
-    score += Math.min(20, commonGoals.length * 6);
-    reasons.push(`Both looking for ${commonGoals.slice(0, 2).join(' & ')}`);
-  }
-
-  // 3. Personal aspirations
-  const commonPersonalGoals = (p1.personalGoals || []).filter(pg => (p2.personalGoals || []).includes(pg));
-  if (commonPersonalGoals.length > 0) {
-    score += Math.min(15, commonPersonalGoals.length * 5);
-    reasons.push(`Shared goal: "${commonPersonalGoals[0]}"`);
-  }
-
-  // 4. University / Campus / Dept background
-  if (p1.university && p2.university && p1.university.toLowerCase() === p2.university.toLowerCase()) {
-    score += 8;
-    reasons.push(`Both at ${p1.university}`);
-  }
-  if (p1.department && p2.department && p1.department.toLowerCase() === p2.department.toLowerCase()) {
-    score += 10;
-    reasons.push(`Both in ${p1.department}`);
-  }
-
-  // 5. Shared languages
-  const commonLangs = (p1.languages || []).filter(l => (p2.languages || []).includes(l));
-  if (commonLangs.length > 0) {
-    score += 5;
-    reasons.push(`Both speak ${commonLangs.join(' & ')}`);
-  }
-
-  // 6. Personality compatibility
-  const commonPersonality = (p1.personality || []).filter(p => (p2.personality || []).includes(p));
-  if (commonPersonality.length > 0) {
-    score += 6;
-    reasons.push(`Vibe alignment (${commonPersonality.slice(0, 2).join(', ')})`);
-  }
-
-  const finalScore = Math.min(99, Math.max(48, score));
-  return { score: finalScore, reasons };
-}
-
-// Get logged-in user match profile
-app.get('/api/find-friends/profile', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-  const user = db.users.find((u) => u.id === userId)!;
-
-  ensureFindFriendsSeedData();
-
-  let profile = (db.findFriendsProfiles || []).find(p => p.userId === userId);
-  if (!profile) {
-    // Create baseline default profile from user account
-    profile = {
-      userId: user.id,
-      displayName: user.name,
-      avatar: user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=300',
-      age: 21,
-      gender: 'Not specified',
-      university: 'Addis Ababa University',
-      campus: 'Main Campus',
-      department: user.department || 'General Studies',
-      academicYear: user.academicYear || 'Junior',
-      languages: ['English', 'Amharic'],
-      photos: [user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=600'],
-      bio: user.bio || 'Exploring campus life on EUS! Looking for great friends and collaborators.',
-      lookingFor: ['New Friends', 'General Chat'],
-      interests: user.interests && user.interests.length > 0 ? user.interests : ['Technology', 'Music', 'Fitness', 'Reading'],
-      personality: ['Ambivert', 'Curious', 'Creative'],
-      personalGoals: ['Make Friends', 'Improve Grades'],
-      preferences: {
-        preferredGenders: ['Any'],
-        ageMin: 18,
-        ageMax: 30,
-        universityPref: 'any',
-        departmentPref: 'any',
-        languages: ['English', 'Amharic'],
-        availability: 'any',
-        onlineOnly: false,
-        verifiedOnly: false,
-        withPhotoOnly: false
-      },
-      privacy: {
-        whoCanMessage: 'everyone',
-        whoCanFindMe: 'everyone',
-        hideAge: false,
-        hideUniversity: false,
-        hideLocation: false,
-        hideOnlineStatus: false,
-        privateProfile: false,
-        limitMessagesToFriends: false
-      },
-      badges: ['Verified', 'Helpful Member'],
-      isOnline: true,
-      lastActive: new Date().toISOString(),
-      verified: true,
-      completedOnboarding: false
-    };
-    db.findFriendsProfiles.push(profile);
-    saveDatabase();
-  }
-
-  res.json(profile);
-});
-
-// Update Find Friends profile
-app.put('/api/find-friends/profile', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-
-  ensureFindFriendsSeedData();
-  let profile = db.findFriendsProfiles.find(p => p.userId === userId);
-  if (!profile) {
-    profile = { ...req.body, userId };
-    db.findFriendsProfiles.push(profile!);
-  } else {
-    Object.assign(profile, req.body, { userId });
-  }
-
-  saveDatabase();
-  res.json(profile);
-});
-
-// Discovery Feed of Smart Matches
-app.get('/api/find-friends/feed', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-
-  ensureFindFriendsSeedData();
-
-  const myProfile = db.findFriendsProfiles.find(p => p.userId === userId) || {
-    userId,
-    displayName: 'Me',
+  const { salt, passwordHash } = hashPassword(rawPassword);
+  const nowIso = new Date().toISOString();
+  const newAdmin: StoredUser = {
+    id: 'usr-' + Date.now() + '-' + crypto.randomBytes(4).toString('hex'),
+    fullName: cleanFullName,
+    username: cleanUsername,
+    email: cleanEmail,
+    phone: cleanPhone,
+    passwordHash,
+    salt,
+    role: 'admin',
+    status: 'active',
+    emailVerified: true,
+    phoneVerified: true,
     avatar: '',
-    university: 'Addis Ababa University',
-    department: 'General',
-    lookingFor: ['New Friends'],
-    interests: ['Technology', 'Music'],
-    personality: ['Ambivert'],
-    personalGoals: ['Make Friends'],
-    languages: ['English', 'Amharic'],
-    preferences: {
-      preferredGenders: ['Any'],
-      ageMin: 18,
-      ageMax: 35,
-      universityPref: 'any',
-      departmentPref: 'any',
-      languages: [],
-      availability: 'any',
-      onlineOnly: false,
-      verifiedOnly: false,
-      withPhotoOnly: false
+    bio: 'Platform Administrator · DYNAMIC EVENTS',
+    city: 'Addis Ababa',
+    preferences: { theme: 'dark', emailNotifications: true },
+    createdAt: nowIso,
+    lastActiveAt: nowIso,
+  };
+
+  db.users.push(newAdmin);
+  indexUpsertUser(newAdmin);
+  logActivity(admin.id, admin.fullName, 'ADMIN_CREATED', 'user', newAdmin.id, `Created administrator @${newAdmin.username}.`);
+  saveDatabaseSync();
+  broadcastToAdmins({ type: 'user:registered', user: cleanUser(newAdmin) });
+  scheduleAdminOverviewBroadcast();
+  res.status(201).json({ user: cleanUser(newAdmin) });
+});
+
+app.put('/api/admin/users/:id', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const target = idx.usersById.get(req.params.id);
+  if (!target) return res.status(404).json({ error: 'User not found.' });
+
+  const { fullName, username, email, phone, city, role, status, newPassword, confirmPassword } = req.body || {};
+
+  if (fullName !== undefined) {
+    const v = String(fullName).trim();
+    if (v.length < 2 || v.length > 100) return res.status(400).json({ error: 'Full name must be 2–100 characters.' });
+    target.fullName = v;
+  }
+  if (username !== undefined) {
+    const v = String(username).trim().replace(/^@/, '');
+    if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(v)) return res.status(400).json({ error: 'Invalid username format.' });
+    const clash = idx.usersByUsername.get(v.toLowerCase());
+    if (clash && clash.id !== target.id) {
+      return res.status(409).json({ error: 'Username already taken.' });
     }
-  };
-
-  const {
-    q,
-    goal,
-    interest,
-    department,
-    university,
-    gender,
-    onlineOnly,
-    verifiedOnly,
-    sort
-  } = req.query;
-
-  const blockedUserIds = (db.findFriendBlocks || [])
-    .filter(b => b.userId === userId)
-    .map(b => b.targetId);
-
-  let profiles = db.findFriendsProfiles.filter(p => p.userId !== userId && !blockedUserIds.includes(p.userId));
-
-  // Filters
-  if (q && typeof q === 'string') {
-    const searchLower = q.toLowerCase();
-    profiles = profiles.filter(p =>
-      p.displayName.toLowerCase().includes(searchLower) ||
-      p.department.toLowerCase().includes(searchLower) ||
-      p.university.toLowerCase().includes(searchLower) ||
-      p.bio.toLowerCase().includes(searchLower) ||
-      (p.interests || []).some(i => i.toLowerCase().includes(searchLower)) ||
-      (p.lookingFor || []).some(g => g.toLowerCase().includes(searchLower))
-    );
+    idx.usersByUsername.delete(target.username.toLowerCase());
+    target.username = v;
+    idx.usersByUsername.set(v.toLowerCase(), target);
   }
-
-  if (goal && typeof goal === 'string' && goal !== 'All') {
-    profiles = profiles.filter(p => (p.lookingFor || []).includes(goal as any));
+  if (email !== undefined) {
+    const v = String(email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return res.status(400).json({ error: 'Invalid email address.' });
+    const clash = idx.usersByEmail.get(v);
+    if (clash && clash.id !== target.id) {
+      return res.status(409).json({ error: 'Email already registered to another account.' });
+    }
+    idx.usersByEmail.delete(target.email.toLowerCase());
+    target.email = v;
+    idx.usersByEmail.set(v, target);
   }
-
-  if (interest && typeof interest === 'string' && interest !== 'All') {
-    profiles = profiles.filter(p => (p.interests || []).includes(interest));
+  if (phone !== undefined) {
+    const v = String(phone).trim();
+    if (v.replace(/\D/g, '').length < 9) return res.status(400).json({ error: 'Invalid phone number.' });
+    target.phone = v;
   }
-
-  if (department && typeof department === 'string' && department !== 'All') {
-    profiles = profiles.filter(p => p.department.toLowerCase() === department.toLowerCase());
+  if (city !== undefined) {
+    target.city = String(city).trim().slice(0, 80);
   }
-
-  if (university && typeof university === 'string' && university !== 'All') {
-    profiles = profiles.filter(p => p.university.toLowerCase() === university.toLowerCase());
+  if (role !== undefined) {
+    const nextRole = role === 'admin' ? 'admin' : 'user';
+    if (target.id === admin.id && nextRole !== 'admin') {
+      return res.status(400).json({ error: 'You cannot remove your own admin privileges.' });
+    }
+    if (target.role === 'admin' && nextRole !== 'admin') {
+      const remainingActiveAdmins = db.users.filter(
+        (u) => u.id !== target.id && u.role === 'admin' && u.status === 'active'
+      ).length;
+      if (remainingActiveAdmins < 1) {
+        return res.status(400).json({ error: 'At least one active administrator must remain on the platform.' });
+      }
+    }
+    target.role = nextRole;
   }
-
-  if (gender && typeof gender === 'string' && gender !== 'Any') {
-    profiles = profiles.filter(p => p.gender === gender);
+  if (status !== undefined) {
+    const nextStatus = status === 'suspended' ? 'suspended' : 'active';
+    if (target.id === admin.id && nextStatus === 'suspended') {
+      return res.status(400).json({ error: 'You cannot suspend your own account.' });
+    }
+    if (target.role === 'admin' && nextStatus === 'suspended') {
+      const remainingActiveAdmins = db.users.filter(
+        (u) => u.id !== target.id && u.role === 'admin' && u.status === 'active'
+      ).length;
+      if (remainingActiveAdmins < 1) {
+        return res.status(400).json({ error: 'Cannot suspend the last active administrator.' });
+      }
+    }
+    target.status = nextStatus;
+    if (nextStatus === 'suspended') {
+      for (const s of db.sessions) {
+        if (s.userId === target.id) idx.sessionsByHash.delete(s.tokenHash);
+      }
+      db.sessions = db.sessions.filter((s) => s.userId !== target.id);
+    }
   }
-
-  if (onlineOnly === 'true') {
-    profiles = profiles.filter(p => p.isOnline);
-  }
-
-  if (verifiedOnly === 'true') {
-    profiles = profiles.filter(p => p.verified);
-  }
-
-  // Calculate score for each match
-  const matchResults = profiles.map(p => {
-    const { score, reasons } = calculateSmartCompatibilityScore(myProfile as FindFriendsProfile, p);
-    
-    // Check request status
-    const pendingReq = (db.findFriendRequests || []).find(r => 
-      (r.senderId === userId && r.receiverId === p.userId) ||
-      (r.senderId === p.userId && r.receiverId === userId)
-    );
-
-    const isFriend = (db.findFriendRelations || []).some(rel =>
-      (rel.userId === userId && rel.friendId === p.userId) ||
-      (rel.userId === p.userId && rel.friendId === userId)
-    );
-
-    return {
-      profile: p,
-      compatibilityScore: score,
-      matchReasons: reasons,
-      requestStatus: pendingReq ? pendingReq.status : null,
-      isOutgoingRequest: pendingReq?.senderId === userId,
-      isIncomingRequest: pendingReq?.receiverId === userId,
-      requestId: pendingReq?.id || null,
-      isFriend
-    };
-  });
-
-  // Sort results
-  if (sort === 'newest') {
-    matchResults.reverse();
-  } else if (sort === 'online') {
-    matchResults.sort((a, b) => (b.profile.isOnline ? 1 : 0) - (a.profile.isOnline ? 1 : 0));
-  } else {
-    // Default sort by compatibility score
-    matchResults.sort((a, b) => b.compatibilityScore - a.compatibilityScore);
-  }
-
-  res.json(matchResults);
-});
-
-// Single profile view
-app.get('/api/find-friends/profile/:userId', requireAuth, (req, res) => {
-  const currentToken = req.headers.authorization?.replace('Bearer ', '');
-  const currentUserId = db.tokens[currentToken!];
-
-  ensureFindFriendsSeedData();
-  const profile = db.findFriendsProfiles.find(p => p.userId === req.params.userId);
-  if (!profile) return res.status(404).json({ error: 'Profile not found' });
-
-  const myProfile = db.findFriendsProfiles.find(p => p.userId === currentUserId);
-  const { score, reasons } = myProfile 
-    ? calculateSmartCompatibilityScore(myProfile, profile)
-    : { score: 85, reasons: ['Campus Peer'] };
-
-  const isFriend = (db.findFriendRelations || []).some(rel =>
-    (rel.userId === currentUserId && rel.friendId === profile.userId)
-  );
-
-  const pendingReq = (db.findFriendRequests || []).find(r => 
-    (r.senderId === currentUserId && r.receiverId === profile.userId) ||
-    (r.senderId === profile.userId && r.receiverId === currentUserId)
-  );
-
-  res.json({
-    profile,
-    compatibilityScore: score,
-    matchReasons: reasons,
-    isFriend,
-    requestStatus: pendingReq ? pendingReq.status : null,
-    isOutgoingRequest: pendingReq?.senderId === currentUserId,
-    requestId: pendingReq?.id || null
-  });
-});
-
-// Get friend requests
-app.get('/api/find-friends/requests', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-
-  ensureFindFriendsSeedData();
-
-  const requests = (db.findFriendRequests || []).filter(r => r.senderId === userId || r.receiverId === userId);
-  
-  const enriched = requests.map(r => {
-    const isSender = r.senderId === userId;
-    const targetUserId = isSender ? r.receiverId : r.senderId;
-    const targetProfile = db.findFriendsProfiles.find(p => p.userId === targetUserId);
-
-    return {
-      ...r,
-      isIncoming: !isSender,
-      targetProfile
-    };
-  });
-
-  res.json(enriched);
-});
-
-// Send friend request
-app.post('/api/find-friends/requests', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-
-  const { targetUserId, message } = req.body;
-  if (!targetUserId) return res.status(400).json({ error: 'Target user ID is required' });
-
-  ensureFindFriendsSeedData();
-
-  // Check existing
-  const existing = (db.findFriendRequests || []).find(r =>
-    (r.senderId === userId && r.receiverId === targetUserId) ||
-    (r.senderId === targetUserId && r.receiverId === userId)
-  );
-
-  if (existing) {
-    return res.json({ success: true, request: existing, message: 'Request already sent or existing' });
-  }
-
-  const senderUser = db.users.find(u => u.id === userId);
-  const newReq: FindFriendRequest = {
-    id: 'freq-' + Date.now(),
-    senderId: userId,
-    receiverId: targetUserId,
-    status: 'pending',
-    message: message || `Hi! I found your profile on EUS Find Friends and would love to connect! 👋`,
-    createdAt: new Date().toISOString()
-  };
-
-  db.findFriendRequests.unshift(newReq);
-
-  // Send notification to recipient
-  if (!db.notifications) db.notifications = [];
-  db.notifications.unshift({
-    id: 'notif-freq-' + Date.now(),
-    userId: targetUserId,
-    title: '🤝 New Friend Request',
-    message: `${senderUser?.name || 'A student'} sent you a friend request on Find Friends!`,
-    type: 'follow',
-    read: false,
-    createdAt: new Date().toISOString(),
-    senderId: userId,
-    senderName: senderUser?.name,
-    senderAvatar: senderUser?.avatar
-  });
-
-  saveDatabase();
-  res.json({ success: true, request: newReq });
-});
-
-// Accept request
-app.post('/api/find-friends/requests/:id/accept', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-
-  ensureFindFriendsSeedData();
-
-  const reqObj = (db.findFriendRequests || []).find(r => r.id === req.params.id && r.receiverId === userId);
-  if (!reqObj) return res.status(404).json({ error: 'Friend request not found' });
-
-  reqObj.status = 'accepted';
-
-  // Add mutual relations
-  if (!db.findFriendRelations) db.findFriendRelations = [];
-  db.findFriendRelations.push({
-    id: 'frel-' + Date.now() + '-1',
-    userId: reqObj.senderId,
-    friendId: reqObj.receiverId,
-    isFavorite: false,
-    isPinned: false,
-    createdAt: new Date().toISOString()
-  });
-  db.findFriendRelations.push({
-    id: 'frel-' + Date.now() + '-2',
-    userId: reqObj.receiverId,
-    friendId: reqObj.senderId,
-    isFavorite: false,
-    isPinned: false,
-    createdAt: new Date().toISOString()
-  });
-
-  saveDatabase();
-  res.json({ success: true, request: reqObj });
-});
-
-// Decline request
-app.post('/api/find-friends/requests/:id/decline', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-
-  ensureFindFriendsSeedData();
-  const reqObj = (db.findFriendRequests || []).find(r => r.id === req.params.id && r.receiverId === userId);
-  if (!reqObj) return res.status(404).json({ error: 'Friend request not found' });
-
-  reqObj.status = 'declined';
-  saveDatabase();
-  res.json({ success: true });
-});
-
-// Get user friends list
-app.get('/api/find-friends/my-friends', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-
-  ensureFindFriendsSeedData();
-
-  const relations = (db.findFriendRelations || []).filter(r => r.userId === userId);
-  const friends = relations.map(rel => {
-    const friendProfile = db.findFriendsProfiles.find(p => p.userId === rel.friendId);
-    const friendUser = db.users.find(u => u.id === rel.friendId);
-    return {
-      relationId: rel.id,
-      friendId: rel.friendId,
-      isFavorite: rel.isFavorite,
-      isPinned: rel.isPinned,
-      displayName: friendProfile?.displayName || friendUser?.name || 'Campus Peer',
-      avatar: friendProfile?.avatar || friendUser?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
-      university: friendProfile?.university || 'Addis Ababa University',
-      department: friendProfile?.department || 'General',
-      isOnline: friendProfile?.isOnline ?? true,
-      lastActive: friendProfile?.lastActive || new Date().toISOString(),
-      lookingFor: friendProfile?.lookingFor || [],
-      interests: friendProfile?.interests || [],
-      profile: friendProfile
-    };
-  });
-
-  res.json(friends);
-});
-
-// Toggle Favorite friend
-app.post('/api/find-friends/favorite', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-
-  const { friendId } = req.body;
-  ensureFindFriendsSeedData();
-
-  const rel = (db.findFriendRelations || []).find(r => r.userId === userId && r.friendId === friendId);
-  if (!rel) return res.status(404).json({ error: 'Friend relation not found' });
-
-  rel.isFavorite = !rel.isFavorite;
-  saveDatabase();
-  res.json({ success: true, isFavorite: rel.isFavorite });
-});
-
-// Block user
-app.post('/api/find-friends/block', requireAuth, (req, res) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  const userId = db.tokens[token!];
-
-  const { targetUserId } = req.body;
-  if (!targetUserId) return res.status(400).json({ error: 'Target user ID required' });
-
-  ensureFindFriendsSeedData();
-
-  if (!db.findFriendBlocks) db.findFriendBlocks = [];
-  if (!db.findFriendBlocks.some(b => b.userId === userId && b.targetId === targetUserId)) {
-    db.findFriendBlocks.push({
-      userId,
-      targetId: targetUserId,
-      createdAt: new Date().toISOString()
+  if (newPassword !== undefined && String(newPassword).length > 0) {
+    const pw = String(newPassword);
+    const cpw = String(confirmPassword || '');
+    if (pw.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    if (pw !== cpw) return res.status(400).json({ error: 'Password and confirmation do not match.' });
+    const { salt, passwordHash } = hashPassword(pw);
+    target.salt = salt;
+    target.passwordHash = passwordHash;
+    target.passwordLastUpdatedAt = new Date().toISOString();
+    const currentTokenHash = (req as any).sessionTokenHash as string | undefined;
+    db.sessions = db.sessions.filter((s) => {
+      const keep = s.userId !== target.id || (target.id === admin.id && currentTokenHash && s.tokenHash === currentTokenHash);
+      if (!keep) idx.sessionsByHash.delete(s.tokenHash);
+      return keep;
     });
   }
 
-  saveDatabase();
-  res.json({ success: true, message: 'User blocked' });
-});
-
-// Public Community Spaces / Hubs
-app.get('/api/find-friends/spaces', (req, res) => {
-  res.json(DEFAULT_FIND_FRIENDS_SPACES);
-});
-
-app.post('/api/upload', (req, res) => {
-  const { imageBase64 } = req.body;
-  if (!imageBase64) {
-    return res.status(400).json({ error: 'No image payload provided' });
-  }
-  res.json({ url: imageBase64 });
-});
-
-async function startServer() {
-  // Serve public folder for PWA manifest & service worker
-  const publicPath = path.join(process.cwd(), 'public');
-  if (fs.existsSync(publicPath)) {
-    app.use(express.static(publicPath));
-  }
-
-  // Ensure uploads directory exists for video clips and thumbnails
-  const uploadsDir = path.join(process.cwd(), 'public', 'uploads');
-  const videosUploadDir = path.join(uploadsDir, 'videos');
-  const imagesUploadDir = path.join(uploadsDir, 'images');
-  const thumbsUploadDir = path.join(uploadsDir, 'thumbnails');
-  [uploadsDir, videosUploadDir, imagesUploadDir, thumbsUploadDir].forEach(dir => {
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
+  for (const m of db.memories) {
+    if (m.userId === target.id) {
+      m.userName = target.fullName;
+      m.userUsername = target.username;
     }
+  }
+  for (const t of db.tickets) {
+    if (t.userId === target.id) {
+      t.holderName = target.fullName;
+      t.holderPhone = target.phone;
+      t.holderAvatar = target.avatar;
+      t.qrPayload = buildTicketQrPayload(t);
+      broadcastToUser(target.id, { type: 'ticket:updated', ticket: t });
+    }
+  }
+
+  logActivity(admin.id, admin.fullName, 'USER_UPDATED', 'user', target.id, `Updated account details for ${target.fullName}.`);
+  saveDatabaseSync();
+  const cleaned = cleanUser(target);
+  broadcastToUser(target.id, { type: 'user:updated', user: cleaned });
+  broadcastToAdmins({ type: 'user:updated', user: cleaned });
+  scheduleAdminOverviewBroadcast();
+  res.json({ user: cleaned });
+});
+
+app.delete('/api/admin/users/:id', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const i = db.users.findIndex((u) => u.id === req.params.id);
+  if (i === -1) return res.status(404).json({ error: 'User not found.' });
+
+  const target = db.users[i];
+  if (target.id === admin.id) {
+    return res.status(400).json({ error: 'You cannot delete your own currently signed-in account.' });
+  }
+  if (target.role === 'admin') {
+    const remainingActiveAdmins = db.users.filter(
+      (u) => u.id !== target.id && u.role === 'admin' && u.status === 'active'
+    ).length;
+    if (remainingActiveAdmins < 1) {
+      return res.status(400).json({ error: 'Cannot remove the last active administrator account.' });
+    }
+  }
+
+  db.users.splice(i, 1);
+  idx.usersById.delete(target.id);
+  idx.usersByEmail.delete(target.email.toLowerCase());
+  idx.usersByUsername.delete(target.username.toLowerCase());
+  for (const s of db.sessions) {
+    if (s.userId === target.id) idx.sessionsByHash.delete(s.tokenHash);
+  }
+  db.sessions = db.sessions.filter((s) => s.userId !== target.id);
+  db.notifications = db.notifications.filter((n) => n.userId !== target.id);
+  logActivity(
+    admin.id,
+    admin.fullName,
+    target.role === 'admin' ? 'ADMIN_REMOVED' : 'USER_REMOVED',
+    'user',
+    target.id,
+    `Removed ${target.role} account ${target.fullName} (@${target.username}).`
+  );
+  saveDatabaseSync();
+  broadcastToUser(target.id, { type: 'user:deleted', userId: target.id });
+  broadcastToAdmins({ type: 'user:deleted', userId: target.id });
+  scheduleAdminOverviewBroadcast();
+  res.json({ success: true });
+});
+
+app.put('/api/admin/users/:id/status', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const target = idx.usersById.get(req.params.id);
+  if (!target) return res.status(404).json({ error: 'User not found.' });
+  if (target.id === admin.id) return res.status(400).json({ error: 'You cannot suspend your own account.' });
+
+  const nextStatus = req.body?.status === 'suspended' ? 'suspended' : 'active';
+  if (target.role === 'admin' && nextStatus === 'suspended') {
+    const remainingActiveAdmins = db.users.filter(
+      (u) => u.id !== target.id && u.role === 'admin' && u.status === 'active'
+    ).length;
+    if (remainingActiveAdmins < 1) {
+      return res.status(400).json({ error: 'Cannot suspend the last active administrator.' });
+    }
+  }
+  target.status = nextStatus;
+  if (nextStatus === 'suspended') {
+    for (const s of db.sessions) {
+      if (s.userId === target.id) idx.sessionsByHash.delete(s.tokenHash);
+    }
+    db.sessions = db.sessions.filter((s) => s.userId !== target.id);
+  }
+  logActivity(admin.id, admin.fullName, 'USER_STATUS_CHANGED', 'user', target.id, `Set ${target.fullName} status to ${nextStatus}.`);
+  saveDatabaseSync();
+  const cleaned = cleanUser(target);
+  broadcastToUser(target.id, { type: 'user:updated', user: cleaned });
+  broadcastToAdmins({ type: 'user:updated', user: cleaned });
+  scheduleAdminOverviewBroadcast();
+  res.json({ user: cleaned });
+});
+
+app.put('/api/admin/users/:id/role', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const target = idx.usersById.get(req.params.id);
+  if (!target) return res.status(404).json({ error: 'User not found.' });
+  if (target.id === admin.id && req.body?.role !== 'admin') {
+    return res.status(400).json({ error: 'You cannot remove your own admin privileges.' });
+  }
+  const nextRole = req.body?.role === 'admin' ? 'admin' : 'user';
+  if (target.role === 'admin' && nextRole !== 'admin') {
+    const remainingActiveAdmins = db.users.filter(
+      (u) => u.id !== target.id && u.role === 'admin' && u.status === 'active'
+    ).length;
+    if (remainingActiveAdmins < 1) {
+      return res.status(400).json({ error: 'At least one active administrator must remain on the platform.' });
+    }
+  }
+  target.role = nextRole;
+  createUserNotification(
+    target.id,
+    'Account Role Updated',
+    `Your account permissions have been updated to ${nextRole.toUpperCase()}.`,
+    'system'
+  );
+  logActivity(admin.id, admin.fullName, 'USER_ROLE_CHANGED', 'user', target.id, `Set ${target.fullName} role to ${nextRole}.`);
+  saveDatabaseSync();
+  const cleaned = cleanUser(target);
+  broadcastToUser(target.id, { type: 'user:updated', user: cleaned });
+  broadcastToAdmins({ type: 'user:updated', user: cleaned });
+  res.json({ user: cleaned });
+});
+
+// Admin Memories Moderation
+app.get('/api/admin/memories', requireAuth, requireAdmin, (_req, res) => {
+  const list = [...db.memories].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  res.json({ memories: list });
+});
+
+app.put('/api/admin/memories/:id/moderate', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const memory = db.memories.find((m) => m.id === req.params.id);
+  if (!memory) return res.status(404).json({ error: 'Memory not found.' });
+
+  if (req.body?.isHidden !== undefined) memory.isHidden = Boolean(req.body.isHidden);
+  if (req.body?.clearReports) memory.reports = [];
+  logActivity(admin.id, admin.fullName, 'MEMORY_MODERATED', 'memory', memory.id, `Updated moderation status on memory ${memory.id}.`);
+  saveDatabaseSync();
+
+  broadcastToAdmins({ type: 'memory:moderated', memory });
+  if (memory.isHidden) {
+    broadcastPacket({ type: 'memory:deleted', memoryId: memory.id }, (c) => c.role !== 'admin');
+  } else {
+    const fullMemory = {
+      ...memory,
+      comments: [...(idx.commentsByMemoryId.get(memory.id) || [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    };
+    broadcastPacket({ type: 'memory:created', memory: fullMemory }, (c) => c.role !== 'admin');
+  }
+  scheduleAdminOverviewBroadcast();
+  res.json({ memory });
+});
+
+// Admin Announcements
+app.get('/api/admin/announcements', requireAuth, requireAdmin, (_req, res) => {
+  res.json({ announcements: [...db.announcements].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) });
+});
+
+app.post('/api/admin/announcements', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const { title, message, priority, targetAudience, targetUserIds } = req.body || {};
+  if (!title || !message) {
+    return res.status(400).json({ error: 'Announcement title and message are required.' });
+  }
+
+  const audience = targetAudience === 'specific' ? 'specific' : 'all';
+  const ids: string[] = audience === 'specific' && Array.isArray(targetUserIds) ? targetUserIds : [];
+  const nowIso = new Date().toISOString();
+
+  const announcement = {
+    id: 'ann-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    title: String(title).trim().slice(0, 200),
+    message: String(message).trim().slice(0, 2000),
+    priority: ['normal', 'important', 'urgent'].includes(priority) ? priority : 'normal',
+    targetAudience: audience,
+    targetUserIds: ids,
+    publishedBy: admin.id,
+    publishedByName: admin.fullName,
+    createdAt: nowIso,
+  };
+
+  db.announcements.unshift(announcement);
+
+  const recipients =
+    audience === 'all'
+      ? db.users.filter((u) => u.status === 'active')
+      : db.users.filter((u) => u.status === 'active' && ids.includes(u.id));
+
+  for (const recipient of recipients) {
+    createUserNotification(recipient.id, `Announcement: ${announcement.title}`, announcement.message, 'announcement', announcement.id);
+  }
+
+  logActivity(admin.id, admin.fullName, 'ANNOUNCEMENT_PUBLISHED', 'announcement', announcement.id, `Sent "${announcement.title}" to ${recipients.length} user(s).`);
+  saveDatabaseSync();
+
+  if (audience === 'all') {
+    broadcastPacket({ type: 'announcement:created', announcement });
+  } else {
+    const idSet = new Set(ids);
+    broadcastPacket({ type: 'announcement:created', announcement }, (c) => c.role === 'admin' || (c.userId !== null && idSet.has(c.userId)));
+  }
+  res.status(201).json({ announcement, recipientCount: recipients.length });
+});
+
+app.delete('/api/admin/announcements/:id', requireAuth, requireAdmin, (req, res) => {
+  const i = db.announcements.findIndex((a) => a.id === req.params.id);
+  if (i === -1) return res.status(404).json({ error: 'Announcement not found.' });
+  const [removed] = db.announcements.splice(i, 1);
+  saveDatabaseSync();
+  broadcastPacket({ type: 'announcement:deleted', announcementId: removed.id });
+  res.json({ success: true });
+});
+
+// Admin General Platform Settings
+app.get('/api/admin/settings', requireAuth, requireAdmin, (_req, res) => {
+  res.json({ settings: db.platformSettings });
+});
+
+app.put('/api/admin/settings', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const body = req.body || {};
+
+  let nextEnabledThemes = db.platformSettings.enabledThemes || Array.from(ALLOWED_THEME_PRESETS);
+  if (Array.isArray(body.enabledThemes)) {
+    const cleaned = body.enabledThemes
+      .map((t: unknown) => sanitizeThemePreset(t))
+      .filter((t: string | null): t is string => Boolean(t));
+    if (cleaned.length === 0) {
+      return res.status(400).json({ error: 'At least one platform theme must remain enabled.' });
+    }
+    nextEnabledThemes = Array.from(new Set(cleaned));
+  }
+
+  let nextDefaultTheme = db.platformSettings.defaultThemePreset || 'dynamic-original';
+  if (body.defaultThemePreset !== undefined) {
+    const valid = sanitizeThemePreset(body.defaultThemePreset);
+    if (!valid) {
+      return res.status(400).json({ error: 'Invalid default theme preset.' });
+    }
+    nextDefaultTheme = valid;
+    if (!nextEnabledThemes.includes(valid)) {
+      nextEnabledThemes = [valid, ...nextEnabledThemes];
+    }
+  } else if (!nextEnabledThemes.includes(nextDefaultTheme)) {
+    nextDefaultTheme = nextEnabledThemes[0];
+  }
+
+  let nextBrandAccent = db.platformSettings.brandAccentColor || '';
+  if (body.brandAccentColor !== undefined) {
+    if (body.brandAccentColor === '' || body.brandAccentColor === null) {
+      nextBrandAccent = '';
+    } else {
+      const validHex = sanitizeHexColor(body.brandAccentColor);
+      if (!validHex) {
+        return res.status(400).json({ error: 'Brand accent color must be a valid 6-digit hex color.' });
+      }
+      nextBrandAccent = validHex;
+    }
+  }
+
+  let nextLogoUrl = db.platformSettings.brandLogoUrl || '';
+  if (body.brandLogoUrl !== undefined) {
+    const rawLogo = String(body.brandLogoUrl || '').trim();
+    if (rawLogo === '') {
+      nextLogoUrl = '';
+    } else {
+      const safeLogo = sanitizeBrandLogoUrl(rawLogo);
+      if (!safeLogo) {
+        return res.status(400).json({ error: 'Brand logo URL must be an uploaded asset or https:// URL.' });
+      }
+      nextLogoUrl = safeLogo;
+    }
+  }
+
+  db.platformSettings = {
+    ...db.platformSettings,
+    platformName: String(body.platformName || db.platformSettings.platformName).trim(),
+    tagline: String(body.tagline || db.platformSettings.tagline).trim(),
+    currency: String(body.currency || db.platformSettings.currency).trim().slice(0, 8),
+    supportEmail: String(body.supportEmail || db.platformSettings.supportEmail).trim(),
+    supportPhone: String(body.supportPhone || db.platformSettings.supportPhone).trim(),
+    allowMemoriesUploads: body.allowMemoriesUploads !== undefined ? Boolean(body.allowMemoriesUploads) : db.platformSettings.allowMemoriesUploads,
+    requireVerificationToBuy: false,
+    maintenanceMode: body.maintenanceMode !== undefined ? Boolean(body.maintenanceMode) : db.platformSettings.maintenanceMode,
+    maxTicketsPerOrder: body.maxTicketsPerOrder ? Math.max(1, Math.min(50, Number(body.maxTicketsPerOrder))) : db.platformSettings.maxTicketsPerOrder,
+    defaultThemePreset: nextDefaultTheme,
+    defaultColorMode: body.defaultColorMode === 'light' ? 'light' : body.defaultColorMode === 'dark' ? 'dark' : (db.platformSettings.defaultColorMode || 'dark'),
+    enabledThemes: nextEnabledThemes,
+    brandAccentColor: nextBrandAccent,
+    brandLogoUrl: nextLogoUrl,
+    heroBannerMessage: body.heroBannerMessage !== undefined ? String(body.heroBannerMessage || '').trim().slice(0, 200) : (db.platformSettings.heroBannerMessage || ''),
+    updatedAt: new Date().toISOString(),
+  };
+  logActivity(admin.id, admin.fullName, 'SETTINGS_UPDATED', 'settings', 'platform', 'Updated platform configuration.');
+  saveDatabaseSync();
+  broadcastPacket({ type: 'settings:updated', settings: db.platformSettings });
+  res.json({ settings: db.platformSettings });
+});
+
+// ---------------------------------------------------------------------------
+// Admin Permanent Storage Backbone, Migrations, Backups & Recovery
+// ---------------------------------------------------------------------------
+function buildBackboneStatusPayload() {
+  const verification = latestVerificationReport || runDeploymentVerification(STORAGE_PATHS, db);
+  latestVerificationReport = verification;
+  const backups = listBackupSnapshots(STORAGE_PATHS);
+  return {
+    environment: STORAGE_PATHS.environment,
+    nonDestructiveMode: true,
+    paths: {
+      dataDir: STORAGE_PATHS.dataDir,
+      uploadsDir: STORAGE_PATHS.uploadsDir,
+      backupDir: STORAGE_PATHS.backupDir,
+    },
+    schemaVersion: db.schemaVersion || TARGET_SCHEMA_VERSION,
+    targetSchemaVersion: TARGET_SCHEMA_VERSION,
+    migrationHistory: [...(db.migrationHistory || [])].reverse(),
+    mediaAssetsCount: (db.mediaAssets || []).length,
+    backups,
+    verification,
+  };
+}
+
+app.get('/api/admin/backbone/status', requireAuth, requireAdmin, (_req, res) => {
+  res.json(buildBackboneStatusPayload());
+});
+
+app.post('/api/admin/backbone/verify', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  latestVerificationReport = runDeploymentVerification(STORAGE_PATHS, db);
+  logActivity(
+    admin.id,
+    admin.fullName,
+    'DEPLOYMENT_VERIFICATION_RUN',
+    'system',
+    'backbone',
+    `Deployment verification completed with status: ${latestVerificationReport.overallStatus.toUpperCase()}.`
+  );
+  saveDatabaseSync(false);
+  res.json(buildBackboneStatusPayload());
+});
+
+app.post('/api/admin/backbone/backup', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  flushDatabaseSyncNow();
+  const snapshot = createVerifiedBackupSnapshot(STORAGE_PATHS, db, 'manual');
+  latestVerificationReport = runDeploymentVerification(STORAGE_PATHS, db);
+  logActivity(
+    admin.id,
+    admin.fullName,
+    'BACKUP_CREATED',
+    'system',
+    snapshot.filename,
+    `Created verified manual snapshot ${snapshot.filename} (SHA-256: ${snapshot.sha256.slice(0, 12)}...).`
+  );
+  saveDatabaseSync(false);
+  res.status(201).json({ snapshot, status: buildBackboneStatusPayload() });
+});
+
+app.post('/api/admin/backbone/backups/:filename/verify', requireAuth, requireAdmin, (req, res) => {
+  const result = verifyBackupSnapshotFile(STORAGE_PATHS, String(req.params.filename || ''));
+  if (!result.valid) {
+    return res.status(400).json({ valid: false, error: result.reason || 'Backup verification failed.' });
+  }
+  res.json({ valid: true, info: result.info });
+});
+
+app.get('/api/admin/backbone/backups/:filename/download', requireAuth, requireAdmin, (req, res) => {
+  const target = resolveSafeSnapshotPath(STORAGE_PATHS, String(req.params.filename || ''));
+  if (!target || !fs.existsSync(target)) {
+    return res.status(404).json({ error: 'Backup snapshot not found.' });
+  }
+  res.download(target, path.basename(target));
+});
+
+app.post('/api/admin/backbone/restore', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const { filename, adminPassword, confirmPhrase } = req.body || {};
+
+  if (String(confirmPhrase || '').trim() !== 'RESTORE BACKUP') {
+    return res.status(400).json({ error: 'Confirmation phrase must match "RESTORE BACKUP".' });
+  }
+  if (!verifyPassword(String(adminPassword || ''), admin)) {
+    return res.status(401).json({ error: 'Current administrator password is incorrect.' });
+  }
+
+  const check = verifyBackupSnapshotFile(STORAGE_PATHS, String(filename || ''));
+  if (!check.valid || !check.parsedDb || !check.info) {
+    return res.status(400).json({ error: check.reason || 'Selected backup failed integrity verification.' });
+  }
+
+  // Create automatic safety snapshot of current live data before restoring
+  flushDatabaseSyncNow();
+  const safetySnap = createVerifiedBackupSnapshot(STORAGE_PATHS, db, 'pre-restore');
+
+  // Restore verified snapshot and run safe forward migrations + media sync
+  const restored = check.parsedDb;
+  db = restored;
+  runSafeDatabaseMigrations(STORAGE_PATHS, db, hydrateDatabaseSchedules);
+  syncPersistentMediaStore(STORAGE_PATHS);
+  rebuildIndexes();
+
+  logActivity(
+    admin.id,
+    admin.fullName,
+    'BACKUP_RESTORED',
+    'system',
+    check.info.filename,
+    `Restored verified snapshot ${check.info.filename} (safety backup saved as ${safetySnap.filename}).`
+  );
+  dbStateVersion += 1;
+  flushDatabaseSyncNow();
+  latestVerificationReport = runDeploymentVerification(STORAGE_PATHS, db);
+
+  broadcastPacket({ type: 'settings:updated', settings: db.platformSettings });
+  scheduleAdminOverviewBroadcast();
+
+  res.json({
+    success: true,
+    restoredFrom: check.info.filename,
+    preRestoreBackup: safetySnap.filename,
+    status: buildBackboneStatusPayload(),
   });
+});
 
-  // Serve uploads statically with byte-range streaming support for videos
-  app.use('/uploads', express.static(uploadsDir, {
-    acceptRanges: true,
-    maxAge: '7d',
-  }));
+// ---------------------------------------------------------------------------
+// Server Startup, WebSocket Real-Time Server & Static / Vite Middleware
+// ---------------------------------------------------------------------------
+async function startServer() {
+  loadDatabase();
+  syncScheduledEvents();
+  setInterval(syncScheduledEvents, 30_000);
+  setInterval(() => {
+    try {
+      ensureScheduledAutoBackup(STORAGE_PATHS, db);
+    } catch (err) {
+      console.error('Scheduled auto-backup error:', err);
+    }
+  }, 60 * 60 * 1000);
 
-  // Fallback SVG icon route for PWA installation
+  const publicDir = path.join(process.cwd(), 'public');
+  if (fs.existsSync(publicDir)) {
+    app.use(express.static(publicDir, { maxAge: '1h' }));
+  }
+
+  fs.mkdirSync(UPLOADS_ROOT, { recursive: true });
+  app.use('/uploads', express.static(UPLOADS_ROOT, { acceptRanges: true, maxAge: '7d', immutable: true }));
+  if (fs.existsSync(STORAGE_PATHS.legacyUploadsDir)) {
+    app.use('/uploads', express.static(STORAGE_PATHS.legacyUploadsDir, { acceptRanges: true, maxAge: '7d' }));
+  }
+
   const pwaIconSvg = (size: number) => `
     <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">
-      <rect width="512" height="512" rx="110" fill="#0A0A0C"/>
-      <rect x="20" y="20" width="472" height="472" rx="90" fill="none" stroke="#10B981" stroke-width="12" opacity="0.4"/>
-      <path d="M256 70 L400 145 V280 C400 370 256 440 256 440 C256 440 112 370 112 280 V145 Z" fill="#064E3B" stroke="#10B981" stroke-width="14"/>
-      <text x="256" y="285" font-family="Inter, sans-serif" font-weight="900" font-size="140" fill="#FAFAFA" text-anchor="middle">E</text>
-      <circle cx="360" cy="130" r="28" fill="#10B981"/>
+      <rect width="512" height="512" rx="112" fill="#09090B"/>
+      <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#F59E0B" stroke-width="12" opacity="0.45"/>
+      <path d="M168 148 H282 C348 148 392 192 392 256 C392 320 348 364 282 364 H168 Z" fill="none" stroke="#FAFAFA" stroke-width="34" stroke-linejoin="round"/>
+      <circle cx="278" cy="256" r="28" fill="#F59E0B"/>
     </svg>
   `;
 
-  app.get('/icon-192.png', (req, res) => {
-    const iconPath = path.join(publicPath, 'icon-192.png');
-    if (fs.existsSync(iconPath)) return res.sendFile(iconPath);
+  app.get('/icon-192.png', (_req, res) => {
     res.setHeader('Content-Type', 'image/svg+xml');
+    res.setHeader('Cache-Control', 'public, max-age=604800');
     res.send(pwaIconSvg(192));
   });
-
-  app.get('/icon-512.png', (req, res) => {
-    const iconPath = path.join(publicPath, 'icon-512.png');
-    if (fs.existsSync(iconPath)) return res.sendFile(iconPath);
+  app.get('/icon-512.png', (_req, res) => {
     res.setHeader('Content-Type', 'image/svg+xml');
+    res.setHeader('Cache-Control', 'public, max-age=604800');
     res.send(pwaIconSvg(512));
   });
 
-  // Prevent falling through to HTML index for unmatched /api routes
   app.all('/api/*', (req, res) => {
-    res.status(404).json({ error: `API route ${req.method} ${req.originalUrl} not found` });
+    res.status(404).json({ error: `API endpoint ${req.method} ${req.originalUrl} not found.` });
   });
 
-  // Global Error Handler to return JSON instead of HTML on crash
-  app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
-    console.error('💥 Server Error:', err);
+  app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error('Server error:', err);
     res.status(500).json({ error: err?.message || 'Internal Server Error' });
   });
 
@@ -10785,42 +4382,163 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (req, res) => {
+    app.use(
+      express.static(distPath, {
+        maxAge: '1y',
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      })
+    );
+    app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
 
-  console.log('Database initialized, starting server...');
-  
-  // 3. Start Server
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`EUS MARKETPLACE™ running on http://localhost:${PORT}`);
-  });
-}
+  const httpServer = http.createServer(app);
+  const wss = new WebSocketServer({ noServer: true, perMessageDeflate: false });
 
-// Initialize DB and start server
-async function boot() {
-  await initDatabase();
-
-  // Cleanup huge base64 strings that cause API payload failures
-  Object.values(db).forEach((col: any) => {
-    if (Array.isArray(col)) {
-      col.forEach(item => {
-        if (item && typeof item === 'object') {
-          if (typeof item.userAvatar === 'string' && item.userAvatar.startsWith('data:image')) {
-            item.userAvatar = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80';
-          }
-          if (typeof item.avatar === 'string' && item.avatar.startsWith('data:image')) {
-            item.avatar = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80';
-          }
-        }
-      });
+  httpServer.on('upgrade', (req, socket, head) => {
+    const urlPath = (req.url || '').split('?')[0];
+    if (urlPath !== '/ws') {
+      socket.destroy();
+      return;
     }
-  });
-  saveDatabase();
 
-  await startServer();
+    if (req.headers.origin) {
+      try {
+        const originHost = new URL(String(req.headers.origin)).host;
+        const expectedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+        if (expectedHost && originHost !== expectedHost) {
+          socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+          socket.destroy();
+          return;
+        }
+      } catch {
+        socket.destroy();
+        return;
+      }
+    }
+
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      wss.emit('connection', ws, req);
+    });
+  });
+
+  wss.on('connection', (ws: WebSocket, req: http.IncomingMessage) => {
+    const cookies = parseCookies(req as any);
+    const initialAuth = getUserByRawToken(cookies[SESSION_COOKIE_NAME] || null);
+    const initialUser = initialAuth && initialAuth.user.status !== 'suspended' ? initialAuth.user : null;
+
+    const client: RealtimeClient = {
+      id: 'ws-' + crypto.randomBytes(6).toString('hex'),
+      userId: initialUser?.id || null,
+      role: initialUser?.role || 'guest',
+      isAlive: true,
+      send: (serialized: string) => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(serialized);
+        }
+      },
+      close: () => {
+        try {
+          ws.terminate();
+        } catch {
+          // ignore
+        }
+      },
+    };
+    realtimeClients.add(client);
+
+    ws.on('pong', () => {
+      client.isAlive = true;
+    });
+
+    client.send(
+      JSON.stringify({
+        type: 'connected',
+        transport: 'ws',
+        userId: client.userId,
+        role: client.role,
+        stateVersion: dbStateVersion,
+      })
+    );
+
+    ws.on('message', (rawData) => {
+      client.isAlive = true;
+      try {
+        const msg = JSON.parse(String(rawData || '{}'));
+        if (msg.type === 'ping') {
+          client.send(JSON.stringify({ type: 'pong', stateVersion: dbStateVersion }));
+          return;
+        }
+        if (msg.type === 'auth') {
+          const auth = getUserByRawToken(msg.token ? String(msg.token) : cookies[SESSION_COOKIE_NAME] || null);
+          const u = auth && auth.user.status !== 'suspended' ? auth.user : null;
+          client.userId = u?.id || null;
+          client.role = u?.role || 'guest';
+          const sinceVersion = Number(msg.sinceVersion || 0);
+          client.send(
+            JSON.stringify({
+              type: 'connected',
+              transport: 'ws',
+              userId: client.userId,
+              role: client.role,
+              stateVersion: dbStateVersion,
+              syncRequired: sinceVersion > 0 && sinceVersion < dbStateVersion,
+            })
+          );
+        }
+      } catch {
+        // ignore malformed client frame
+      }
+    });
+
+    ws.on('close', () => {
+      realtimeClients.delete(client);
+    });
+    ws.on('error', () => {
+      realtimeClients.delete(client);
+    });
+  });
+
+  const wsHeartbeat = setInterval(() => {
+    for (const client of realtimeClients) {
+      if (!client.id.startsWith('ws-')) continue;
+      if (!client.isAlive) {
+        realtimeClients.delete(client);
+        client.close();
+        continue;
+      }
+      client.isAlive = false;
+    }
+    for (const ws of wss.clients) {
+      if (ws.readyState === WebSocket.OPEN) {
+        try {
+          ws.ping();
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }, 25_000);
+
+  const shutdownFlush = () => {
+    clearInterval(wsHeartbeat);
+    flushDatabaseSyncNow();
+    process.exit(0);
+  };
+  process.once('SIGINT', shutdownFlush);
+  process.once('SIGTERM', shutdownFlush);
+
+  httpServer.listen(PORT, '0.0.0.0', () => {
+    console.log(`DYNAMIC EVENTS server listening on http://localhost:${PORT}`);
+  });
 }
 
-boot().catch(console.error);
+startServer().catch((err) => {
+  console.error('Fatal server startup failure:', err);
+  process.exit(1);
+});

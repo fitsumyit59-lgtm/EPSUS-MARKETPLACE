@@ -26,7 +26,7 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-zinc-900 text-white flex items-center justify-center p-4">
+        <div className="min-h-[100dvh] bg-zinc-900 text-white flex items-center justify-center p-4">
           <div className="max-w-md w-full bg-zinc-800 border border-zinc-700 rounded-2xl p-6 text-center shadow-2xl">
             <div className="w-16 h-16 bg-red-500/10 text-red-400 rounded-full flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="w-8 h-8" />
@@ -40,7 +40,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 this.setState({ hasError: false });
                 window.location.reload();
               }}
-              className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-3 px-4 rounded-xl transition-colors cursor-pointer"
+              className="w-full min-h-[44px] flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-semibold py-3 px-4 rounded-xl transition-colors cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
               Reload Application

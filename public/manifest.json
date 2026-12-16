@@ -1,13 +1,13 @@
 {
-  "name": "EUS MARKETPLACE",
-  "short_name": "EUS",
-  "description": "Where Smart Students Trade — Campus Marketplace, Community & Messaging",
+  "name": "Dynamic Atelier",
+  "short_name": "Atelier",
+  "description": "Discover upcoming events, purchase verified digital tickets, and share event memories.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0A0A0C",
-  "theme_color": "#0A0A0C",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -22,22 +22,22 @@
       "purpose": "any maskable"
     }
   ],
-  "categories": ["shopping", "social", "lifestyle", "education"],
+  "categories": ["entertainment", "events", "lifestyle"],
   "shortcuts": [
     {
-      "name": "Marketplace",
-      "url": "/?view=search",
-      "description": "Browse campus items"
+      "name": "Explore Events",
+      "url": "/?tab=explore",
+      "description": "Browse upcoming events"
     },
     {
-      "name": "Chats",
-      "url": "/?view=chats",
-      "description": "Open student messages"
+      "name": "My Tickets",
+      "url": "/?tab=tickets",
+      "description": "View your digital passes"
     },
     {
-      "name": "Community",
-      "url": "/?view=community",
-      "description": "Campus posts and groups"
+      "name": "Event Memories",
+      "url": "/?tab=memories",
+      "description": "Share photos & videos from events"
     }
   ]
 }

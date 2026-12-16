@@ -1,40 +1,163 @@
 {
   "entities": {
-    "User": {
-      "title": "User",
-      "description": "A user profile in the application",
+    "UserPublic": {
+      "title": "UserPublic",
+      "description": "Public attendee profile for memories and display",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
-        "name": { "type": "string", "maxLength": 100 },
-        "email": { "type": "string", "maxLength": 255 },
-        "role": { "type": "string", "enum": ["student", "seller", "admin", "owner"] },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "username": { "type": "string", "maxLength": 60 },
+        "avatar": { "type": "string", "maxLength": 500 },
         "createdAt": { "type": "timestamp" }
       },
-      "required": ["id", "name", "email", "role", "createdAt"]
+      "required": ["id", "fullName", "username", "createdAt"]
     },
-    "Product": {
-      "title": "Product",
-      "description": "A product listed in the marketplace",
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private PII and role metadata isolated per user",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
-        "sellerId": { "type": "string", "maxLength": 128 },
-        "name": { "type": "string", "maxLength": 200 },
+        "email": { "type": "string", "maxLength": 255 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["id", "email", "phone", "role", "status", "createdAt", "updatedAt"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "Published or draft event listing",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 80 },
+        "venue": { "type": "string", "maxLength": 200 },
         "price": { "type": "number" },
+        "totalTickets": { "type": "number" },
+        "soldTickets": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "scheduled", "published", "cancelled", "completed"] },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["id", "title", "category", "venue", "price", "totalTickets", "soldTickets", "status", "createdAt", "updatedAt"]
+    },
+    "TicketOrder": {
+      "title": "TicketOrder",
+      "description": "Ticket purchase and manual payment proof submission",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "eventId": { "type": "string", "maxLength": 128 },
+        "quantity": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentMethodId": { "type": "string", "maxLength": 128 },
+        "transactionReference": { "type": "string", "maxLength": 120 },
+        "proofUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["id", "userId", "eventId", "quantity", "totalAmount", "paymentMethodId", "transactionReference", "proofUrl", "status", "createdAt", "updatedAt"]
+    },
+    "DigitalTicket": {
+      "title": "DigitalTicket",
+      "description": "Issued digital event ticket with QR verification code",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ticketCode": { "type": "string", "maxLength": 80 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "eventId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["valid", "used", "cancelled"] },
+        "issuedAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["id", "ticketCode", "orderId", "eventId", "userId", "status", "issuedAt", "updatedAt"]
+    },
+    "Memory": {
+      "title": "Memory",
+      "description": "Attendee photo or video memory linked to an event",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "eventId": { "type": "string", "maxLength": 128 },
+        "caption": { "type": "string", "maxLength": 1000 },
+        "mediaUrl": { "type": "string", "maxLength": 500 },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["id", "userId", "eventId", "caption", "mediaUrl", "mediaType", "createdAt", "updatedAt"]
+    },
+    "PaymentMethod": {
+      "title": "PaymentMethod",
+      "description": "Admin-configured manual payment method",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "accountName": { "type": "string", "maxLength": 120 },
+        "accountNumber": { "type": "string", "maxLength": 80 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["id", "name", "accountName", "accountNumber", "isActive", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Platform announcement published by admin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "priority": { "type": "string", "enum": ["normal", "important", "urgent"] },
         "createdAt": { "type": "timestamp" }
       },
-      "required": ["id", "sellerId", "name", "price", "createdAt"]
+      "required": ["id", "title", "message", "priority", "createdAt"]
     }
   },
   "firestore": {
     "/users/{userId}": {
-      "schema": { "$ref": "#/entities/User" },
-      "description": "Stores user profiles"
+      "schema": { "$ref": "#/entities/UserPublic" },
+      "description": "Public profile attributes"
     },
-    "/products/{productId}": {
-      "schema": { "$ref": "#/entities/Product" },
-      "description": "Stores products"
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Private PII isolated per user"
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/Event" },
+      "description": "Events catalog"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/TicketOrder" },
+      "description": "Ticket purchase and manual payment proof submissions"
+    },
+    "/tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/DigitalTicket" },
+      "description": "Issued digital tickets"
+    },
+    "/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/Memory" },
+      "description": "Attendee event memories"
+    },
+    "/paymentMethods/{methodId}": {
+      "schema": { "$ref": "#/entities/PaymentMethod" },
+      "description": "Admin-managed manual payment methods"
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Platform announcements"
     }
   }
 }
