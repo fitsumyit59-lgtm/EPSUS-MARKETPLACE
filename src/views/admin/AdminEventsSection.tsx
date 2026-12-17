@@ -29,6 +29,7 @@ import {
 } from '../../lib/media';
 import { useOverlayDismiss } from '../../lib/navigation';
 import { PageStage } from '../../components/MotionPrimitives';
+import { UploadProgressBar, UploadProgressState } from '../../components/UploadProgressBar';
 
 interface AdminEventsSectionProps {
   mode: 'manage' | 'publish';
@@ -111,9 +112,16 @@ export const AdminEventsSection: React.FC<AdminEventsSectionProps> = ({
   const [status, setStatus] = useState<EventStatus>('published');
   const [scheduledPublishAt, setScheduledPublishAt] = useState('');
   const [isFeatured, setIsFeatured] = useState(false);
+  const [isSponsored, setIsSponsored] = useState(false);
+  const [sponsorLabel, setSponsorLabel] = useState('');
+  const [serviceFeePercent, setServiceFeePercent] = useState('0');
   const [uploadingPoster, setUploadingPoster] = useState(false);
+  const [posterProgress, setPosterProgress] = useState<UploadProgressState | null>(null);
   const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [videoProgress, setVideoProgress] = useState<UploadProgressState | null>(null);
+  const videoAbortRef = React.useRef<AbortController | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteEventId, setConfirmDeleteEventId] = useState<string | null>(null);
 
   const loadIntoForm = (evt: EventItem) => {
     setEditingEvent(evt);
@@ -138,6 +146,9 @@ export const AdminEventsSection: React.FC<AdminEventsSectionProps> = ({
     setStatus(evt.status);
     setScheduledPublishAt(evt.scheduledPublishAt || '');
     setIsFeatured(evt.isFeatured);
+    setIsSponsored(Boolean(evt.isSponsored));
+    setSponsorLabel(evt.sponsorLabel || '');
+    setServiceFeePercent(String(evt.serviceFeePercent ?? 0));
   };
 
   const resetForm = () => {
@@ -163,6 +174,9 @@ export const AdminEventsSection: React.FC<AdminEventsSectionProps> = ({
     setStatus('published');
     setScheduledPublishAt('');
     setIsFeatured(false);
+    setIsSponsored(false);
+    setSponsorLabel('');
+    setServiceFeePercent('0');
   };
 
   useOverlayDismiss(Boolean(editingEvent), resetForm);
@@ -171,15 +185,20 @@ export const AdminEventsSection: React.FC<AdminEventsSectionProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingPoster(true);
+    setPosterProgress({ percent: 0, loaded: 0, total: file.size, fileName: file.name, label: `Uploading poster: ${file.name}` });
     try {
       const dataUrl = await prepareMediaForUpload(file, 'posters');
-      const res = await api.uploadMedia(dataUrl, 'posters', file.name);
+      const res = await api.uploadMedia(dataUrl, 'posters', file.name, {
+        onProgress: (info) =>
+          setPosterProgress({ ...info, fileName: file.name, label: `Uploading poster: ${file.name}` }),
+      });
       setPosterUrl(res.url);
       onToast('success', 'Event poster uploaded.');
     } catch (err: any) {
       onToast('error', err.message || 'Poster upload failed.');
     } finally {
       setUploadingPoster(false);
+      setPosterProgress(null);
       e.target.value = '';
     }
   };
@@ -188,16 +207,29 @@ export const AdminEventsSection: React.FC<AdminEventsSectionProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingVideo(true);
+    const controller = new AbortController();
+    videoAbortRef.current = controller;
+    setVideoProgress({ percent: 0, loaded: 0, total: file.size, fileName: file.name, label: `Uploading promo video: ${file.name}` });
     try {
       const durationSec = await validateVideoDurationUnder5Min(file);
-      const uploaded = await api.uploadBinaryMedia(file, 'videos');
+      const uploaded = await api.uploadBinaryMedia(file, 'videos', {
+        signal: controller.signal,
+        onProgress: (info) =>
+          setVideoProgress({ ...info, fileName: file.name, label: `Uploading promo video: ${file.name}` }),
+      });
       setVideoUrl(uploaded.url);
       setVideoDurationSeconds(durationSec > 0 ? Math.round(durationSec) : undefined);
       onToast('success', 'Event promo video uploaded (auto-loops for attendees).');
     } catch (err: any) {
-      onToast('error', err.message || 'Promo video upload failed.');
+      if (String(err?.message || '').includes('cancel')) {
+        onToast('info', 'Promo video upload cancelled.');
+      } else {
+        onToast('error', err.message || 'Promo video upload failed.');
+      }
     } finally {
       setUploadingVideo(false);
+      setVideoProgress(null);
+      videoAbortRef.current = null;
       e.target.value = '';
     }
   };
@@ -233,6 +265,9 @@ export const AdminEventsSection: React.FC<AdminEventsSectionProps> = ({
         status,
         scheduledPublishAt: status === 'scheduled' ? scheduledPublishAt : null,
         isFeatured,
+        isSponsored,
+        sponsorLabel: isSponsored ? sponsorLabel.trim() : '',
+        serviceFeePercent: Math.max(0, Math.min(25, Number(serviceFeePercent) || 0)),
       };
       if (editingEvent) {
         await api.updateEvent(editingEvent.id, payload);
@@ -628,86 +663,97 @@ export const AdminEventsSection: React.FC<AdminEventsSectionProps> = ({
           </div>
 
           {/* Poster Upload */}
-          <div className="grid sm:grid-cols-2 gap-4 items-center">
-            <div>
-              <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                Event Poster Image
-              </label>
-              <label className="flex items-center justify-center gap-2 h-24 rounded-2xl border border-dashed border-[var(--surface-border)] hover:border-[var(--accent)] cursor-pointer text-xs text-[var(--text-muted)]">
-                <Upload className="w-4 h-4 de-text-accent" />
-                <span>{uploadingPoster ? 'Uploading poster...' : 'Upload custom event poster'}</span>
-                <input type="file" accept="image/*" onChange={handlePosterUpload} className="hidden" />
-              </label>
+          <div className="space-y-2.5">
+            <div className="grid sm:grid-cols-2 gap-4 items-center">
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                  Event Poster Image
+                </label>
+                <label className="flex items-center justify-center gap-2 h-24 rounded-2xl border border-dashed border-[var(--surface-border)] hover:border-[var(--accent)] cursor-pointer text-xs text-[var(--text-muted)]">
+                  <Upload className="w-4 h-4 de-text-accent" />
+                  <span>{uploadingPoster ? 'Uploading poster...' : 'Upload custom event poster'}</span>
+                  <input type="file" accept="image/*" onChange={handlePosterUpload} className="hidden" />
+                </label>
+              </div>
+              <div className="aspect-[16/9] max-h-28 rounded-xl overflow-hidden border border-[var(--surface-border)]">
+                <img
+                  src={resolveMediaUrl(posterUrl)}
+                  alt="Event poster preview"
+                  className="w-full h-full object-cover"
+                />
+              </div>
             </div>
-            <div className="aspect-[16/9] max-h-28 rounded-xl overflow-hidden border border-[var(--surface-border)]">
-              <img
-                src={resolveMediaUrl(posterUrl)}
-                alt="Event poster preview"
-                className="w-full h-full object-cover"
-              />
-            </div>
+            {posterProgress && <UploadProgressBar progress={posterProgress} compact />}
           </div>
 
           {/* Event Promo Video Upload (< 5 minutes, Auto-looping, Non-adjustable) */}
-          <div className="grid sm:grid-cols-2 gap-4 items-center pt-2 border-t border-[var(--surface-border)]">
-            <div>
-              <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                Event Promo Video (All Formats · Strictly &lt; 5 Min · Auto-Loops)
-              </label>
-              <label className="flex flex-col items-center justify-center gap-1.5 h-28 px-4 rounded-2xl border border-dashed border-[var(--surface-border)] hover:border-[var(--accent)] cursor-pointer text-xs text-[var(--text-secondary)] text-center">
-                <Film className="w-4 h-4 de-text-accent" />
-                <span className="font-medium">
-                  {uploadingVideo
-                    ? 'Validating & uploading video...'
-                    : videoUrl
-                      ? 'Replace Event Promo Video'
-                      : 'Upload promo video (.mp4, .mov, .webm, .mkv, .avi, etc.)'}
-                </span>
-                <span className="text-[11px] text-[var(--text-muted)]">
-                  Max 100 MB · Duration under 5 minutes · No user playback controls
-                </span>
-                <input
-                  type="file"
-                  accept="video/*,.mp4,.mov,.webm,.mkv,.avi,.m4v,.ogv,.3gp,.mpeg"
-                  onChange={handleVideoUpload}
-                  className="hidden"
-                />
-              </label>
-            </div>
-            {videoUrl ? (
-              <div className="space-y-2">
-                <div className="relative aspect-video max-h-36 rounded-xl overflow-hidden border border-[var(--surface-border)] bg-black">
-                  <video
-                    src={resolveMediaUrl(videoUrl)}
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
-                  <span>
-                    {videoDurationSeconds
-                      ? `Duration: ${Math.floor(videoDurationSeconds / 60)}m ${videoDurationSeconds % 60}s (Loops Auto)`
-                      : 'Auto-loop video ready'}
+          <div className="space-y-3 pt-2 border-t border-[var(--surface-border)]">
+            <div className="grid sm:grid-cols-2 gap-4 items-center">
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                  Event Promo Video (All Formats · Strictly &lt; 5 Min · Auto-Loops)
+                </label>
+                <label className="flex flex-col items-center justify-center gap-1.5 h-28 px-4 rounded-2xl border border-dashed border-[var(--surface-border)] hover:border-[var(--accent)] cursor-pointer text-xs text-[var(--text-secondary)] text-center">
+                  <Film className="w-4 h-4 de-text-accent" />
+                  <span className="font-medium">
+                    {uploadingVideo
+                      ? 'Validating & uploading video...'
+                      : videoUrl
+                        ? 'Replace Event Promo Video'
+                        : 'Upload promo video (.mp4, .mov, .webm, .mkv, .avi, etc.)'}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setVideoUrl('');
-                      setVideoDurationSeconds(undefined);
-                    }}
-                    className="text-red-500 hover:underline inline-flex items-center gap-1"
-                  >
-                    <X className="w-3 h-3" /> Remove
-                  </button>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    Max 500 MB · Duration under 5 minutes · Auto-loops cleanly
+                  </span>
+                  <input
+                    type="file"
+                    accept="video/*,.mp4,.mov,.webm,.mkv,.avi,.m4v,.ogv,.3gp,.mpeg"
+                    onChange={handleVideoUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+              {videoUrl ? (
+                <div className="space-y-2">
+                  <div className="relative aspect-video max-h-36 rounded-xl overflow-hidden border border-[var(--surface-border)] bg-black">
+                    <video
+                      src={resolveMediaUrl(videoUrl)}
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
+                    <span>
+                      {videoDurationSeconds
+                        ? `Duration: ${Math.floor(videoDurationSeconds / 60)}m ${videoDurationSeconds % 60}s (Loops Auto)`
+                        : 'Auto-loop video ready'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVideoUrl('');
+                        setVideoDurationSeconds(undefined);
+                      }}
+                      className="text-red-500 hover:underline inline-flex items-center gap-1"
+                    >
+                      <X className="w-3 h-3" /> Remove
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <div className="h-28 rounded-xl border border-[var(--surface-border)] de-surface-subtle flex items-center justify-center text-xs text-[var(--text-muted)]">
-                No promo video attached (optional)
-              </div>
+              ) : (
+                <div className="h-28 rounded-xl border border-[var(--surface-border)] de-surface-subtle flex items-center justify-center text-xs text-[var(--text-muted)]">
+                  No promo video attached (optional)
+                </div>
+              )}
+            </div>
+            {videoProgress && (
+              <UploadProgressBar
+                progress={videoProgress}
+                onCancel={() => videoAbortRef.current?.abort()}
+              />
             )}
           </div>
 
@@ -754,6 +800,48 @@ export const AdminEventsSection: React.FC<AdminEventsSectionProps> = ({
               />
               Feature on User Dashboard
             </label>
+          </div>
+
+          {/* Transparent Monetization & Sponsor Options */}
+          <div className="grid sm:grid-cols-3 gap-4 items-end pt-2 border-t border-[var(--surface-border)]">
+            <label className="flex items-center gap-2.5 h-11 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isSponsored}
+                onChange={(e) => setIsSponsored(e.target.checked)}
+                className="rounded border-[var(--surface-border)]"
+              />
+              Promoted / Partner Event
+            </label>
+            {isSponsored && (
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                  Sponsor Label
+                </label>
+                <input
+                  type="text"
+                  value={sponsorLabel}
+                  onChange={(e) => setSponsorLabel(e.target.value)}
+                  placeholder="Sponsored Partner"
+                  maxLength={60}
+                  className="w-full h-11 px-3.5 rounded-xl de-input text-xs"
+                />
+              </div>
+            )}
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                Platform Service Fee (%)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={25}
+                step={0.5}
+                value={serviceFeePercent}
+                onChange={(e) => setServiceFeePercent(e.target.value)}
+                className="w-full h-11 px-3.5 rounded-xl de-input font-mono text-xs"
+              />
+            </div>
           </div>
 
           <button
@@ -1027,14 +1115,36 @@ export const AdminEventsSection: React.FC<AdminEventsSectionProps> = ({
                   >
                     <Edit3 className="w-3.5 h-3.5" /> Edit
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(evt)}
-                    className="w-9 h-9 rounded-lg border border-[var(--surface-border)] text-[var(--text-muted)] hover:text-red-500 inline-flex items-center justify-center"
-                    aria-label="Delete event"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {confirmDeleteEventId === evt.id ? (
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await handleDelete(evt);
+                          setConfirmDeleteEventId(null);
+                        }}
+                        className="h-9 px-3 rounded-lg bg-red-600 text-white text-xs font-bold"
+                      >
+                        Confirm Delete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteEventId(null)}
+                        className="h-9 px-2.5 rounded-lg border border-[var(--surface-border)] text-xs font-semibold"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteEventId(evt.id)}
+                      className="w-9 h-9 rounded-lg border border-[var(--surface-border)] text-[var(--text-muted)] hover:text-red-500 inline-flex items-center justify-center"
+                      aria-label="Delete event"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

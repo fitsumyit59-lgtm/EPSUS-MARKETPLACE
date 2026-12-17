@@ -12,6 +12,7 @@ import { PaymentMethod, PaymentProviderType } from '../../types';
 import { api } from '../../services/api';
 import { prepareMediaForUpload } from '../../lib/media';
 import { PageStage } from '../../components/MotionPrimitives';
+import { UploadProgressBar, UploadProgressState } from '../../components/UploadProgressBar';
 
 interface AdminPaymentSettingsSectionProps {
   methods: PaymentMethod[];
@@ -37,6 +38,8 @@ export const AdminPaymentSettingsSection: React.FC<AdminPaymentSettingsSectionPr
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingQr, setUploadingQr] = useState(false);
+  const [qrProgress, setQrProgress] = useState<UploadProgressState | null>(null);
+  const [confirmDeleteMethodId, setConfirmDeleteMethodId] = useState<string | null>(null);
 
   const openNew = () => {
     setEditing(null);
@@ -68,15 +71,21 @@ export const AdminPaymentSettingsSection: React.FC<AdminPaymentSettingsSectionPr
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingQr(true);
+    setQrProgress({ percent: 0, loaded: 0, total: file.size, fileName: file.name, label: `Uploading QR: ${file.name}` });
     try {
       const dataUrl = await prepareMediaForUpload(file, 'payment-qr');
-      const res = await api.uploadMedia(dataUrl, 'payment-qr', file.name);
+      const res = await api.uploadMedia(dataUrl, 'payment-qr', file.name, {
+        onProgress: (info) =>
+          setQrProgress({ ...info, fileName: file.name, label: `Uploading QR: ${file.name}` }),
+      });
       setQrImageUrl(res.url);
       onToast('success', 'Payment QR image uploaded.');
     } catch (err: any) {
       onToast('error', err.message || 'QR upload failed.');
     } finally {
       setUploadingQr(false);
+      setQrProgress(null);
+      e.target.value = '';
     }
   };
 
@@ -264,28 +273,31 @@ export const AdminPaymentSettingsSection: React.FC<AdminPaymentSettingsSectionPr
             />
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-4 items-center">
-            <label className="flex items-center justify-center gap-2 h-20 rounded-xl border border-dashed border-[var(--surface-border)] hover:border-[var(--accent)] cursor-pointer text-xs text-[var(--text-muted)]">
-              <Upload className="w-4 h-4 de-text-accent" />
-              <span>{uploadingQr ? 'Uploading QR...' : 'Upload Payment QR Code (Optional)'}</span>
-              <input type="file" accept="image/*" onChange={handleQrUpload} className="hidden" />
-            </label>
-            {qrImageUrl && (
-              <div className="flex items-center gap-3">
-                <img
-                  src={qrImageUrl}
-                  alt="Payment QR"
-                  className="w-20 h-20 object-contain rounded-xl bg-white p-1 border border-[var(--surface-border)]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setQrImageUrl('')}
-                  className="text-xs text-red-500 hover:underline"
-                >
-                  Remove QR
-                </button>
-              </div>
-            )}
+          <div className="space-y-2.5">
+            <div className="grid sm:grid-cols-2 gap-4 items-center">
+              <label className="flex items-center justify-center gap-2 h-20 rounded-xl border border-dashed border-[var(--surface-border)] hover:border-[var(--accent)] cursor-pointer text-xs text-[var(--text-muted)]">
+                <Upload className="w-4 h-4 de-text-accent" />
+                <span>{uploadingQr ? 'Uploading QR...' : 'Upload Payment QR Code (Optional)'}</span>
+                <input type="file" accept="image/*" onChange={handleQrUpload} className="hidden" />
+              </label>
+              {qrImageUrl && (
+                <div className="flex items-center gap-3">
+                  <img
+                    src={qrImageUrl}
+                    alt="Payment QR"
+                    className="w-20 h-20 object-contain rounded-xl bg-white p-1 border border-[var(--surface-border)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setQrImageUrl('')}
+                    className="text-xs text-red-500 hover:underline"
+                  >
+                    Remove QR
+                  </button>
+                </div>
+              )}
+            </div>
+            {qrProgress && <UploadProgressBar progress={qrProgress} compact />}
           </div>
 
           <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
@@ -374,14 +386,36 @@ export const AdminPaymentSettingsSection: React.FC<AdminPaymentSettingsSectionPr
               >
                 <Edit3 className="w-3.5 h-3.5" /> Edit
               </button>
-              <button
-                type="button"
-                onClick={() => handleDelete(m)}
-                className="w-9 h-9 rounded-lg border border-[var(--surface-border)] text-[var(--text-muted)] hover:text-red-500 inline-flex items-center justify-center"
-                aria-label="Delete method"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              {confirmDeleteMethodId === m.id ? (
+                <div className="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await handleDelete(m);
+                      setConfirmDeleteMethodId(null);
+                    }}
+                    className="h-9 px-3 rounded-lg bg-red-600 text-white text-xs font-bold"
+                  >
+                    Confirm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteMethodId(null)}
+                    className="h-9 px-2.5 rounded-lg border border-[var(--surface-border)] text-xs font-semibold"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteMethodId(m.id)}
+                  className="w-9 h-9 rounded-lg border border-[var(--surface-border)] text-[var(--text-muted)] hover:text-red-500 inline-flex items-center justify-center"
+                  aria-label="Delete method"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
         ))}

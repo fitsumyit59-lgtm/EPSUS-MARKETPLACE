@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -38,6 +38,7 @@ import {
   shareTicketPass,
 } from '../lib/ticketRenderer';
 import { useOverlayDismiss } from '../lib/navigation';
+import { EASE_SMOOTH, SPRING_SNAPPY, StaggerCard } from '../components/MotionPrimitives';
 
 interface MyTicketsViewProps {
   tickets: DigitalTicket[];
@@ -181,7 +182,7 @@ export const MyTicketsView: React.FC<MyTicketsViewProps> = ({
                 {active && (
                   <motion.span
                     layoutId="tickets-subtab-pill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    transition={SPRING_SNAPPY}
                     className="absolute inset-0 rounded-xl de-bg-accent -z-10 shadow-sm"
                   />
                 )}
@@ -213,7 +214,7 @@ export const MyTicketsView: React.FC<MyTicketsViewProps> = ({
           </div>
         ) : (
           <div className="grid xl:grid-cols-2 gap-7">
-            {tickets.map((tkt) => {
+            {tickets.map((tkt, idx) => {
               const schedule = formatEventSchedule(
                 tkt.eventDate,
                 tkt.eventTime,
@@ -255,23 +256,31 @@ export const MyTicketsView: React.FC<MyTicketsViewProps> = ({
                       ? 'de-text-accent'
                       : 'text-emerald-500';
 
+              const ticketSponsors = Array.isArray(tkt.sponsors) ? tkt.sponsors : [];
+              const leadSponsor = ticketSponsors[0];
+              const sponsorColor =
+                leadSponsor?.accentColor && /^#[0-9a-fA-F]{6}$/.test(leadSponsor.accentColor)
+                  ? leadSponsor.accentColor
+                  : 'var(--accent)';
+
               return (
-                <article
+                <StaggerCard
                   key={tkt.id}
+                  index={idx}
                   className={`group relative rounded-3xl border ${
                     tkt.status === 'cancelled'
                       ? 'border-red-500/45'
                       : 'border-[var(--surface-border)]'
-                  } de-surface overflow-hidden shadow-xl flex flex-col sm:flex-row de-card-lift`}
+                  } de-surface overflow-hidden shadow-xl flex flex-col sm:flex-row de-card-lift de-ticket-foil`}
                 >
-                  {/* Signature Accent Spine */}
+                  {/* Signature Collectible Accent Spine */}
                   <div
                     className="h-1.5 sm:h-auto sm:w-2 shrink-0"
                     style={{
                       background:
                         tkt.status === 'cancelled'
                           ? 'linear-gradient(180deg, #EF4444 0%, #991B1B 100%)'
-                          : 'linear-gradient(180deg, var(--accent) 0%, var(--accent-secondary) 55%, var(--accent) 100%)',
+                          : `linear-gradient(180deg, ${sponsorColor} 0%, var(--accent-secondary) 55%, var(--accent) 100%)`,
                     }}
                   />
 
@@ -335,13 +344,33 @@ export const MyTicketsView: React.FC<MyTicketsViewProps> = ({
 
                       <div className="relative z-10 h-full p-4 sm:px-5 flex flex-col justify-between text-white">
                         <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
-                          <span className="de-text-accent font-bold tracking-[0.16em] uppercase">
+                          <span className="de-text-accent font-bold tracking-[0.16em] uppercase truncate">
                             {(settings.platformName || 'Dynamic Atelier').toUpperCase()} ·{' '}
                             {categoryLabel.toUpperCase()}
                           </span>
-                          <span className="text-zinc-200 font-semibold">
-                            REF {tkt.orderNumber || tkt.orderId}
-                          </span>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {leadSponsor &&
+                              (leadSponsor.placement === 'header_seal' ||
+                                leadSponsor.placement === 'both') && (
+                                <span
+                                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-black/75 border text-[10px] font-mono uppercase tracking-wider text-white"
+                                  style={{ borderColor: `${sponsorColor}80` }}
+                                >
+                                  {leadSponsor.logoUrl && (
+                                    <img
+                                      src={resolveMediaUrl(leadSponsor.logoUrl)}
+                                      alt={leadSponsor.name}
+                                      className="w-3.5 h-3.5 rounded object-cover"
+                                    />
+                                  )}
+                                  <span style={{ color: sponsorColor }}>SPONSORED BY</span>{' '}
+                                  <span className="font-bold">{leadSponsor.name}</span>
+                                </span>
+                              )}
+                            <span className="text-zinc-200 font-semibold">
+                              REF {tkt.orderNumber || tkt.orderId}
+                            </span>
+                          </div>
                         </div>
                         <h3 className="font-display text-xl font-bold text-white leading-tight truncate">
                           {tkt.eventTitle}
@@ -417,6 +446,58 @@ export const MyTicketsView: React.FC<MyTicketsViewProps> = ({
                           </div>
                         </div>
                       </div>
+
+                      {/* Collectible Sponsor Identity Showcase */}
+                      {ticketSponsors.length > 0 && (
+                        <div
+                          className="rounded-2xl border p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          style={{
+                            borderColor: `${sponsorColor}45`,
+                            background: `linear-gradient(125deg, ${sponsorColor}12 0%, rgba(255,255,255,0.02) 100%)`,
+                          }}
+                        >
+                          <div className="space-y-0.5 min-w-0">
+                            <div
+                              className="text-[10px] font-mono uppercase tracking-[0.18em] font-bold"
+                              style={{ color: sponsorColor }}
+                            >
+                              Sponsored Event Partners
+                            </div>
+                            {(leadSponsor?.promoOffer || leadSponsor?.tagline) && (
+                              <div className="text-xs text-[var(--text-secondary)] truncate">
+                                {leadSponsor.promoOffer
+                                  ? `Holder Perk: ${leadSponsor.promoOffer}`
+                                  : leadSponsor.tagline}
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            {ticketSponsors.map((sp) => (
+                              <div
+                                key={sp.sponsorId}
+                                className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-canvas)]/70"
+                              >
+                                {sp.logoUrl && (
+                                  <img
+                                    src={resolveMediaUrl(sp.logoUrl)}
+                                    alt={sp.name}
+                                    loading="lazy"
+                                    className="w-6 h-6 rounded-lg object-cover border border-white/10"
+                                  />
+                                )}
+                                <div className="leading-tight">
+                                  <div className="text-[11px] font-bold text-[var(--text-primary)]">
+                                    {sp.name}
+                                  </div>
+                                  <div className="text-[9px] font-mono uppercase text-[var(--text-muted)]">
+                                    {sp.tier}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
                       {/* Serial & Export Controls */}
                       <div className="pt-3 border-t border-[var(--surface-border)] flex flex-wrap items-center justify-between gap-3">
@@ -496,7 +577,7 @@ export const MyTicketsView: React.FC<MyTicketsViewProps> = ({
                       </div>
                     )}
                   </button>
-                </article>
+                </StaggerCard>
               );
             })}
           </div>
@@ -511,7 +592,7 @@ export const MyTicketsView: React.FC<MyTicketsViewProps> = ({
         </div>
       ) : (
         <div className="space-y-4">
-          {orders.map((ord) => {
+          {orders.map((ord, idx) => {
             const ordSchedule = formatEventSchedule(
               ord.eventDate,
               ord.eventTime,
@@ -519,9 +600,10 @@ export const MyTicketsView: React.FC<MyTicketsViewProps> = ({
               ord.eventEndTime
             );
             return (
-              <div
+              <StaggerCard
                 key={ord.id}
-                className="rounded-2xl border de-surface p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                index={idx}
+                className="rounded-2xl border de-surface p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 de-card-lift"
               >
                 <div className="flex items-start gap-4">
                   <img
@@ -590,39 +672,58 @@ export const MyTicketsView: React.FC<MyTicketsViewProps> = ({
                     </button>
                   )}
                 </div>
-              </div>
+              </StaggerCard>
             );
           })}
         </div>
       )}
 
       {/* Spotlight Gate Pass Modal */}
-      {spotlightTicket &&
-        (() => {
-          const info = parseQrPayload(spotlightTicket.qrPayload);
-          const sched = formatEventSchedule(
-            spotlightTicket.eventDate,
-            spotlightTicket.eventTime,
-            spotlightTicket.eventEndDate,
-            spotlightTicket.eventEndTime
-          );
-          const qty = Math.max(1, Number(spotlightTicket.quantity || 1));
-          const checkedInCount = Number(
-            spotlightTicket.checkedInCount ?? (spotlightTicket.status === 'used' ? qty : 0)
-          );
-          const avatarSrc = spotlightTicket.holderAvatar || userAvatar || '';
-          const categoryLabel = spotlightTicket.eventCategory || info?.category || 'General';
-          const totalValue =
-            spotlightTicket.totalPrice ?? Number(spotlightTicket.unitPrice || 0) * qty;
-          return (
-            <div
-              className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
-              onClick={closeSpotlight}
-            >
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl border de-modal p-5 sm:p-6 pb-safe space-y-5 max-h-[92dvh] overflow-y-auto animate-modal-reveal"
+      <AnimatePresence>
+        {spotlightTicket &&
+          (() => {
+            const info = parseQrPayload(spotlightTicket.qrPayload);
+            const sched = formatEventSchedule(
+              spotlightTicket.eventDate,
+              spotlightTicket.eventTime,
+              spotlightTicket.eventEndDate,
+              spotlightTicket.eventEndTime
+            );
+            const qty = Math.max(1, Number(spotlightTicket.quantity || 1));
+            const checkedInCount = Number(
+              spotlightTicket.checkedInCount ?? (spotlightTicket.status === 'used' ? qty : 0)
+            );
+            const avatarSrc = spotlightTicket.holderAvatar || userAvatar || '';
+            const categoryLabel = spotlightTicket.eventCategory || info?.category || 'General';
+            const totalValue =
+              spotlightTicket.totalPrice ?? Number(spotlightTicket.unitPrice || 0) * qty;
+            const spotlightEnded = isEventEnded(
+              spotlightTicket.eventDate,
+              spotlightTicket.eventEndDate,
+              spotlightTicket.eventEndTime
+            );
+            const scanActive =
+              spotlightTicket.status !== 'cancelled' &&
+              spotlightTicket.status !== 'used' &&
+              !spotlightEnded;
+            return (
+              <motion.div
+                key="spotlight-modal-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+                onClick={closeSpotlight}
               >
+                <motion.div
+                  initial={{ opacity: 0, y: 20, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 16, scale: 0.96 }}
+                  transition={{ duration: 0.24, ease: EASE_SMOOTH }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl border de-modal p-5 sm:p-6 pb-safe space-y-5 max-h-[92dvh] overflow-y-auto"
+                >
                 <div className="sm:hidden w-10 h-1 rounded-full bg-[var(--surface-border)] mx-auto" />
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -682,11 +783,19 @@ export const MyTicketsView: React.FC<MyTicketsViewProps> = ({
                 </div>
 
                 <div className="p-4 sm:p-5 rounded-2xl de-surface-subtle border flex flex-col items-center gap-3">
-                  <div className="max-w-full flex justify-center">
+                  <div className="relative max-w-full flex justify-center rounded-2xl overflow-hidden">
                     <QrCodeGraphic
                       value={spotlightTicket.qrPayload || spotlightTicket.ticketCode}
                       size={200}
                     />
+                    {scanActive && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 animate-qr-scan"
+                      >
+                        <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[var(--accent)] to-transparent shadow-[0_0_10px_var(--accent)]" />
+                      </div>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -709,6 +818,44 @@ export const MyTicketsView: React.FC<MyTicketsViewProps> = ({
                     </div>
                   )}
                 </div>
+
+                {/* Official Sponsors Section in Spotlight Gate Pass */}
+                {Array.isArray(spotlightTicket.sponsors) && spotlightTicket.sponsors.length > 0 && (
+                  <div className="rounded-2xl border border-[var(--surface-border)] de-surface-subtle p-4 space-y-2.5">
+                    <div className="text-[10px] font-mono uppercase tracking-[0.18em] de-text-accent font-bold">
+                      Sponsored By
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {spotlightTicket.sponsors.map((sp) => (
+                        <div
+                          key={sp.sponsorId}
+                          className="flex items-center gap-2.5 p-2.5 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-canvas)]/70"
+                        >
+                          {sp.logoUrl && (
+                            <img
+                              src={resolveMediaUrl(sp.logoUrl)}
+                              alt={sp.name}
+                              className="w-9 h-9 rounded-lg object-cover border border-white/10 shrink-0"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-[var(--text-primary)] truncate">
+                              {sp.name}
+                            </div>
+                            <div className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+                              {sp.tier} sponsor
+                            </div>
+                            {sp.promoOffer && (
+                              <div className="text-[11px] de-text-accent truncate mt-0.5">
+                                {sp.promoOffer}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Exact Real Info Encoded Inside QR (NO EMAIL ADDRESS) */}
                 <div className="rounded-2xl border de-surface-subtle p-4 space-y-2.5 text-xs">
@@ -805,49 +952,61 @@ export const MyTicketsView: React.FC<MyTicketsViewProps> = ({
                     Share
                   </button>
                 </div>
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
           );
         })()}
+      </AnimatePresence>
 
-      {previewProof && (
-        <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setPreviewProof(null)}
-        >
-          <div
-            className="max-w-xl w-full de-modal border rounded-t-3xl sm:rounded-3xl p-5 pb-safe space-y-3 max-h-[92dvh] overflow-y-auto animate-modal-reveal"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {previewProof && (
+          <motion.div
+            key="proof-modal-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+            onClick={() => setPreviewProof(null)}
           >
-            <div className="sm:hidden w-10 h-1 rounded-full bg-[var(--surface-border)] mx-auto" />
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono uppercase text-[var(--text-muted)]">
-                Submitted Payment Proof
-              </span>
-              <button
-                type="button"
-                onClick={() => setPreviewProof(null)}
-                className="min-h-[44px] sm:min-h-[34px] text-xs font-semibold px-3.5 rounded-xl de-surface-subtle border hover:border-[var(--accent)]"
-              >
-                Close
-              </button>
-            </div>
-            {previewProof.toLowerCase().endsWith('.pdf') ? (
-              <iframe
-                src={previewProof}
-                title="Payment Proof PDF"
-                className="w-full h-96 rounded-xl bg-white"
-              />
-            ) : (
-              <img
-                src={previewProof}
-                alt="Submitted Payment Proof"
-                className="w-full max-h-[70vh] object-contain rounded-xl bg-black"
-              />
-            )}
-          </div>
-        </div>
-      )}
+            <motion.div
+              initial={{ opacity: 0, y: 18, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.96 }}
+              transition={{ duration: 0.22, ease: EASE_SMOOTH }}
+              className="max-w-xl w-full de-modal border rounded-t-3xl sm:rounded-3xl p-5 pb-safe space-y-3 max-h-[92dvh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="sm:hidden w-10 h-1 rounded-full bg-[var(--surface-border)] mx-auto" />
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-mono uppercase text-[var(--text-muted)]">
+                  Submitted Payment Proof
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPreviewProof(null)}
+                  className="min-h-[44px] sm:min-h-[34px] text-xs font-semibold px-3.5 rounded-xl de-surface-subtle border hover:border-[var(--accent)]"
+                >
+                  Close
+                </button>
+              </div>
+              {previewProof.toLowerCase().endsWith('.pdf') ? (
+                <iframe
+                  src={resolveMediaUrl(previewProof)}
+                  title="Payment Proof PDF"
+                  className="w-full h-96 rounded-xl bg-white"
+                />
+              ) : (
+                <img
+                  src={resolveMediaUrl(previewProof)}
+                  alt="Submitted Payment Proof"
+                  className="w-full max-h-[70vh] object-contain rounded-xl bg-black"
+                />
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

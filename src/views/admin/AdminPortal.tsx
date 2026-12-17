@@ -19,6 +19,8 @@ import {
   Users,
 } from 'lucide-react';
 import {
+  AdCampaignItem,
+  AdReportItem,
   AdminOverviewData,
   AdminTabId,
   Announcement,
@@ -30,6 +32,7 @@ import {
   PasswordRecoveryRequest,
   PaymentMethod,
   PlatformSettings,
+  SponsorItem,
   ThemePresetId,
   TicketOrder,
   User,
@@ -43,6 +46,7 @@ const loadEvents = () => import('./AdminEventsSection');
 const loadPayments = () => import('./AdminPaymentsSection');
 const loadPaymentSettings = () => import('./AdminPaymentSettingsSection');
 const loadOperations = () => import('./AdminOperationsSection');
+const loadAds = () => import('./AdminAdsSection');
 const loadBackbone = () => import('./AdminBackboneSection');
 
 const AdminOverviewSection = lazy(() =>
@@ -59,6 +63,9 @@ const AdminPaymentSettingsSection = lazy(() =>
 );
 const AdminOperationsSection = lazy(() =>
   loadOperations().then((m) => ({ default: m.AdminOperationsSection }))
+);
+const AdminAdsSection = lazy(() =>
+  loadAds().then((m) => ({ default: m.AdminAdsSection }))
 );
 const AdminBackboneSection = lazy(() =>
   loadBackbone().then((m) => ({ default: m.AdminBackboneSection }))
@@ -108,6 +115,7 @@ const ADMIN_NAV: Array<{
   { id: 'users', label: 'User Management', icon: Users },
   { id: 'memories', label: 'Memories Moderation', icon: Camera },
   { id: 'announcements', label: 'Announcements', icon: Megaphone },
+  { id: 'ads', label: 'Advertising Center', icon: Megaphone },
   { id: 'analytics', label: 'Reports & Analytics', icon: BarChart3 },
   { id: 'settings', label: 'General Settings', icon: Settings },
   { id: 'backbone', label: 'Data Backbone & Backups', icon: Database },
@@ -163,6 +171,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   >([]);
   const [memories, setMemories] = useState<EventMemory[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [ads, setAds] = useState<AdCampaignItem[]>([]);
+  const [sponsors, setSponsors] = useState<SponsorItem[]>([]);
+  const [adReports, setAdReports] = useState<AdReportItem[]>([]);
   const [inspectOrderId, setInspectOrderId] = useState<string | null>(null);
   const [inspectUserId, setInspectUserId] = useState<string | null>(null);
 
@@ -185,6 +196,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       }
       setMemories(boot.memories);
       setAnnouncements(boot.announcements);
+      if (Array.isArray(boot.ads)) setAds(boot.ads);
+      if (Array.isArray(boot.sponsors)) setSponsors(boot.sponsors);
+      if (Array.isArray(boot.adReports)) setAdReports(boot.adReports);
     } catch (err: any) {
       onToast('error', err.message || 'Failed to load admin console data.');
     }
@@ -441,6 +455,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           break;
         }
 
+        case 'ad-report:created': {
+          const rep = packet.report as AdReportItem | undefined;
+          if (!rep) break;
+          setAdReports((prev) => [rep, ...prev]);
+          onToast('info', `Ad report received: ${rep.adTitle}`);
+          break;
+        }
+
         default:
           break;
       }
@@ -454,6 +476,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     else if (id === 'events' || id === 'publish') loadEvents();
     else if (id === 'payments' || id === 'tickets') loadPayments();
     else if (id === 'payment-settings') loadPaymentSettings();
+    else if (id === 'ads') loadAds();
     else if (id === 'backbone') loadBackbone();
     else loadOperations();
   };
@@ -464,6 +487,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   const pendingCount = orders.filter((o) => o.status === 'pending').length;
   const pendingRecoveriesCount = passwordRecoveryRequests.filter((r) => r.status === 'pending').length;
+  const pendingAdReportsCount = adReports.filter((r) => r.status === 'pending').length;
 
   return (
     <div className="min-h-[100dvh] flex flex-col lg:flex-row de-ambient-stage text-[var(--text-primary)]">
@@ -496,7 +520,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 ? pendingCount
                 : item.id === 'users'
                   ? pendingRecoveriesCount
-                  : 0;
+                  : item.id === 'ads'
+                    ? pendingAdReportsCount
+                    : 0;
             return (
               <button
                 key={item.id}
@@ -680,6 +706,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 section={activeTab}
                 currentAdminId={currentUser.id}
                 users={users}
+                events={events}
                 passwordRecoveryRequests={passwordRecoveryRequests}
                 onPasswordRecoveriesChange={setPasswordRecoveryRequests}
                 memories={memories}
@@ -698,6 +725,19 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 onSettingsUpdated={(next) => {
                   onSettingsUpdated(next);
                 }}
+                onToast={onToast}
+              />
+            )}
+
+            {activeTab === 'ads' && (
+              <AdminAdsSection
+                events={events}
+                categories={categories}
+                currency={settings.currency}
+                initialAds={ads}
+                initialSponsors={sponsors}
+                initialReports={adReports}
+                onChanged={handleLiveMutation}
                 onToast={onToast}
               />
             )}

@@ -58,6 +58,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [referralCode, setReferralCode] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return new URLSearchParams(window.location.search).get('ref') || '';
+    } catch {
+      return '';
+    }
+  });
 
   // Admin-approved forgot / reset password state
   const [resetIdentifier, setResetIdentifier] = useState('');
@@ -129,6 +137,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         phone,
         password,
         confirmPassword,
+        ...(referralCode.trim() ? { referralCode: referralCode.trim() } : {}),
       });
       setSessionToken(res.token);
       onToast(
@@ -592,6 +601,19 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   </div>
                 </div>
 
+                <div>
+                  <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+                    Invite / Referral Code (Optional · +50 Bonus Points)
+                  </label>
+                  <input
+                    type="text"
+                    value={referralCode}
+                    onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                    placeholder="e.g. DYN-XXXX"
+                    className="w-full h-11 px-3.5 rounded-xl de-input border font-mono text-sm uppercase"
+                  />
+                </div>
+
                 <label className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
                   <input
                     type="checkbox"
@@ -726,10 +748,10 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                           <input
                             type={showPassword ? 'text' : 'password'}
                             required
-                            minLength={6}
+                            minLength={8}
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
-                            placeholder="Minimum 6 characters"
+                            placeholder="Minimum 8 characters"
                             className="w-full h-11 px-4 rounded-xl de-input border text-sm"
                           />
                         </div>
@@ -740,7 +762,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                           <input
                             type={showPassword ? 'text' : 'password'}
                             required
-                            minLength={6}
+                            minLength={8}
                             value={confirmNewPassword}
                             onChange={(e) => setConfirmNewPassword(e.target.value)}
                             placeholder="Repeat new password"
@@ -778,10 +800,10 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                       <input
                         type={showPassword ? 'text' : 'password'}
                         required
-                        minLength={6}
+                        minLength={8}
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="Minimum 6 characters"
+                        placeholder="Minimum 8 characters"
                         className="w-full h-11 px-4 rounded-xl de-input border text-sm"
                       />
                     </div>
@@ -792,7 +814,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                       <input
                         type={showPassword ? 'text' : 'password'}
                         required
-                        minLength={6}
+                        minLength={8}
                         value={confirmNewPassword}
                         onChange={(e) => setConfirmNewPassword(e.target.value)}
                         placeholder="Repeat new password"

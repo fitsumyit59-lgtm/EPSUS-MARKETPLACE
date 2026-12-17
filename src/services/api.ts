@@ -1,23 +1,36 @@
 import {
+  AdAnalyticsSummary,
+  AdCampaignItem,
+  AdReportItem,
+  AdminGrowthAnalytics,
   AdminOverviewData,
   Announcement,
   AppNotification,
   BackboneBackupInfo,
   BackboneStatusData,
+  CampaignSegment,
   DigitalTicket,
   EventAudienceItem,
   EventCategoryItem,
   EventItem,
   EventMemory,
+  MarketingCampaign,
   MemoryComment,
   PasswordRecoveryRequest,
   PasswordRecoveryStatus,
   PaymentMethod,
   PlatformSettings,
+  SponsorItem,
   TicketOrder,
   TicketValidityStatus,
   User,
 } from '../types';
+
+export interface UploadProgressInfo {
+  loaded: number;
+  total: number;
+  percent: number;
+}
 
 let inMemoryToken: string | null = null;
 
@@ -143,6 +156,8 @@ export interface BootstrapResponse {
   audiences?: EventAudienceItem[];
   paymentMethods: PaymentMethod[];
   memories: EventMemory[];
+  ads?: AdCampaignItem[];
+  sponsors?: SponsorItem[];
   hasMoreMemories?: boolean;
   orders: TicketOrder[];
   tickets: DigitalTicket[];
@@ -164,6 +179,9 @@ export interface AdminBootstrapResponse {
   passwordRecoveryRequests: PasswordRecoveryRequest[];
   memories: EventMemory[];
   announcements: Announcement[];
+  sponsors?: SponsorItem[];
+  ads?: AdCampaignItem[];
+  adReports?: AdReportItem[];
 }
 
 export const api = {
@@ -179,11 +197,12 @@ export const api = {
     phone: string;
     password: string;
     confirmPassword: string;
+    referralCode?: string;
   }) =>
     request<{
       user: User;
       token: string;
-      verificationNotice?: { message: string; previewCode: string };
+      verificationNotice?: { message: string };
     }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -204,7 +223,7 @@ export const api = {
   logout: () => request<{ success: boolean }>('/api/auth/logout', { method: 'POST' }),
 
   sendVerificationCode: () =>
-    request<{ success: boolean; message: string; previewCode: string }>('/api/auth/verify/send', {
+    request<{ success: boolean; message: string }>('/api/auth/verify/send', {
       method: 'POST',
     }),
 
@@ -262,46 +281,146 @@ export const api = {
 
   uploadMedia: (
     dataBase64: string,
-    folder: 'posters' | 'proofs' | 'payment-qr' | 'memories' | 'avatars' | 'videos',
-    fileName?: string
-  ) =>
-    request<{ url: string; mimeType: string; size: number }>('/api/uploads', {
-      method: 'POST',
-      timeoutMs: 45_000,
-      body: JSON.stringify({ dataBase64, folder, fileName }),
-    }),
-
-  uploadBinaryMedia: async (
-    file: File,
-    folder: 'videos' | 'posters' | 'proofs' | 'payment-qr' | 'memories' | 'avatars'
+    folder: 'posters' | 'proofs' | 'payment-qr' | 'memories' | 'avatars' | 'videos' | 'ads' | 'sponsors',
+    fileName?: string,
+    options?: { onProgress?: (info: UploadProgressInfo) => void; signal?: AbortSignal }
   ): Promise<{ url: string; mimeType: string; size: number }> => {
-    const headers: Record<string, string> = {
-      'Content-Type': file.type || 'application/octet-stream',
-      'X-File-Name': encodeURIComponent(file.name),
-    };
-    if (inMemoryToken) {
-      headers['Authorization'] = `Bearer ${inMemoryToken}`;
-    }
-    const res = await fetch(
-      `/api/uploads/binary?folder=${encodeURIComponent(folder)}&filename=${encodeURIComponent(file.name)}`,
-      {
-        method: 'POST',
-        credentials: 'include',
-        headers,
-        body: file,
+    return new Promise((resolve, reject) => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        reject(new Error('You appear to be offline. Waiting for internet connection...'));
+        return;
       }
-    );
-    const text = await res.text();
-    let data: any = {};
-    try {
-      data = text ? JSON.parse(text) : {};
-    } catch {
-      data = { error: text || 'Upload failed' };
-    }
-    if (!res.ok) {
-      throw new Error(data?.error || `Upload failed (${res.status})`);
-    }
-    return data;
+      const payload = JSON.stringify({ dataBase64, folder, fileName });
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/uploads', true);
+      xhr.withCredentials = true;
+      xhr.timeout = 120_000;
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      if (inMemoryToken) {
+        xhr.setRequestHeader('Authorization', `Bearer ${inMemoryToken}`);
+      }
+
+      const onAbort = () => {
+        xhr.abort();
+      };
+      if (options?.signal) {
+        if (options.signal.aborted) {
+          reject(new Error('Upload cancelled.'));
+          return;
+        }
+        options.signal.addEventListener('abort', onAbort, { once: true });
+      }
+
+      xhr.upload.onprogress = (ev) => {
+        const total = ev.lengthComputable && ev.total > 0 ? ev.total : payload.length;
+        const loaded = Math.min(total, ev.loaded);
+        const percent = total > 0 ? Math.min(99, Math.round((loaded / total) * 100)) : 0;
+        options?.onProgress?.({ loaded, total, percent });
+      };
+
+      xhr.onload = () => {
+        if (options?.signal) options.signal.removeEventListener('abort', onAbort);
+        let data: any = {};
+        try {
+          data = xhr.responseText ? JSON.parse(xhr.responseText) : {};
+        } catch {
+          data = { error: xhr.responseText || 'Upload failed' };
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          options?.onProgress?.({ loaded: data.size || payload.length, total: data.size || payload.length, percent: 100 });
+          resolve(data);
+        } else {
+          reject(new Error(data?.error || `Upload failed (${xhr.status})`));
+        }
+      };
+
+      xhr.onerror = () => {
+        if (options?.signal) options.signal.removeEventListener('abort', onAbort);
+        reject(new Error('Network error while uploading media.'));
+      };
+      xhr.ontimeout = () => {
+        if (options?.signal) options.signal.removeEventListener('abort', onAbort);
+        reject(new Error('Upload timed out. Please retry.'));
+      };
+      xhr.onabort = () => {
+        if (options?.signal) options.signal.removeEventListener('abort', onAbort);
+        reject(new Error('Upload cancelled.'));
+      };
+
+      xhr.send(payload);
+    });
+  },
+
+  uploadBinaryMedia: (
+    file: File,
+    folder: 'videos' | 'posters' | 'proofs' | 'payment-qr' | 'memories' | 'avatars' | 'ads' | 'sponsors',
+    options?: { onProgress?: (info: UploadProgressInfo) => void; signal?: AbortSignal }
+  ): Promise<{ url: string; mimeType: string; size: number }> => {
+    return new Promise((resolve, reject) => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        reject(new Error('You appear to be offline. Waiting for internet connection...'));
+        return;
+      }
+      const xhr = new XMLHttpRequest();
+      const url = `/api/uploads/binary?folder=${encodeURIComponent(folder)}&filename=${encodeURIComponent(file.name)}`;
+      xhr.open('POST', url, true);
+      xhr.withCredentials = true;
+      xhr.timeout = 30 * 60 * 1000;
+      xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+      xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
+      if (inMemoryToken) {
+        xhr.setRequestHeader('Authorization', `Bearer ${inMemoryToken}`);
+      }
+
+      const onAbort = () => {
+        xhr.abort();
+      };
+      if (options?.signal) {
+        if (options.signal.aborted) {
+          reject(new Error('Upload cancelled.'));
+          return;
+        }
+        options.signal.addEventListener('abort', onAbort, { once: true });
+      }
+
+      xhr.upload.onprogress = (ev) => {
+        const total = ev.lengthComputable && ev.total > 0 ? ev.total : file.size;
+        const loaded = Math.min(total, ev.loaded);
+        const percent = total > 0 ? Math.min(99, Math.round((loaded / total) * 100)) : 0;
+        options?.onProgress?.({ loaded, total, percent });
+      };
+
+      xhr.onload = () => {
+        if (options?.signal) options.signal.removeEventListener('abort', onAbort);
+        let data: any = {};
+        try {
+          data = xhr.responseText ? JSON.parse(xhr.responseText) : {};
+        } catch {
+          data = { error: xhr.responseText || 'Upload failed' };
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          options?.onProgress?.({ loaded: file.size, total: file.size, percent: 100 });
+          resolve(data);
+        } else {
+          reject(new Error(data?.error || `Upload failed (${xhr.status})`));
+        }
+      };
+
+      xhr.onerror = () => {
+        if (options?.signal) options.signal.removeEventListener('abort', onAbort);
+        reject(new Error('Network error while uploading file.'));
+      };
+      xhr.ontimeout = () => {
+        if (options?.signal) options.signal.removeEventListener('abort', onAbort);
+        reject(new Error('Upload timed out. Please check your connection and try again.'));
+      };
+      xhr.onabort = () => {
+        if (options?.signal) options.signal.removeEventListener('abort', onAbort);
+        reject(new Error('Upload cancelled.'));
+      };
+
+      xhr.send(file);
+    });
   },
 
   createOrder: (
@@ -639,6 +758,142 @@ export const api = {
   updateSettings: (payload: Partial<PlatformSettings>) =>
     request<{ settings: PlatformSettings }>('/api/admin/settings', {
       method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteDashboardVideo: (id: string) =>
+    request<{ settings: PlatformSettings }>(`/api/admin/dashboard-videos/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+
+  // Growth, Discovery, Social & Marketing Engine
+  trackEventView: (eventId: string) =>
+    request<{ viewsCount: number }>(`/api/events/${encodeURIComponent(eventId)}/view`, { method: 'POST' }),
+
+  trackEventShare: (eventId: string) =>
+    request<{ sharesCount: number }>(`/api/events/${encodeURIComponent(eventId)}/share`, { method: 'POST' }),
+
+  toggleSaveEvent: (eventId: string) =>
+    request<{ saved: boolean; savedEventIds: string[]; savesCount: number; user: User }>(
+      `/api/user/wishlist/${encodeURIComponent(eventId)}`,
+      { method: 'POST' }
+    ),
+
+  toggleFollowOrganizer: (organizerName: string) =>
+    request<{ following: boolean; followedOrganizers: string[]; user: User }>('/api/user/follow-organizer', {
+      method: 'POST',
+      body: JSON.stringify({ organizerName }),
+    }),
+
+  updateUserInterests: (interests: string[]) =>
+    request<{ interests: string[]; user: User }>('/api/user/interests', {
+      method: 'PUT',
+      body: JSON.stringify({ interests }),
+    }),
+
+  getPublicSponsors: () => request<{ sponsors: SponsorItem[] }>('/api/sponsors'),
+
+  getPublicAds: (placement?: string) =>
+    request<{ ads: AdCampaignItem[] }>(
+      `/api/ads${placement ? `?placement=${encodeURIComponent(placement)}` : ''}`
+    ),
+
+  trackAdEvent: (
+    adId: string,
+    payload: {
+      eventType: 'impression' | 'click' | 'video_view' | 'video_complete';
+      placement: string;
+      sessionKey?: string;
+    }
+  ) =>
+    request<{
+      tracked: boolean;
+      impressions?: number;
+      uniqueReach?: number;
+      clicks?: number;
+      videoViews?: number;
+      videoCompletions?: number;
+      status?: string;
+    }>(`/api/ads/${encodeURIComponent(adId)}/track`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  reportAd: (adId: string, payload: { reason: string; placement?: string }) =>
+    request<{ report: AdReportItem }>(`/api/ads/${encodeURIComponent(adId)}/report`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getAdminSponsors: () => request<{ sponsors: SponsorItem[] }>('/api/admin/sponsors'),
+
+  createSponsor: (payload: Partial<SponsorItem>) =>
+    request<{ sponsor: SponsorItem }>('/api/admin/sponsors', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateSponsor: (id: string, payload: Partial<SponsorItem>) =>
+    request<{ sponsor: SponsorItem }>(`/api/admin/sponsors/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteSponsor: (id: string) =>
+    request<{ success: boolean }>(`/api/admin/sponsors/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+
+  getAdminAds: () => request<{ ads: AdCampaignItem[] }>('/api/admin/ads'),
+
+  createAdCampaign: (payload: Partial<AdCampaignItem>) =>
+    request<{ ad: AdCampaignItem }>('/api/admin/ads', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateAdCampaign: (id: string, payload: Partial<AdCampaignItem>) =>
+    request<{ ad: AdCampaignItem }>(`/api/admin/ads/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  setAdCampaignStatus: (id: string, status: 'active' | 'paused' | 'ended') =>
+    request<{ ad: AdCampaignItem }>(`/api/admin/ads/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+
+  deleteAdCampaign: (id: string) =>
+    request<{ success: boolean }>(`/api/admin/ads/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+
+  getAdminAdAnalytics: () => request<AdAnalyticsSummary>('/api/admin/ads/analytics'),
+
+  getAdminAdReports: () => request<{ reports: AdReportItem[] }>('/api/admin/ad-reports'),
+
+  resolveAdReport: (id: string, action: 'dismiss' | 'pause_ad' | 'review') =>
+    request<{ report: AdReportItem }>(`/api/admin/ad-reports/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ action }),
+    }),
+
+  getAdminGrowthAnalytics: () => request<AdminGrowthAnalytics>('/api/admin/growth-analytics'),
+
+  getAdminCampaigns: () => request<{ campaigns: MarketingCampaign[] }>('/api/admin/campaigns'),
+
+  launchMarketingCampaign: (payload: {
+    title: string;
+    type: 'launch' | 'early-bird' | 'reminder' | 'referral' | 'loyalty' | 're-engagement';
+    targetSegment: CampaignSegment;
+    targetInterests?: string[];
+    subject: string;
+    message: string;
+    promoEventId?: string;
+  }) =>
+    request<{ campaign: MarketingCampaign; recipientCount: number }>('/api/admin/campaigns', {
+      method: 'POST',
       body: JSON.stringify(payload),
     }),
 

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Clock } from 'lucide-react';
 import { parseLocalDateTime } from '../lib/media';
+import { EASE_SMOOTH } from './MotionPrimitives';
 
 interface LiveCountdownProps {
   date?: string;
@@ -80,10 +82,23 @@ export const LiveCountdown: React.FC<LiveCountdownProps> = ({
       {blocks.map((b) => (
         <div
           key={b.label}
-          className="min-w-[54px] px-2.5 py-2 rounded-2xl de-surface-subtle border text-center shadow-sm"
+          className={`min-w-[54px] px-2.5 py-2 rounded-2xl de-surface-subtle border text-center shadow-sm transition-colors ${
+            b.label === 'SEC' ? 'de-border-accent' : ''
+          }`}
         >
-          <div className="font-mono text-lg font-bold tabular-nums leading-none text-[var(--text-primary)]">
-            {b.val}
+          <div className="relative h-[22px] overflow-hidden flex items-center justify-center">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={b.val}
+                initial={{ opacity: 0, y: -5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 5 }}
+                transition={{ duration: 0.16, ease: EASE_SMOOTH }}
+                className="font-mono text-lg font-bold tabular-nums leading-none text-[var(--text-primary)] inline-block"
+              >
+                {b.val}
+              </motion.span>
+            </AnimatePresence>
           </div>
           <div className="font-mono text-[9px] tracking-widest text-[var(--text-muted)] mt-1">
             {b.label}

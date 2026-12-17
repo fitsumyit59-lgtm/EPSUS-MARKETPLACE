@@ -18,6 +18,7 @@ import {
   listBackupSnapshots,
   loadDatabaseWithRecovery,
   mirrorUploadedFile,
+  mirrorUploadedFileFromDisk,
   resolveSafeSnapshotPath,
   resolveStoragePaths,
   runDeploymentVerification,
@@ -64,6 +65,50 @@ app.use((req, res, next) => {
   next();
 });
 
+// In-memory sliding-window rate limiter (per-bucket bounded cleanup)
+function createRateLimiter(
+  bucketName: string,
+  windowMs: number,
+  maxRequests: number,
+  keyExtractor?: (req: express.Request) => string
+) {
+  const hits = new Map<string, number[]>();
+  const timer = setInterval(() => {
+    const cutoff = Date.now() - windowMs;
+    for (const [key, timestamps] of hits.entries()) {
+      const fresh = timestamps.filter((ts) => ts > cutoff);
+      if (fresh.length === 0) hits.delete(key);
+      else hits.set(key, fresh);
+    }
+  }, Math.max(60_000, windowMs));
+  timer.unref?.();
+
+  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const now = Date.now();
+    const cutoff = now - windowMs;
+    const identity = keyExtractor
+      ? keyExtractor(req)
+      : String(req.ip || req.socket.remoteAddress || 'unknown');
+    const storeKey = `${bucketName}:${identity}`;
+    const existing = (hits.get(storeKey) || []).filter((ts) => ts > cutoff);
+    if (existing.length >= maxRequests) {
+      const retryAfterSec = Math.max(1, Math.ceil((existing[0] + windowMs - now) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      return res.status(429).json({
+        error: `Too many requests. Please try again in ${retryAfterSec}s.`,
+      });
+    }
+    existing.push(now);
+    hits.set(storeKey, existing);
+    next();
+  };
+}
+
+const authRateLimiter = createRateLimiter('auth', 15 * 60 * 1000, 20);
+const strictRecoveryLimiter = createRateLimiter('recovery', 15 * 60 * 1000, 10);
+const shareRateLimiter = createRateLimiter('share', 10 * 60 * 1000, 30);
+const adTrackRateLimiter = createRateLimiter('adtrack', 60 * 1000, 120);
+
 // ---------------------------------------------------------------------------
 // Types & Persistent Storage Engine
 // ---------------------------------------------------------------------------
@@ -93,6 +138,15 @@ interface StoredUser {
     followPlatformDefault?: boolean;
     emailNotifications: boolean;
   };
+  interests?: string[];
+  savedEventIds?: string[];
+  followedOrganizers?: string[];
+  referralCode?: string;
+  referredByUserId?: string;
+  referredByCode?: string;
+  referralCount?: number;
+  loyaltyPoints?: number;
+  earnedBadges?: string[];
   createdAt: string;
   lastActiveAt: string;
   passwordLastUpdatedAt?: string;
@@ -161,6 +215,12 @@ interface DatabaseSchema {
   tickets: any[];
   memories: any[];
   memoryComments: any[];
+  eventStories?: any[];
+  sponsors?: any[];
+  ads?: any[];
+  adEvents?: any[];
+  adReports?: any[];
+  campaigns?: any[];
   notifications: any[];
   announcements: any[];
   platformSettings: {
@@ -179,14 +239,34 @@ interface DatabaseSchema {
     brandAccentColor?: string;
     brandLogoUrl?: string;
     heroBannerMessage?: string;
+    dashboardCopy?: Record<string, any>;
     dashboardVideoEnabled?: boolean;
     dashboardVideoUrl?: string;
     dashboardVideoPosterUrl?: string;
+    dashboardVideoConfig?: {
+      heightPreset?: 'compact' | 'standard' | 'cinema' | 'immersive' | 'custom';
+      customHeightPx?: number;
+      fitMode?: 'cover' | 'contain';
+      scale?: number;
+      focusX?: number;
+      focusY?: number;
+      opacity?: number;
+      clipStartSec?: number;
+      clipEndSec?: number;
+    };
     dashboardVideoLibrary?: Array<{
       id: string;
       url: string;
       posterUrl?: string;
       title: string;
+      sizeBytes?: number;
+      durationSec?: number;
+      clipStartSec?: number;
+      clipEndSec?: number;
+      focusX?: number;
+      focusY?: number;
+      scale?: number;
+      fitMode?: 'cover' | 'contain';
       createdAt: string;
       isActive?: boolean;
     }>;
@@ -223,6 +303,29 @@ function sha256(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
+function generateReferralCode(username: string): string {
+  const clean = String(username || 'MEMBER')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toUpperCase()
+    .slice(0, 6) || 'DYN';
+  return `DYN-${clean}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+}
+
+function awardLoyaltyPoints(userId: string, delta: number, badgeId?: string) {
+  const user = idx.usersById.get(userId) || db.users.find((u) => u.id === userId);
+  if (!user) return;
+  user.loyaltyPoints = Math.max(0, Number(user.loyaltyPoints || 0) + Number(delta || 0));
+  if (!Array.isArray(user.earnedBadges)) user.earnedBadges = [];
+  if (badgeId && !user.earnedBadges.includes(badgeId)) {
+    user.earnedBadges.push(badgeId);
+  }
+  const pts = user.loyaltyPoints;
+  if (pts >= 1000 && !user.earnedBadges.includes('vip-patron')) user.earnedBadges.push('vip-patron');
+  if (Number(user.referralCount || 0) >= 3 && !user.earnedBadges.includes('super-connector')) {
+    user.earnedBadges.push('super-connector');
+  }
+}
+
 function cleanUser(user: StoredUser) {
   return {
     id: user.id,
@@ -244,6 +347,15 @@ function cleanUser(user: StoredUser) {
       followPlatformDefault: Boolean(user.preferences?.followPlatformDefault),
       emailNotifications: user.preferences?.emailNotifications !== false,
     },
+    interests: Array.isArray(user.interests) ? user.interests : [],
+    savedEventIds: Array.isArray(user.savedEventIds) ? user.savedEventIds : [],
+    followedOrganizers: Array.isArray(user.followedOrganizers) ? user.followedOrganizers : [],
+    referralCode: user.referralCode || '',
+    referredByUserId: user.referredByUserId,
+    referredByCode: user.referredByCode,
+    referralCount: Number(user.referralCount || 0),
+    loyaltyPoints: Number(user.loyaltyPoints || 0),
+    earnedBadges: Array.isArray(user.earnedBadges) ? user.earnedBadges : [],
     createdAt: user.createdAt,
     lastActiveAt: user.lastActiveAt,
     passwordLastUpdatedAt: user.passwordLastUpdatedAt || user.createdAt,
@@ -297,13 +409,13 @@ function addDaysIso(days: number): string {
 function createInitialDb(): DatabaseSchema {
   const nowIso = new Date().toISOString();
   const envAdminPassword = (process.env.ADMIN_INITIAL_PASSWORD || '').trim();
-  const adminCreds = envAdminPassword
-    ? hashPassword(envAdminPassword)
-    : {
-        salt: 'fe3f6c4b8beea152397d5c863526dd02',
-        passwordHash:
-          'a0c9d3a4a2fd893574e7334c1ceb4f297725551b5dda6fd5e24c646b38894b166d577c7ecdc062e2c2b83ffaa47eab21e572770dda641b262494c6a0973dd337',
-      };
+  const generatedBootstrapPassword = envAdminPassword || crypto.randomBytes(18).toString('base64url');
+  if (!envAdminPassword) {
+    console.info(
+      `[BOOTSTRAP] Generated initial administrator password for ${BOOTSTRAPPED_ADMIN_EMAIL}: ${generatedBootstrapPassword}`
+    );
+  }
+  const adminCreds = hashPassword(generatedBootstrapPassword);
 
   const adminUser: StoredUser = {
     id: 'usr-admin-1',
@@ -622,6 +734,12 @@ function createInitialDb(): DatabaseSchema {
     tickets: [],
     memories,
     memoryComments: [],
+    eventStories: [],
+    sponsors: [],
+    ads: [],
+    adEvents: [],
+    adReports: [],
+    campaigns: [],
     notifications: [],
     announcements,
     platformSettings: {
@@ -640,9 +758,21 @@ function createInitialDb(): DatabaseSchema {
       brandAccentColor: '',
       brandLogoUrl: '',
       heroBannerMessage: '',
+      dashboardCopy: {},
       dashboardVideoEnabled: false,
       dashboardVideoUrl: '',
       dashboardVideoPosterUrl: '',
+      dashboardVideoConfig: {
+        heightPreset: 'standard',
+        customHeightPx: 300,
+        fitMode: 'cover',
+        scale: 1,
+        focusX: 50,
+        focusY: 50,
+        opacity: 0.72,
+        clipStartSec: 0,
+        clipEndSec: 0,
+      },
       dashboardVideoLibrary: [],
       updatedAt: nowIso,
     },
@@ -724,6 +854,9 @@ function buildTicketQrPayload(ticket: any): string {
     paymentStatus: String(ticket.paymentStatus || 'approved').toUpperCase(),
     holderPhone: ticket.holderPhone,
     price: `${ticket.currency || 'ETB'} ${ticket.totalPrice ?? (Number(ticket.unitPrice || 0) * qty)}`,
+    ...(Array.isArray(ticket.sponsors) && ticket.sponsors.length > 0
+      ? { sponsors: ticket.sponsors.map((s: any) => s.name).slice(0, 3) }
+      : {}),
     issuedAt: ticket.issuedAt,
     ...(ticket.cancelledAt ? { cancelledAt: ticket.cancelledAt } : {}),
     sig,
@@ -861,6 +994,60 @@ function hydrateDatabaseSchedules() {
       changed = true;
     }
   }
+  if (!Array.isArray(db.eventStories)) {
+    db.eventStories = [];
+    changed = true;
+  }
+  if (!Array.isArray(db.sponsors)) {
+    db.sponsors = [];
+    changed = true;
+  }
+  if (!Array.isArray(db.ads)) {
+    db.ads = [];
+    changed = true;
+  }
+  if (!Array.isArray(db.adEvents)) {
+    db.adEvents = [];
+    changed = true;
+  }
+  if (!Array.isArray(db.adReports)) {
+    db.adReports = [];
+    changed = true;
+  }
+  if (!Array.isArray(db.campaigns)) {
+    db.campaigns = [];
+    changed = true;
+  }
+  for (const u of db.users || []) {
+    if (!u.referralCode) {
+      u.referralCode = generateReferralCode(u.username);
+      changed = true;
+    }
+    if (!Array.isArray(u.interests)) {
+      u.interests = [];
+      changed = true;
+    }
+    if (!Array.isArray(u.savedEventIds)) {
+      u.savedEventIds = [];
+      changed = true;
+    }
+    if (!Array.isArray(u.followedOrganizers)) {
+      u.followedOrganizers = [];
+      changed = true;
+    }
+    if (u.referralCount === undefined) {
+      u.referralCount = 0;
+      changed = true;
+    }
+    if (u.loyaltyPoints === undefined) {
+      u.loyaltyPoints = 0;
+      changed = true;
+    }
+    if (!Array.isArray(u.earnedBadges)) {
+      u.earnedBadges = [];
+      changed = true;
+    }
+  }
   if (!db.platformSettings.defaultThemePreset || !ALLOWED_THEME_PRESETS.has(db.platformSettings.defaultThemePreset)) {
     db.platformSettings.defaultThemePreset = 'dynamic-original';
     changed = true;
@@ -871,6 +1058,24 @@ function hydrateDatabaseSchedules() {
   }
   if (!Array.isArray(db.platformSettings.enabledThemes) || db.platformSettings.enabledThemes.length === 0) {
     db.platformSettings.enabledThemes = Array.from(ALLOWED_THEME_PRESETS);
+    changed = true;
+  }
+  if (!db.platformSettings.dashboardCopy || typeof db.platformSettings.dashboardCopy !== 'object') {
+    db.platformSettings.dashboardCopy = {};
+    changed = true;
+  }
+  if (!db.platformSettings.dashboardVideoConfig || typeof db.platformSettings.dashboardVideoConfig !== 'object') {
+    db.platformSettings.dashboardVideoConfig = {
+      heightPreset: 'standard',
+      customHeightPx: 300,
+      fitMode: 'cover',
+      scale: 1,
+      focusX: 50,
+      focusY: 50,
+      opacity: 0.72,
+      clipStartSec: 0,
+      clipEndSec: 0,
+    };
     changed = true;
   }
   if (changed) saveDatabaseSync();
@@ -1455,6 +1660,8 @@ app.get('/api/bootstrap', (req, res) => {
     .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
 
   const activeAudiences = (db.audiences || []).filter((a) => a.isActive);
+  const visibleAds = getDeliverableAds();
+  const activeSponsors = getPublicSponsors();
 
   if (!currentUser) {
     return res.json({
@@ -1465,6 +1672,8 @@ app.get('/api/bootstrap', (req, res) => {
       audiences: activeAudiences,
       paymentMethods: activePaymentMethods,
       memories: visibleMemories,
+      ads: visibleAds,
+      sponsors: activeSponsors,
       hasMoreMemories: allVisibleMemories.length > visibleMemories.length,
       orders: [],
       tickets: [],
@@ -1498,6 +1707,8 @@ app.get('/api/bootstrap', (req, res) => {
     audiences: activeAudiences,
     paymentMethods: activePaymentMethods,
     memories: visibleMemories,
+    ads: visibleAds,
+    sponsors: activeSponsors,
     hasMoreMemories: allVisibleMemories.length > visibleMemories.length,
     orders: userOrders,
     tickets: userTickets,
@@ -1521,8 +1732,8 @@ app.get('/api/auth/me', (req, res) => {
   res.json({ user: cleanUser(authResult.user) });
 });
 
-app.post('/api/auth/register', (req, res) => {
-  const { fullName, username, email, phone, password, confirmPassword } = req.body || {};
+app.post('/api/auth/register', authRateLimiter, (req, res) => {
+  const { fullName, username, email, phone, password, confirmPassword, referralCode } = req.body || {};
 
   const cleanFullName = String(fullName || '').trim();
   const cleanUsername = String(username || '').trim().replace(/^@/, '');
@@ -1530,6 +1741,7 @@ app.post('/api/auth/register', (req, res) => {
   const cleanPhone = String(phone || '').trim();
   const rawPassword = String(password || '');
   const rawConfirm = String(confirmPassword || '');
+  const cleanRefCode = String(referralCode || '').trim().toUpperCase();
 
   if (!cleanFullName || cleanFullName.length < 2 || cleanFullName.length > 100) {
     return res.status(400).json({ error: 'Full name is required (2–100 characters).' });
@@ -1560,6 +1772,10 @@ app.post('/api/auth/register', (req, res) => {
     return res.status(409).json({ error: 'This username is already taken.' });
   }
 
+  const referrer = cleanRefCode
+    ? db.users.find((u) => String(u.referralCode || '').toUpperCase() === cleanRefCode && u.status === 'active')
+    : undefined;
+
   const { salt, passwordHash } = hashPassword(rawPassword);
   const verificationCode = String(crypto.randomInt(100000, 999999));
   const nowIso = new Date().toISOString();
@@ -1584,19 +1800,42 @@ app.post('/api/auth/register', (req, res) => {
     bio: '',
     city: 'Addis Ababa',
     preferences: { theme: 'dark', emailNotifications: true },
+    interests: [],
+    savedEventIds: [],
+    followedOrganizers: [],
+    referralCode: generateReferralCode(cleanUsername),
+    referredByUserId: referrer?.id,
+    referredByCode: referrer?.referralCode,
+    referralCount: 0,
+    loyaltyPoints: referrer ? 50 : 20,
+    earnedBadges: referrer ? ['invited-guest'] : [],
     createdAt: nowIso,
     lastActiveAt: nowIso,
   };
 
   db.users.push(newUser);
   indexUpsertUser(newUser);
+  if (referrer) {
+    referrer.referralCount = Number(referrer.referralCount || 0) + 1;
+    awardLoyaltyPoints(referrer.id, 75);
+    createUserNotification(
+      referrer.id,
+      'Referral Reward Unlocked (+75 pts)',
+      `${newUser.fullName} joined DYNAMIC EVENTS using your invite link! You earned 75 loyalty points.`,
+      'system',
+      newUser.id
+    );
+    broadcastToUser(referrer.id, { type: 'user:updated', user: cleanUser(referrer) });
+  }
   createUserNotification(
     newUser.id,
     'Welcome to DYNAMIC EVENTS',
-    'Your member account is ready. Explore upcoming events, book passes, and share moments.',
+    referrer
+      ? `Your account is ready with +50 referral welcome points. Explore upcoming events, book passes, and share moments.`
+      : 'Your member account is ready. Explore upcoming events, book passes, and share moments.',
     'system'
   );
-  logActivity(newUser.id, newUser.fullName, 'USER_REGISTERED', 'user', newUser.id, `New member @${newUser.username} registered.`);
+  logActivity(newUser.id, newUser.fullName, 'USER_REGISTERED', 'user', newUser.id, `New member @${newUser.username} registered${referrer ? ` (referred by @${referrer.username})` : ''}.`);
 
   const rawToken = createSession(newUser.id);
   saveDatabaseSync();
@@ -1610,7 +1849,7 @@ app.post('/api/auth/register', (req, res) => {
   });
 });
 
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', authRateLimiter, (req, res) => {
   const { identifier, password } = req.body || {};
   const cleanId = String(identifier || '').trim().toLowerCase();
   const rawPassword = String(password || '');
@@ -1713,7 +1952,7 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ success: true });
 });
 
-app.post('/api/auth/verify/send', requireAuth, (req, res) => {
+app.post('/api/auth/verify/send', requireAuth, authRateLimiter, (req, res) => {
   const user = (req as any).user as StoredUser;
   const code = String(crypto.randomInt(100000, 999999));
   user.verificationCodeHash = sha256(code);
@@ -1722,11 +1961,10 @@ app.post('/api/auth/verify/send', requireAuth, (req, res) => {
   res.json({
     success: true,
     message: 'A 6-digit verification code has been generated.',
-    previewCode: code,
   });
 });
 
-app.post('/api/auth/verify/confirm', requireAuth, (req, res) => {
+app.post('/api/auth/verify/confirm', requireAuth, authRateLimiter, (req, res) => {
   const user = (req as any).user as StoredUser;
   const { code, channel } = req.body || {};
   const cleanCode = String(code || '').trim();
@@ -1747,7 +1985,7 @@ app.post('/api/auth/verify/confirm', requireAuth, (req, res) => {
   res.json({ user: cleanUser(user) });
 });
 
-app.post('/api/auth/forgot-password', (req, res) => {
+app.post('/api/auth/forgot-password', strictRecoveryLimiter, (req, res) => {
   const { identifier } = req.body || {};
   const cleanId = String(identifier || '').trim().toLowerCase();
   if (!cleanId) {
@@ -1856,13 +2094,13 @@ app.get('/api/auth/forgot-password/status', (req, res) => {
   });
 });
 
-app.post('/api/auth/reset-password', (req, res) => {
+app.post('/api/auth/reset-password', strictRecoveryLimiter, (req, res) => {
   const { requestId, requesterKey, identifier, code, newPassword, confirmPassword } = req.body || {};
   const rawNew = String(newPassword || '');
   const rawConfirm = String(confirmPassword || '');
 
-  if (rawNew.length < 6) {
-    return res.status(400).json({ error: 'New password must be at least 6 characters long.' });
+  if (rawNew.length < 8) {
+    return res.status(400).json({ error: 'New password must be at least 8 characters long.' });
   }
   if (rawNew !== rawConfirm) {
     return res.status(400).json({ error: 'New password and confirmation do not match.' });
@@ -1961,7 +2199,18 @@ app.put('/api/auth/profile', requireAuth, (req, res) => {
   }
   if (bio !== undefined) user.bio = String(bio).slice(0, 300);
   if (city !== undefined) user.city = String(city).slice(0, 80);
-  if (avatar !== undefined) user.avatar = String(avatar).slice(0, 500);
+  if (avatar !== undefined) {
+    const rawAvatar = String(avatar || '').trim();
+    if (rawAvatar === '') {
+      user.avatar = '';
+    } else {
+      const safeAvatar = sanitizeEventMediaUrl(rawAvatar);
+      if (!safeAvatar) {
+        return res.status(400).json({ error: 'Invalid avatar image URL.' });
+      }
+      user.avatar = safeAvatar;
+    }
+  }
   if (preferences && typeof preferences === 'object') {
     const enabledList =
       Array.isArray(db.platformSettings.enabledThemes) && db.platformSettings.enabledThemes.length > 0
@@ -2050,8 +2299,8 @@ app.put('/api/auth/password', requireAuth, (req, res) => {
   if (!verifyPassword(String(currentPassword || ''), user)) {
     return res.status(401).json({ error: 'Current password is incorrect.' });
   }
-  if (!newPassword || String(newPassword).length < 6) {
-    return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+  if (!newPassword || String(newPassword).length < 8) {
+    return res.status(400).json({ error: 'New password must be at least 8 characters.' });
   }
   if (newPassword !== confirmPassword) {
     return res.status(400).json({ error: 'Passwords do not match.' });
@@ -2073,7 +2322,7 @@ app.put('/api/auth/password', requireAuth, (req, res) => {
 // Secure Upload Endpoints (Base64 + Large Binary Video Upload)
 // ---------------------------------------------------------------------------
 const UPLOADS_ROOT = STORAGE_PATHS.uploadsDir;
-const ALLOWED_FOLDERS = new Set(['posters', 'proofs', 'payment-qr', 'memories', 'avatars', 'videos']);
+const ALLOWED_FOLDERS = new Set(['posters', 'proofs', 'payment-qr', 'memories', 'avatars', 'videos', 'ads', 'sponsors']);
 const MIME_TO_EXT: Record<string, string> = {
   'image/jpeg': '.jpg',
   'image/jpg': '.jpg',
@@ -2184,67 +2433,143 @@ app.post('/api/uploads', requireAuth, (req, res) => {
   });
 });
 
-app.post(
-  '/api/uploads/binary',
-  requireAuth,
-  express.raw({ type: () => true, limit: '105mb' }),
-  (req, res) => {
-    const rawFolder = String(req.query.folder || 'videos').trim();
-    const targetFolder = ALLOWED_FOLDERS.has(rawFolder) ? rawFolder : 'videos';
-    const rawMime = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
-    const rawHeaderName = String(req.headers['x-file-name'] || req.query.filename || '');
-    let decodedName = rawHeaderName;
-    try {
-      decodedName = decodeURIComponent(rawHeaderName);
-    } catch {
-      // keep raw
-    }
-    const rawExt = path.extname(path.basename(decodedName)).toLowerCase();
-    const ext = MIME_TO_EXT[rawMime] || (ALLOWED_BINARY_EXT.has(rawExt) ? rawExt : '');
+const MAX_BINARY_UPLOAD_BYTES = 500 * 1024 * 1024; // 500 MB streaming video/media uploads
 
-    if (!ext) {
-      return res.status(400).json({
-        error: 'Unsupported video or media format. Supported formats include MP4, MOV, WebM, MKV, AVI, M4V, OGV, 3GP.',
-      });
-    }
+app.post('/api/uploads/binary', requireAuth, (req, res) => {
+  const rawFolder = String(req.query.folder || 'videos').trim();
+  const targetFolder = ALLOWED_FOLDERS.has(rawFolder) ? rawFolder : 'videos';
+  const rawMime = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  const rawHeaderName = String(req.headers['x-file-name'] || req.query.filename || '');
+  let decodedName = rawHeaderName;
+  try {
+    decodedName = decodeURIComponent(rawHeaderName);
+  } catch {
+    // keep raw
+  }
+  const rawExt = path.extname(path.basename(decodedName)).toLowerCase();
+  const ext = MIME_TO_EXT[rawMime] || (ALLOWED_BINARY_EXT.has(rawExt) ? rawExt : '');
 
-    const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
-    if (buffer.length === 0) {
-      return res.status(400).json({ error: 'Uploaded file is empty.' });
-    }
-    if (buffer.length > 100 * 1024 * 1024) {
-      return res.status(413).json({ error: 'File exceeds the 100MB upload limit.' });
-    }
-
-    const folderDir = path.resolve(UPLOADS_ROOT, targetFolder);
-    if (!folderDir.startsWith(UPLOADS_ROOT + path.sep)) {
-      return res.status(400).json({ error: 'Invalid upload directory.' });
-    }
-    fs.mkdirSync(folderDir, { recursive: true });
-
-    const safeName = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${ext}`;
-    const destination = path.resolve(folderDir, safeName);
-    if (!destination.startsWith(folderDir + path.sep)) {
-      return res.status(400).json({ error: 'Invalid destination path.' });
-    }
-
-    fs.writeFileSync(destination, buffer);
-    const assetRecord = mirrorUploadedFile(STORAGE_PATHS, `${targetFolder}/${safeName}`, buffer);
-    if (!Array.isArray(db.mediaAssets)) db.mediaAssets = [];
-    db.mediaAssets.unshift(assetRecord);
-    if (db.mediaAssets.length > 5000) {
-      db.mediaAssets = db.mediaAssets.slice(0, 5000);
-    }
-    saveDatabaseSync(false);
-
-    res.status(201).json({
-      url: `/uploads/${targetFolder}/${safeName}`,
-      mimeType: rawMime || 'video/mp4',
-      size: buffer.length,
-      sha256: assetRecord.sha256,
+  if (!ext) {
+    return res.status(400).json({
+      error: 'Unsupported video or media format. Supported formats include MP4, MOV, WebM, MKV, AVI, M4V, OGV, 3GP.',
     });
   }
-);
+
+  const contentLengthHeader = Number(req.headers['content-length'] || 0);
+  if (contentLengthHeader > MAX_BINARY_UPLOAD_BYTES) {
+    return res.status(413).json({ error: 'File exceeds the 500MB upload limit.' });
+  }
+
+  const folderDir = path.resolve(UPLOADS_ROOT, targetFolder);
+  if (!folderDir.startsWith(UPLOADS_ROOT + path.sep)) {
+    return res.status(400).json({ error: 'Invalid upload directory.' });
+  }
+  fs.mkdirSync(folderDir, { recursive: true });
+
+  const safeName = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${ext}`;
+  const destination = path.resolve(folderDir, safeName);
+  if (!destination.startsWith(folderDir + path.sep)) {
+    return res.status(400).json({ error: 'Invalid destination path.' });
+  }
+
+  const writeStream = fs.createWriteStream(destination);
+  const hash = crypto.createHash('sha256');
+  let totalBytes = 0;
+  let aborted = false;
+
+  const cleanupTempFile = () => {
+    try {
+      if (fs.existsSync(destination)) fs.unlinkSync(destination);
+    } catch {
+      // ignore cleanup failure
+    }
+  };
+
+  req.on('data', (chunk: Buffer) => {
+    if (aborted) return;
+    totalBytes += chunk.length;
+    if (totalBytes > MAX_BINARY_UPLOAD_BYTES) {
+      aborted = true;
+      req.pause();
+      writeStream.destroy();
+      cleanupTempFile();
+      if (!res.headersSent) {
+        res.status(413).json({ error: 'File exceeds the 500MB upload limit.' });
+      }
+      return;
+    }
+    hash.update(chunk);
+    if (!writeStream.write(chunk)) {
+      req.pause();
+      writeStream.once('drain', () => {
+        if (!aborted) req.resume();
+      });
+    }
+  });
+
+  req.on('aborted', () => {
+    aborted = true;
+    writeStream.destroy();
+    cleanupTempFile();
+  });
+
+  req.on('error', () => {
+    if (aborted) return;
+    aborted = true;
+    writeStream.destroy();
+    cleanupTempFile();
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Upload stream interrupted.' });
+    }
+  });
+
+  writeStream.on('error', () => {
+    if (aborted) return;
+    aborted = true;
+    cleanupTempFile();
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Could not save uploaded file to disk.' });
+    }
+  });
+
+  req.on('end', () => {
+    if (aborted) return;
+    writeStream.end(() => {
+      if (aborted) return;
+      if (totalBytes === 0) {
+        cleanupTempFile();
+        if (!res.headersSent) {
+          res.status(400).json({ error: 'Uploaded file is empty.' });
+        }
+        return;
+      }
+
+      const sha256Hex = hash.digest('hex');
+      const assetRecord = mirrorUploadedFileFromDisk(
+        STORAGE_PATHS,
+        `${targetFolder}/${safeName}`,
+        destination,
+        totalBytes,
+        sha256Hex
+      );
+      if (!Array.isArray(db.mediaAssets)) db.mediaAssets = [];
+      db.mediaAssets.unshift(assetRecord);
+      if (db.mediaAssets.length > 5000) {
+        db.mediaAssets = db.mediaAssets.slice(0, 5000);
+      }
+      saveDatabaseSync(false);
+
+      if (!res.headersSent) {
+        res.status(201).json({
+          url: `/uploads/${targetFolder}/${safeName}`,
+          mimeType: rawMime || 'video/mp4',
+          size: totalBytes,
+          sha256: assetRecord.sha256,
+        });
+      }
+    });
+  });
+});
 
 // ---------------------------------------------------------------------------
 // User Ticket Purchase & Orders
@@ -2277,12 +2602,16 @@ app.post('/api/orders', requireAuth, async (req, res) => {
   }
 
   const cleanRef = String(transactionReference || '').trim();
-  const cleanProofUrl = String(proofUrl || '').trim();
+  const rawProofUrl = String(proofUrl || '').trim();
   if (!cleanRef || cleanRef.length < 3) {
     return res.status(400).json({ error: 'Payment transaction reference is required.' });
   }
-  if (!cleanProofUrl) {
+  if (!rawProofUrl) {
     return res.status(400).json({ error: 'Please upload your payment proof screenshot or receipt.' });
+  }
+  const cleanProofUrl = sanitizeEventMediaUrl(rawProofUrl);
+  if (!cleanProofUrl) {
+    return res.status(400).json({ error: 'Invalid payment proof URL.' });
   }
 
   const result = await withEntityLock(`event:${eventId}`, () => {
@@ -2428,6 +2757,10 @@ app.post('/api/memories', requireAuth, (req, res) => {
   if (!mediaUrl || typeof mediaUrl !== 'string') {
     return res.status(400).json({ error: 'Please upload a photo or video.' });
   }
+  const cleanMediaUrl = sanitizeEventMediaUrl(mediaUrl);
+  if (!cleanMediaUrl) {
+    return res.status(400).json({ error: 'Invalid memory media URL.' });
+  }
 
   const nowIso = new Date().toISOString();
   const memory = {
@@ -2439,7 +2772,7 @@ app.post('/api/memories', requireAuth, (req, res) => {
     eventId: event.id,
     eventTitle: event.title,
     caption: String(caption || '').trim().slice(0, 1000),
-    mediaUrl,
+    mediaUrl: cleanMediaUrl,
     mediaType: mediaType === 'video' ? 'video' : 'image',
     likes: [],
     commentsCount: 0,
@@ -2449,10 +2782,12 @@ app.post('/api/memories', requireAuth, (req, res) => {
   };
 
   db.memories.unshift(memory);
+  awardLoyaltyPoints(user.id, 40, 'storyteller');
   const fullMemory = { ...memory, comments: [] };
   logActivity(user.id, user.fullName, 'MEMORY_POSTED', 'memory', memory.id, `Shared memory for ${event.title}`);
   saveDatabaseSync();
 
+  broadcastToUser(user.id, { type: 'user:updated', user: cleanUser(user) });
   broadcastPacket({ type: 'memory:created', memory: fullMemory });
   scheduleAdminOverviewBroadcast();
 
@@ -2728,6 +3063,9 @@ app.get('/api/admin/bootstrap', requireAuth, requireAdmin, (_req, res) => {
       .map(cleanRecoveryRequest),
     memories: [...db.memories].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     announcements: [...db.announcements].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    sponsors: [...(db.sponsors || [])].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)),
+    ads: [...(db.ads || [])].map(withEffectiveAdStatus).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))),
+    adReports: [...(db.adReports || [])].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))),
   });
 });
 
@@ -2779,6 +3117,15 @@ app.post('/api/admin/events', requireAuth, requireAdmin, (req, res) => {
     if (!isNaN(dur) && dur > 0) cleanVideoDuration = Math.round(dur);
   }
 
+  let cleanPosterUrl = '/media/hero.jpg';
+  if (body.posterUrl !== undefined && String(body.posterUrl || '').trim() !== '') {
+    const safePoster = sanitizeEventMediaUrl(body.posterUrl);
+    if (!safePoster) {
+      return res.status(400).json({ error: 'Invalid event poster image URL.' });
+    }
+    cleanPosterUrl = safePoster;
+  }
+
   const status = ['draft', 'scheduled', 'published'].includes(body.status) ? body.status : 'published';
   const nowIso = new Date().toISOString();
 
@@ -2797,7 +3144,7 @@ app.post('/api/admin/events', requireAuth, requireAdmin, (req, res) => {
     city: String(body.city || 'Addis Ababa'),
     organizerName: String(body.organizerName || 'TEAM DYNAMIC').trim(),
     organizerContact: String(body.organizerContact || db.platformSettings.supportPhone).trim(),
-    posterUrl: String(body.posterUrl || '/media/hero.jpg'),
+    posterUrl: cleanPosterUrl,
     videoUrl: cleanVideoUrl,
     videoDurationSeconds: cleanVideoDuration,
     price,
@@ -2808,6 +3155,13 @@ app.post('/api/admin/events', requireAuth, requireAdmin, (req, res) => {
     status,
     scheduledPublishAt: status === 'scheduled' ? body.scheduledPublishAt || null : null,
     isFeatured: Boolean(body.isFeatured),
+    isSponsored: Boolean(body.isSponsored),
+    sponsorLabel: body.sponsorLabel ? String(body.sponsorLabel).trim().slice(0, 60) : '',
+    sponsors: resolveSponsorsForTicket('__new__', String(body.category || (db.categories?.[0]?.name || 'Music & Concerts')).trim()),
+    serviceFeePercent: body.serviceFeePercent !== undefined ? Math.max(0, Math.min(25, Number(body.serviceFeePercent) || 0)) : 0,
+    viewsCount: 0,
+    sharesCount: 0,
+    savesCount: 0,
     createdBy: admin.id,
     createdAt: nowIso,
     updatedAt: nowIso,
@@ -2895,7 +3249,18 @@ app.put('/api/admin/events/:id', requireAuth, requireAdmin, async (req, res) => 
     if (body.city !== undefined) event.city = String(body.city).trim();
     if (body.organizerName !== undefined) event.organizerName = String(body.organizerName).trim();
     if (body.organizerContact !== undefined) event.organizerContact = String(body.organizerContact).trim();
-    if (body.posterUrl !== undefined) event.posterUrl = String(body.posterUrl);
+    if (body.posterUrl !== undefined) {
+      const rawPoster = String(body.posterUrl || '').trim();
+      if (rawPoster === '') {
+        event.posterUrl = '/media/hero.jpg';
+      } else {
+        const safePoster = sanitizeEventMediaUrl(rawPoster);
+        if (!safePoster) {
+          return { status: 400, body: { error: 'Invalid event poster image URL.' } };
+        }
+        event.posterUrl = safePoster;
+      }
+    }
     if (body.price !== undefined && Number(body.price) >= 0) event.price = Number(body.price);
     if (body.totalTickets !== undefined) {
       const nextTotal = Number(body.totalTickets);
@@ -2909,6 +3274,12 @@ app.put('/api/admin/events/:id', requireAuth, requireAdmin, async (req, res) => 
     }
     if (body.scheduledPublishAt !== undefined) event.scheduledPublishAt = body.scheduledPublishAt;
     if (body.isFeatured !== undefined) event.isFeatured = Boolean(body.isFeatured);
+    if (body.isSponsored !== undefined) event.isSponsored = Boolean(body.isSponsored);
+    if (body.sponsorLabel !== undefined) event.sponsorLabel = String(body.sponsorLabel || '').trim().slice(0, 60);
+    if (body.serviceFeePercent !== undefined) {
+      event.serviceFeePercent = Math.max(0, Math.min(25, Number(body.serviceFeePercent) || 0));
+    }
+    event.sponsors = resolveSponsorsForTicket(event.id, event.category);
     event.updatedAt = new Date().toISOString();
 
     for (const ord of db.orders) {
@@ -2985,9 +3356,17 @@ app.delete('/api/admin/events/:id', requireAuth, requireAdmin, (req, res) => {
   const i = db.events.findIndex((e) => e.id === req.params.id);
   if (i === -1) return res.status(404).json({ error: 'Event not found.' });
 
-  const hasApprovedTickets = db.tickets.some((t) => t.eventId === req.params.id && t.status === 'valid');
-  if (hasApprovedTickets) {
-    return res.status(409).json({ error: 'Cannot delete an event with active issued tickets. Set status to Cancelled instead.' });
+  const hasActiveOrders = db.orders.some(
+    (o) => o.eventId === req.params.id && (o.status === 'pending' || o.status === 'approved')
+  );
+  const hasIssuedTickets = db.tickets.some(
+    (t) => t.eventId === req.params.id && t.status !== 'cancelled'
+  );
+  if (hasActiveOrders || hasIssuedTickets) {
+    return res.status(409).json({
+      error:
+        'Cannot delete an event with pending/approved orders or issued passes. Set status to Cancelled instead.',
+    });
   }
 
   const [removed] = db.events.splice(i, 1);
@@ -3091,6 +3470,7 @@ app.post('/api/admin/orders/:id/approve', requireAuth, requireAdmin, async (req,
         currency: order.currency,
         paymentStatus: 'approved',
         status: 'valid',
+        sponsors: resolveSponsorsForTicket(event.id, event.category || order.eventCategory),
         issuedAt: nowIso,
       };
       ticket.qrPayload = buildTicketQrPayload(ticket);
@@ -3101,10 +3481,15 @@ app.post('/api/admin/orders/:id/approve', requireAuth, requireAdmin, async (req,
 
       const issuedTickets = [ticket];
 
+      awardLoyaltyPoints(order.userId, 100 * qty, 'verified-attendee');
+      if (holderUser) {
+        broadcastToUser(order.userId, { type: 'user:updated', user: cleanUser(holderUser) });
+      }
+
       createUserNotification(
         order.userId,
         `Ticket Pass Issued: ${event.title}`,
-        `Your payment (${order.orderNumber}) was approved! Your ${qty > 1 ? `consolidated ${qty}-guest group` : ''} digital QR pass (${ticket.ticketCode}) is now available in My Tickets.`,
+        `Your payment (${order.orderNumber}) was approved! Your ${qty > 1 ? `consolidated ${qty}-guest group` : ''} digital QR pass (${ticket.ticketCode}) is now available in My Tickets (+${100 * qty} loyalty pts).`,
         'ticket',
         ticket.id
       );
@@ -3643,6 +4028,15 @@ app.post('/api/admin/payment-methods', requireAuth, requireAdmin, (req, res) => 
   if (!name || !accountName || !accountNumber) {
     return res.status(400).json({ error: 'Method name, account holder name, and account/phone number are required.' });
   }
+  let cleanQrImageUrl = '';
+  if (body.qrImageUrl !== undefined && String(body.qrImageUrl || '').trim() !== '') {
+    const safeQr = sanitizeEventMediaUrl(body.qrImageUrl);
+    if (!safeQr) {
+      return res.status(400).json({ error: 'Invalid payment QR image URL.' });
+    }
+    cleanQrImageUrl = safeQr;
+  }
+
   const nowIso = new Date().toISOString();
   const maxSort = db.paymentMethods.reduce((max, m) => Math.max(max, Number(m.sortOrder || 0)), 0);
   const method = {
@@ -3653,7 +4047,7 @@ app.post('/api/admin/payment-methods', requireAuth, requireAdmin, (req, res) => 
     accountNumber,
     instructions: String(body.instructions || '').trim(),
     description: String(body.description || 'Manual payment verification method').trim(),
-    qrImageUrl: String(body.qrImageUrl || ''),
+    qrImageUrl: cleanQrImageUrl,
     isActive: body.isActive !== false,
     sortOrder: maxSort + 1,
     createdAt: nowIso,
@@ -3680,7 +4074,18 @@ app.put('/api/admin/payment-methods/:id', requireAuth, requireAdmin, (req, res) 
   if (body.accountNumber !== undefined) method.accountNumber = String(body.accountNumber).trim();
   if (body.instructions !== undefined) method.instructions = String(body.instructions).trim();
   if (body.description !== undefined) method.description = String(body.description).trim();
-  if (body.qrImageUrl !== undefined) method.qrImageUrl = String(body.qrImageUrl);
+  if (body.qrImageUrl !== undefined) {
+    const rawQr = String(body.qrImageUrl || '').trim();
+    if (rawQr === '') {
+      method.qrImageUrl = '';
+    } else {
+      const safeQr = sanitizeEventMediaUrl(rawQr);
+      if (!safeQr) {
+        return res.status(400).json({ error: 'Invalid payment QR image URL.' });
+      }
+      method.qrImageUrl = safeQr;
+    }
+  }
   if (body.isActive !== undefined) method.isActive = Boolean(body.isActive);
   if (body.sortOrder !== undefined) method.sortOrder = Number(body.sortOrder);
   method.updatedAt = new Date().toISOString();
@@ -3758,8 +4163,8 @@ app.post('/api/admin/admins', requireAuth, requireAdmin, (req, res) => {
   if (cleanPhone.replace(/\D/g, '').length < 9) {
     return res.status(400).json({ error: 'Please provide a valid phone number.' });
   }
-  if (rawPassword.length < 6) {
-    return res.status(400).json({ error: 'Admin password must be at least 6 characters.' });
+  if (rawPassword.length < 8) {
+    return res.status(400).json({ error: 'Admin password must be at least 8 characters.' });
   }
   if (rawPassword !== rawConfirm) {
     return res.status(400).json({ error: 'Password and confirmation do not match.' });
@@ -3883,7 +4288,7 @@ app.put('/api/admin/users/:id', requireAuth, requireAdmin, (req, res) => {
   if (newPassword !== undefined && String(newPassword).length > 0) {
     const pw = String(newPassword);
     const cpw = String(confirmPassword || '');
-    if (pw.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    if (pw.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
     if (pw !== cpw) return res.status(400).json({ error: 'Password and confirmation do not match.' });
     const { salt, passwordHash } = hashPassword(pw);
     target.salt = salt;
@@ -4177,13 +4582,194 @@ app.put('/api/admin/settings', requireAuth, requireAdmin, (req, res) => {
     }
   }
 
+  const nextDashboardCopy =
+    body.dashboardCopy && typeof body.dashboardCopy === 'object'
+      ? {
+          ...(db.platformSettings.dashboardCopy || {}),
+          heroEyebrow:
+            body.dashboardCopy.heroEyebrow !== undefined
+              ? String(body.dashboardCopy.heroEyebrow).slice(0, 80)
+              : db.platformSettings.dashboardCopy?.heroEyebrow,
+          heroTitle:
+            body.dashboardCopy.heroTitle !== undefined
+              ? String(body.dashboardCopy.heroTitle).slice(0, 140)
+              : db.platformSettings.dashboardCopy?.heroTitle,
+          heroCtaLabel:
+            body.dashboardCopy.heroCtaLabel !== undefined
+              ? String(body.dashboardCopy.heroCtaLabel).slice(0, 50)
+              : db.platformSettings.dashboardCopy?.heroCtaLabel,
+          showGreeting:
+            body.dashboardCopy.showGreeting !== undefined
+              ? Boolean(body.dashboardCopy.showGreeting)
+              : db.platformSettings.dashboardCopy?.showGreeting,
+          showStats:
+            body.dashboardCopy.showStats !== undefined
+              ? Boolean(body.dashboardCopy.showStats)
+              : db.platformSettings.dashboardCopy?.showStats,
+          statPassesLabel:
+            body.dashboardCopy.statPassesLabel !== undefined
+              ? String(body.dashboardCopy.statPassesLabel).slice(0, 40)
+              : db.platformSettings.dashboardCopy?.statPassesLabel,
+          statPendingLabel:
+            body.dashboardCopy.statPendingLabel !== undefined
+              ? String(body.dashboardCopy.statPendingLabel).slice(0, 40)
+              : db.platformSettings.dashboardCopy?.statPendingLabel,
+          statMemoriesLabel:
+            body.dashboardCopy.statMemoriesLabel !== undefined
+              ? String(body.dashboardCopy.statMemoriesLabel).slice(0, 40)
+              : db.platformSettings.dashboardCopy?.statMemoriesLabel,
+          statAlertsLabel:
+            body.dashboardCopy.statAlertsLabel !== undefined
+              ? String(body.dashboardCopy.statAlertsLabel).slice(0, 40)
+              : db.platformSettings.dashboardCopy?.statAlertsLabel,
+          showFeatured:
+            body.dashboardCopy.showFeatured !== undefined
+              ? Boolean(body.dashboardCopy.showFeatured)
+              : db.platformSettings.dashboardCopy?.showFeatured,
+          featuredLabel:
+            body.dashboardCopy.featuredLabel !== undefined
+              ? String(body.dashboardCopy.featuredLabel).slice(0, 50)
+              : db.platformSettings.dashboardCopy?.featuredLabel,
+          featuredCtaLabel:
+            body.dashboardCopy.featuredCtaLabel !== undefined
+              ? String(body.dashboardCopy.featuredCtaLabel).slice(0, 40)
+              : db.platformSettings.dashboardCopy?.featuredCtaLabel,
+          showAnnouncements:
+            body.dashboardCopy.showAnnouncements !== undefined
+              ? Boolean(body.dashboardCopy.showAnnouncements)
+              : db.platformSettings.dashboardCopy?.showAnnouncements,
+          showRecommended:
+            body.dashboardCopy.showRecommended !== undefined
+              ? Boolean(body.dashboardCopy.showRecommended)
+              : db.platformSettings.dashboardCopy?.showRecommended,
+          recommendedTitle:
+            body.dashboardCopy.recommendedTitle !== undefined
+              ? String(body.dashboardCopy.recommendedTitle).slice(0, 60)
+              : db.platformSettings.dashboardCopy?.recommendedTitle,
+          recommendedSubtitle:
+            body.dashboardCopy.recommendedSubtitle !== undefined
+              ? String(body.dashboardCopy.recommendedSubtitle).slice(0, 120)
+              : db.platformSettings.dashboardCopy?.recommendedSubtitle,
+          showTrending:
+            body.dashboardCopy.showTrending !== undefined
+              ? Boolean(body.dashboardCopy.showTrending)
+              : db.platformSettings.dashboardCopy?.showTrending,
+          trendingTitle:
+            body.dashboardCopy.trendingTitle !== undefined
+              ? String(body.dashboardCopy.trendingTitle).slice(0, 60)
+              : db.platformSettings.dashboardCopy?.trendingTitle,
+          trendingSubtitle:
+            body.dashboardCopy.trendingSubtitle !== undefined
+              ? String(body.dashboardCopy.trendingSubtitle).slice(0, 120)
+              : db.platformSettings.dashboardCopy?.trendingSubtitle,
+          showCurated:
+            body.dashboardCopy.showCurated !== undefined
+              ? Boolean(body.dashboardCopy.showCurated)
+              : db.platformSettings.dashboardCopy?.showCurated,
+          curatedTitle:
+            body.dashboardCopy.curatedTitle !== undefined
+              ? String(body.dashboardCopy.curatedTitle).slice(0, 60)
+              : db.platformSettings.dashboardCopy?.curatedTitle,
+          curatedSubtitle:
+            body.dashboardCopy.curatedSubtitle !== undefined
+              ? String(body.dashboardCopy.curatedSubtitle).slice(0, 120)
+              : db.platformSettings.dashboardCopy?.curatedSubtitle,
+          showMemories:
+            body.dashboardCopy.showMemories !== undefined
+              ? Boolean(body.dashboardCopy.showMemories)
+              : db.platformSettings.dashboardCopy?.showMemories,
+          memoriesTitle:
+            body.dashboardCopy.memoriesTitle !== undefined
+              ? String(body.dashboardCopy.memoriesTitle).slice(0, 60)
+              : db.platformSettings.dashboardCopy?.memoriesTitle,
+          memoriesSubtitle:
+            body.dashboardCopy.memoriesSubtitle !== undefined
+              ? String(body.dashboardCopy.memoriesSubtitle).slice(0, 120)
+              : db.platformSettings.dashboardCopy?.memoriesSubtitle,
+          showRecent:
+            body.dashboardCopy.showRecent !== undefined
+              ? Boolean(body.dashboardCopy.showRecent)
+              : db.platformSettings.dashboardCopy?.showRecent,
+          recentTitle:
+            body.dashboardCopy.recentTitle !== undefined
+              ? String(body.dashboardCopy.recentTitle).slice(0, 60)
+              : db.platformSettings.dashboardCopy?.recentTitle,
+          ordersTitle:
+            body.dashboardCopy.ordersTitle !== undefined
+              ? String(body.dashboardCopy.ordersTitle).slice(0, 60)
+              : db.platformSettings.dashboardCopy?.ordersTitle,
+        }
+      : db.platformSettings.dashboardCopy || {};
+
+  const rawVConfig = body.dashboardVideoConfig && typeof body.dashboardVideoConfig === 'object'
+    ? body.dashboardVideoConfig
+    : null;
+  const prevVConfig = db.platformSettings.dashboardVideoConfig || {};
+  const nextDashboardVideoConfig = rawVConfig
+      ? {
+        heightPreset: (['compact', 'standard', 'cinema', 'immersive', 'custom'].includes(rawVConfig.heightPreset)
+          ? rawVConfig.heightPreset
+          : prevVConfig.heightPreset || 'standard') as 'compact' | 'standard' | 'cinema' | 'immersive' | 'custom',
+        customHeightPx:
+          rawVConfig.customHeightPx !== undefined
+            ? Math.max(140, Math.min(720, Number(rawVConfig.customHeightPx) || 300))
+            : prevVConfig.customHeightPx ?? 300,
+        fitMode: (rawVConfig.fitMode === 'contain' ? 'contain' : 'cover') as 'cover' | 'contain',
+        scale:
+          rawVConfig.scale !== undefined
+            ? Math.max(1, Math.min(2.5, Number(rawVConfig.scale) || 1))
+            : prevVConfig.scale ?? 1,
+        focusX:
+          rawVConfig.focusX !== undefined
+            ? Math.max(0, Math.min(100, Number(rawVConfig.focusX) ?? 50))
+            : prevVConfig.focusX ?? 50,
+        focusY:
+          rawVConfig.focusY !== undefined
+            ? Math.max(0, Math.min(100, Number(rawVConfig.focusY) ?? 50))
+            : prevVConfig.focusY ?? 50,
+        opacity:
+          rawVConfig.opacity !== undefined
+            ? Math.max(0.25, Math.min(1, Number(rawVConfig.opacity) ?? 0.72))
+            : prevVConfig.opacity ?? 0.72,
+        clipStartSec:
+          rawVConfig.clipStartSec !== undefined
+            ? Math.max(0, Number(rawVConfig.clipStartSec) || 0)
+            : prevVConfig.clipStartSec ?? 0,
+        clipEndSec:
+          rawVConfig.clipEndSec !== undefined
+            ? Math.max(0, Number(rawVConfig.clipEndSec) || 0)
+            : prevVConfig.clipEndSec ?? 0,
+      }
+    : prevVConfig;
+
+  const sanitizeVideoLibraryItem = (item: any) => {
+    const safeUrl = sanitizeEventMediaUrl(item?.url);
+    if (!safeUrl) return null;
+    return {
+      id: String(item?.id || `dvid-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`),
+      url: safeUrl,
+      posterUrl: sanitizeEventMediaUrl(item?.posterUrl),
+      title: String(item?.title || 'Dashboard Video').trim().slice(0, 100),
+      sizeBytes: item?.sizeBytes !== undefined ? Number(item.sizeBytes) : undefined,
+      durationSec: item?.durationSec !== undefined ? Number(item.durationSec) : undefined,
+      clipStartSec: item?.clipStartSec !== undefined ? Math.max(0, Number(item.clipStartSec) || 0) : 0,
+      clipEndSec: item?.clipEndSec !== undefined ? Math.max(0, Number(item.clipEndSec) || 0) : 0,
+      focusX: item?.focusX !== undefined ? Math.max(0, Math.min(100, Number(item.focusX) ?? 50)) : 50,
+      focusY: item?.focusY !== undefined ? Math.max(0, Math.min(100, Number(item.focusY) ?? 50)) : 50,
+      scale: item?.scale !== undefined ? Math.max(1, Math.min(2.5, Number(item.scale) || 1)) : 1,
+      fitMode: (item?.fitMode === 'contain' ? 'contain' : 'cover') as 'cover' | 'contain',
+      createdAt: String(item?.createdAt || new Date().toISOString()),
+      isActive: Boolean(item?.isActive),
+    };
+  };
+
   db.platformSettings = {
     ...db.platformSettings,
-    platformName: String(body.platformName || db.platformSettings.platformName).trim(),
-    tagline: String(body.tagline || db.platformSettings.tagline).trim(),
+    platformName: body.platformName !== undefined ? String(body.platformName).slice(0, 80) : db.platformSettings.platformName,
+    tagline: body.tagline !== undefined ? String(body.tagline).slice(0, 160) : db.platformSettings.tagline,
     currency: String(body.currency || db.platformSettings.currency).trim().slice(0, 8),
-    supportEmail: String(body.supportEmail || db.platformSettings.supportEmail).trim(),
-    supportPhone: String(body.supportPhone || db.platformSettings.supportPhone).trim(),
+    supportEmail: String(body.supportEmail ?? db.platformSettings.supportEmail).trim(),
+    supportPhone: String(body.supportPhone ?? db.platformSettings.supportPhone).trim(),
     allowMemoriesUploads: body.allowMemoriesUploads !== undefined ? Boolean(body.allowMemoriesUploads) : db.platformSettings.allowMemoriesUploads,
     requireVerificationToBuy: false,
     maintenanceMode: body.maintenanceMode !== undefined ? Boolean(body.maintenanceMode) : db.platformSettings.maintenanceMode,
@@ -4193,17 +4779,1107 @@ app.put('/api/admin/settings', requireAuth, requireAdmin, (req, res) => {
     enabledThemes: nextEnabledThemes,
     brandAccentColor: nextBrandAccent,
     brandLogoUrl: nextLogoUrl,
-    heroBannerMessage: body.heroBannerMessage !== undefined ? String(body.heroBannerMessage || '').trim().slice(0, 200) : (db.platformSettings.heroBannerMessage || ''),
+    heroBannerMessage: body.heroBannerMessage !== undefined ? String(body.heroBannerMessage || '').slice(0, 200) : (db.platformSettings.heroBannerMessage || ''),
+    dashboardCopy: nextDashboardCopy,
     dashboardVideoEnabled: body.dashboardVideoEnabled !== undefined ? Boolean(body.dashboardVideoEnabled) : (db.platformSettings.dashboardVideoEnabled ?? false),
     dashboardVideoUrl: body.dashboardVideoUrl !== undefined ? sanitizeEventMediaUrl(body.dashboardVideoUrl) : (db.platformSettings.dashboardVideoUrl || ''),
     dashboardVideoPosterUrl: body.dashboardVideoPosterUrl !== undefined ? sanitizeEventMediaUrl(body.dashboardVideoPosterUrl) : (db.platformSettings.dashboardVideoPosterUrl || ''),
-    dashboardVideoLibrary: Array.isArray(body.dashboardVideoLibrary) ? body.dashboardVideoLibrary : (db.platformSettings.dashboardVideoLibrary || []),
+    dashboardVideoConfig: nextDashboardVideoConfig,
+    dashboardVideoLibrary: Array.isArray(body.dashboardVideoLibrary)
+      ? body.dashboardVideoLibrary.map(sanitizeVideoLibraryItem).filter(Boolean)
+      : (db.platformSettings.dashboardVideoLibrary || []),
     updatedAt: new Date().toISOString(),
   };
   logActivity(admin.id, admin.fullName, 'SETTINGS_UPDATED', 'settings', 'platform', 'Updated platform configuration.');
   saveDatabaseSync();
   broadcastPacket({ type: 'settings:updated', settings: db.platformSettings });
   res.json({ settings: db.platformSettings });
+});
+
+app.delete('/api/admin/dashboard-videos/:id', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const list = Array.isArray(db.platformSettings.dashboardVideoLibrary)
+    ? db.platformSettings.dashboardVideoLibrary
+    : [];
+  const target = list.find((v) => v.id === req.params.id);
+  if (!target) {
+    return res.status(404).json({ error: 'Saved dashboard video not found.' });
+  }
+  const nextList = list.filter((v) => v.id !== req.params.id);
+  const wasPlaying = db.platformSettings.dashboardVideoUrl === target.url;
+  db.platformSettings.dashboardVideoLibrary = nextList;
+  if (wasPlaying) {
+    db.platformSettings.dashboardVideoUrl = '';
+    db.platformSettings.dashboardVideoEnabled = false;
+  }
+  db.platformSettings.updatedAt = new Date().toISOString();
+  logActivity(admin.id, admin.fullName, 'DASHBOARD_VIDEO_DELETED', 'settings', target.id, `Removed saved dashboard video "${target.title}".`);
+  saveDatabaseSync();
+  broadcastPacket({ type: 'settings:updated', settings: db.platformSettings });
+  res.json({ settings: db.platformSettings });
+});
+
+// ---------------------------------------------------------------------------
+// Growth, Personalization, Social Virality, Stories, Loyalty & Analytics Routes
+// ---------------------------------------------------------------------------
+app.post('/api/events/:id/view', (req, res) => {
+  const evt = idx.eventsById.get(req.params.id);
+  if (!evt) return res.status(404).json({ error: 'Event not found.' });
+  evt.viewsCount = Number(evt.viewsCount || 0) + 1;
+  saveDatabaseSync(false);
+  res.json({ viewsCount: evt.viewsCount });
+});
+
+app.post('/api/events/:id/share', shareRateLimiter, (req, res) => {
+  const evt = idx.eventsById.get(req.params.id);
+  if (!evt) return res.status(404).json({ error: 'Event not found.' });
+  evt.sharesCount = Number(evt.sharesCount || 0) + 1;
+  let pointsAwarded = 0;
+  const auth = getAuthenticatedUser(req);
+  if (auth?.user) {
+    if (!Array.isArray(evt.sharedByUserIds)) evt.sharedByUserIds = [];
+    if (!evt.sharedByUserIds.includes(auth.user.id)) {
+      evt.sharedByUserIds.push(auth.user.id);
+      awardLoyaltyPoints(auth.user.id, 5);
+      pointsAwarded = 5;
+      broadcastToUser(auth.user.id, { type: 'user:updated', user: cleanUser(auth.user) });
+    }
+  }
+  saveDatabaseSync();
+  broadcastEventChange('updated', evt);
+  res.json({ sharesCount: evt.sharesCount, pointsAwarded });
+});
+
+app.post('/api/user/wishlist/:eventId', requireAuth, (req, res) => {
+  const user = (req as any).user as StoredUser;
+  const evt = idx.eventsById.get(req.params.eventId);
+  if (!evt) return res.status(404).json({ error: 'Event not found.' });
+  if (!Array.isArray(user.savedEventIds)) user.savedEventIds = [];
+  const existingIdx = user.savedEventIds.indexOf(evt.id);
+  let saved = false;
+  if (existingIdx >= 0) {
+    user.savedEventIds.splice(existingIdx, 1);
+    evt.savesCount = Math.max(0, Number(evt.savesCount || 1) - 1);
+  } else {
+    user.savedEventIds.push(evt.id);
+    evt.savesCount = Number(evt.savesCount || 0) + 1;
+    saved = true;
+  }
+  saveDatabaseSync();
+  const cleaned = cleanUser(user);
+  broadcastToUser(user.id, { type: 'user:updated', user: cleaned });
+  broadcastEventChange('updated', evt);
+  res.json({ saved, savedEventIds: cleaned.savedEventIds, savesCount: evt.savesCount, user: cleaned });
+});
+
+app.post('/api/user/follow-organizer', requireAuth, (req, res) => {
+  const user = (req as any).user as StoredUser;
+  const organizerName = String(req.body?.organizerName || '').trim().slice(0, 120);
+  if (!organizerName) return res.status(400).json({ error: 'Organizer name is required.' });
+  if (!Array.isArray(user.followedOrganizers)) user.followedOrganizers = [];
+  const i = user.followedOrganizers.indexOf(organizerName);
+  let following = false;
+  if (i >= 0) {
+    user.followedOrganizers.splice(i, 1);
+  } else {
+    user.followedOrganizers.push(organizerName);
+    following = true;
+  }
+  saveDatabaseSync();
+  const cleaned = cleanUser(user);
+  broadcastToUser(user.id, { type: 'user:updated', user: cleaned });
+  res.json({ following, followedOrganizers: cleaned.followedOrganizers, user: cleaned });
+});
+
+app.put('/api/user/interests', requireAuth, (req, res) => {
+  const user = (req as any).user as StoredUser;
+  const raw = Array.isArray(req.body?.interests) ? req.body.interests : [];
+  user.interests = Array.from(
+    new Set(raw.map((s: unknown) => String(s || '').trim()).filter((s: string) => s.length > 0).slice(0, 15))
+  );
+  saveDatabaseSync();
+  const cleaned = cleanUser(user);
+  broadcastToUser(user.id, { type: 'user:updated', user: cleaned });
+  res.json({ interests: cleaned.interests, user: cleaned });
+});
+
+// ---------------------------------------------------------------------------
+// Sponsors & Advertising Center (Non-Destructive + Real Telemetry Engine)
+// ---------------------------------------------------------------------------
+const VALID_SPONSOR_TIERS = new Set(['title', 'presenting', 'gold', 'partner']);
+const VALID_SPONSOR_PLACEMENTS = new Set(['header_seal', 'footer_plate', 'both']);
+const VALID_SPONSOR_TARGET_MODES = new Set(['all', 'events', 'categories']);
+const VALID_AD_FORMATS = new Set(['landscape', 'portrait', 'square', 'banner', 'video', 'sponsored_card']);
+const VALID_AD_PLACEMENTS = new Set([
+  'dashboard_hero',
+  'dashboard_banner',
+  'explore_feed',
+  'explore_between',
+  'event_detail',
+  'memories_feed',
+  'search_results',
+  'category_page',
+  'notifications_area',
+  'offers_showcase',
+]);
+const VALID_AD_LABELS = new Set(['AD', 'SPONSORED', 'PROMOTED', 'SPONSORED BY']);
+
+function sanitizeDestinationUrl(val: unknown): string {
+  const s = String(val || '').trim().slice(0, 600);
+  if (!s) return '';
+  if (s.startsWith('/') || s.startsWith('#') || s.startsWith('https://') || s.startsWith('http://')) {
+    return s;
+  }
+  return '';
+}
+
+function getPublicSponsors() {
+  return [...(db.sponsors || [])]
+    .filter((s) => s.isActive !== false)
+    .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
+}
+
+function resolveSponsorsForTicket(eventId: string, category?: string) {
+  const active = getPublicSponsors();
+  const catLower = String(category || '').trim().toLowerCase();
+  return active
+    .filter((sp) => {
+      const mode = sp.targetMode || 'all';
+      if (mode === 'all') return true;
+      if (mode === 'events') {
+        return Array.isArray(sp.targetEventIds) && sp.targetEventIds.includes(eventId);
+      }
+      if (mode === 'categories') {
+        return (
+          catLower.length > 0 &&
+          Array.isArray(sp.targetCategories) &&
+          sp.targetCategories.some((c: string) => String(c).trim().toLowerCase() === catLower)
+        );
+      }
+      return false;
+    })
+    .slice(0, 4)
+    .map((sp) => ({
+      sponsorId: sp.id,
+      name: sp.name,
+      logoUrl: sp.logoUrl,
+      accentColor: sp.accentColor || '#F59E0B',
+      tier: sp.tier || 'partner',
+      placement: sp.placement || 'both',
+      tagline: sp.tagline || '',
+      promoOffer: sp.promoOffer || '',
+    }));
+}
+
+function syncEventSponsorSnapshots() {
+  for (const evt of db.events || []) {
+    evt.sponsors = resolveSponsorsForTicket(evt.id, evt.category);
+  }
+}
+
+function computeEffectiveAdStatus(ad: any): 'active' | 'paused' | 'scheduled' | 'ended' {
+  if (!ad) return 'paused';
+  if (ad.status === 'paused') return 'paused';
+  if (ad.status === 'ended') return 'ended';
+
+  const now = new Date();
+  const todayStr = now.toISOString().split('T')[0];
+  if (ad.startDate && todayStr < String(ad.startDate)) return 'scheduled';
+  if (ad.endDate && todayStr > String(ad.endDate)) return 'ended';
+
+  const impCap = Number(ad.impressionLimit || 0);
+  if (impCap > 0 && Number(ad.impressions || 0) >= impCap) return 'ended';
+
+  const clkCap = Number(ad.clickLimit || 0);
+  if (clkCap > 0 && Number(ad.clicks || 0) >= clkCap) return 'ended';
+
+  return 'active';
+}
+
+function withEffectiveAdStatus(ad: any) {
+  return {
+    ...ad,
+    status: computeEffectiveAdStatus(ad),
+  };
+}
+
+function isWithinDailyAdWindow(ad: any): boolean {
+  const startH = ad.dailyStartHour;
+  const endH = ad.dailyEndHour;
+  if (startH === undefined || endH === undefined || startH === null || endH === null) return true;
+  const h = new Date().getHours();
+  if (Number(startH) <= Number(endH)) {
+    return h >= Number(startH) && h <= Number(endH);
+  }
+  return h >= Number(startH) || h <= Number(endH);
+}
+
+function getDeliverableAds(placement?: string) {
+  return (db.ads || [])
+    .map(withEffectiveAdStatus)
+    .filter((ad) => {
+      if (ad.status !== 'active') return false;
+      if (!isWithinDailyAdWindow(ad)) return false;
+      if (placement && (!Array.isArray(ad.placements) || !ad.placements.includes(placement))) {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+
+function buildAdAnalyticsSummary() {
+  const ads = (db.ads || []).map(withEffectiveAdStatus);
+  const events = Array.isArray(db.adEvents) ? db.adEvents : [];
+  const pendingReports = (db.adReports || []).filter((r) => r.status === 'pending').length;
+
+  const uniqueByAd = new Map<string, Set<string>>();
+  const uniqueByPlacement = new Map<string, Set<string>>();
+  const placementStats = new Map<
+    string,
+    { placement: string; impressions: number; clicks: number; videoViews: number }
+  >();
+  const dayStats = new Map<string, { date: string; impressions: number; clicks: number; videoViews: number }>();
+
+  const globalUniqueViewers = new Set<string>();
+
+  for (const ev of events) {
+    const viewerKey = String(ev.viewerKey || ev.id);
+    const adId = String(ev.adId || '');
+    const placement = String(ev.placement || 'dashboard_banner');
+    const day = String(ev.day || String(ev.createdAt || '').slice(0, 10));
+
+    if (!uniqueByAd.has(adId)) uniqueByAd.set(adId, new Set());
+    if (!uniqueByPlacement.has(placement)) uniqueByPlacement.set(placement, new Set());
+
+    const pRow = placementStats.get(placement) || {
+      placement,
+      impressions: 0,
+      clicks: 0,
+      videoViews: 0,
+    };
+    const dRow = dayStats.get(day) || { date: day, impressions: 0, clicks: 0, videoViews: 0 };
+
+    if (ev.eventType === 'impression') {
+      globalUniqueViewers.add(viewerKey);
+      uniqueByAd.get(adId)!.add(viewerKey);
+      uniqueByPlacement.get(placement)!.add(viewerKey);
+      pRow.impressions += 1;
+      dRow.impressions += 1;
+    } else if (ev.eventType === 'click') {
+      pRow.clicks += 1;
+      dRow.clicks += 1;
+    } else if (ev.eventType === 'video_view') {
+      pRow.videoViews += 1;
+      dRow.videoViews += 1;
+    }
+
+    placementStats.set(placement, pRow);
+    if (day) dayStats.set(day, dRow);
+  }
+
+  let totalImpressions = 0;
+  let totalClicks = 0;
+  let totalVideoViews = 0;
+  let totalVideoCompletions = 0;
+  let totalBudget = 0;
+  let activeCampaigns = 0;
+
+  const advertiserMap = new Map<
+    string,
+    {
+      advertiserName: string;
+      campaignsCount: number;
+      impressions: number;
+      uniqueReach: number;
+      clicks: number;
+      totalBudget: number;
+      viewers: Set<string>;
+    }
+  >();
+
+  const byCampaign = ads.map((ad) => {
+    const imps = Number(ad.impressions || 0);
+    const clks = Number(ad.clicks || 0);
+    const vViews = Number(ad.videoViews || 0);
+    const vComps = Number(ad.videoCompletions || 0);
+    const reach = uniqueByAd.get(ad.id)?.size || Number(ad.uniqueReach || 0);
+    const budget = Number(ad.budgetAmount || 0);
+
+    totalImpressions += imps;
+    totalClicks += clks;
+    totalVideoViews += vViews;
+    totalVideoCompletions += vComps;
+    totalBudget += budget;
+    if (ad.status === 'active') activeCampaigns += 1;
+
+    const advName = ad.advertiserName || 'Partner Brand';
+    const advCur = advertiserMap.get(advName) || {
+      advertiserName: advName,
+      campaignsCount: 0,
+      impressions: 0,
+      uniqueReach: 0,
+      clicks: 0,
+      totalBudget: 0,
+      viewers: new Set<string>(),
+    };
+    advCur.campaignsCount += 1;
+    advCur.impressions += imps;
+    advCur.clicks += clks;
+    advCur.totalBudget += budget;
+    for (const v of uniqueByAd.get(ad.id) || []) advCur.viewers.add(v);
+    advertiserMap.set(advName, advCur);
+
+    return {
+      id: ad.id,
+      title: ad.title,
+      advertiserName: advName,
+      format: ad.format,
+      status: ad.status,
+      impressions: imps,
+      uniqueReach: reach,
+      clicks: clks,
+      ctr: imps > 0 ? Math.round((clks / imps) * 1000) / 10 : 0,
+      videoViews: vViews,
+      videoCompletions: vComps,
+      videoCompletionRate: vViews > 0 ? Math.round((vComps / vViews) * 1000) / 10 : 0,
+      budgetAmount: budget,
+      startDate: ad.startDate,
+      endDate: ad.endDate,
+    };
+  });
+
+  const byPlacement = Array.from(placementStats.values())
+    .map((p) => ({
+      placement: p.placement,
+      impressions: p.impressions,
+      uniqueReach: uniqueByPlacement.get(p.placement)?.size || 0,
+      clicks: p.clicks,
+      ctr: p.impressions > 0 ? Math.round((p.clicks / p.impressions) * 1000) / 10 : 0,
+      videoViews: p.videoViews,
+    }))
+    .sort((a, b) => b.impressions - a.impressions);
+
+  const byAdvertiser = Array.from(advertiserMap.values())
+    .map((a) => ({
+      advertiserName: a.advertiserName,
+      campaignsCount: a.campaignsCount,
+      impressions: a.impressions,
+      uniqueReach: a.viewers.size,
+      clicks: a.clicks,
+      ctr: a.impressions > 0 ? Math.round((a.clicks / a.impressions) * 1000) / 10 : 0,
+      totalBudget: a.totalBudget,
+    }))
+    .sort((a, b) => b.impressions - a.impressions);
+
+  const byDay = Array.from(dayStats.values())
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-14);
+
+  return {
+    totals: {
+      totalCampaigns: ads.length,
+      activeCampaigns,
+      impressions: totalImpressions,
+      uniqueReach: globalUniqueViewers.size,
+      clicks: totalClicks,
+      ctr: totalImpressions > 0 ? Math.round((totalClicks / totalImpressions) * 1000) / 10 : 0,
+      videoViews: totalVideoViews,
+      videoCompletions: totalVideoCompletions,
+      videoCompletionRate:
+        totalVideoViews > 0 ? Math.round((totalVideoCompletions / totalVideoViews) * 1000) / 10 : 0,
+      totalBudget,
+      pendingReports,
+    },
+    byCampaign,
+    byPlacement,
+    byAdvertiser,
+    byDay,
+  };
+}
+
+// Public & Authenticated Ad/Sponsor Delivery + Real Telemetry
+app.get('/api/sponsors', (_req, res) => {
+  res.json({ sponsors: getPublicSponsors() });
+});
+
+app.get('/api/ads', (req, res) => {
+  const placement = req.query.placement ? String(req.query.placement) : undefined;
+  res.json({ ads: getDeliverableAds(placement) });
+});
+
+app.post('/api/ads/:id/track', adTrackRateLimiter, (req, res) => {
+  const ad = (db.ads || []).find((a) => a.id === req.params.id);
+  if (!ad) return res.status(404).json({ error: 'Advertisement not found.' });
+
+  const eventType = String(req.body?.eventType || '').trim();
+  if (!['impression', 'click', 'video_view', 'video_complete'].includes(eventType)) {
+    return res.status(400).json({ error: 'Unsupported ad tracking event type.' });
+  }
+
+  const effStatusBefore = computeEffectiveAdStatus(ad);
+  if (effStatusBefore !== 'active') {
+    return res.json({ tracked: false, status: effStatusBefore });
+  }
+  if (eventType === 'impression' && !isWithinDailyAdWindow(ad)) {
+    return res.json({ tracked: false, status: effStatusBefore });
+  }
+
+  const rawPlacement = String(req.body?.placement || 'dashboard_banner').trim();
+  const placement = VALID_AD_PLACEMENTS.has(rawPlacement) ? rawPlacement : 'dashboard_banner';
+  const auth = getAuthenticatedUser(req);
+  const viewerSeed = auth?.user?.id || String(req.body?.sessionKey || req.ip || 'anon');
+  const viewerKey = sha256(`ad-viewer:${viewerSeed}`).slice(0, 16);
+
+  if (!Array.isArray(db.adEvents)) db.adEvents = [];
+  const nowIso = new Date().toISOString();
+  const today = nowIso.split('T')[0];
+
+  if (eventType === 'impression') {
+    ad.impressions = Number(ad.impressions || 0) + 1;
+    const seenBefore = db.adEvents.some(
+      (ev) => ev.adId === ad.id && ev.eventType === 'impression' && ev.viewerKey === viewerKey
+    );
+    if (!seenBefore) {
+      ad.uniqueReach = Number(ad.uniqueReach || 0) + 1;
+    }
+  } else if (eventType === 'click') {
+    ad.clicks = Number(ad.clicks || 0) + 1;
+  } else if (eventType === 'video_view') {
+    ad.videoViews = Number(ad.videoViews || 0) + 1;
+  } else if (eventType === 'video_complete') {
+    ad.videoCompletions = Number(ad.videoCompletions || 0) + 1;
+  }
+
+  db.adEvents.push({
+    id: 'adev-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    adId: ad.id,
+    eventType,
+    placement,
+    viewerKey,
+    day: today,
+    createdAt: nowIso,
+  });
+
+  // Cap raw granular telemetry log safely at 25,000 events while preserving aggregate counters on ad
+  if (db.adEvents.length > 25000) {
+    db.adEvents = db.adEvents.slice(-20000);
+  }
+
+  const nextEffective = computeEffectiveAdStatus(ad);
+  if (nextEffective !== ad.status) {
+    ad.status = nextEffective;
+    ad.updatedAt = nowIso;
+    broadcastPacket({ type: 'ads:updated', ads: getDeliverableAds() });
+  }
+
+  saveDatabaseSync(false);
+  res.json({
+    tracked: true,
+    impressions: ad.impressions || 0,
+    uniqueReach: ad.uniqueReach || 0,
+    clicks: ad.clicks || 0,
+    videoViews: ad.videoViews || 0,
+    videoCompletions: ad.videoCompletions || 0,
+    status: nextEffective,
+  });
+});
+
+app.post('/api/ads/:id/report', requireAuth, (req, res) => {
+  const user = (req as any).user as StoredUser;
+  const ad = (db.ads || []).find((a) => a.id === req.params.id);
+  if (!ad) return res.status(404).json({ error: 'Advertisement not found.' });
+
+  const reason = String(req.body?.reason || '').trim().slice(0, 300);
+  if (!reason || reason.length < 3) {
+    return res.status(400).json({ error: 'Please explain why you are reporting this advertisement.' });
+  }
+  const placement = String(req.body?.placement || 'feed').trim().slice(0, 60);
+
+  if (!Array.isArray(db.adReports)) db.adReports = [];
+  const report = {
+    id: 'adr-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    adId: ad.id,
+    adTitle: ad.title,
+    advertiserName: ad.advertiserName,
+    placement,
+    userId: user.id,
+    userName: user.fullName,
+    reason,
+    status: 'pending' as const,
+    createdAt: new Date().toISOString(),
+  };
+  db.adReports.unshift(report);
+  for (const adminUser of db.users.filter((u) => u.role === 'admin' && u.status === 'active')) {
+    createUserNotification(
+      adminUser.id,
+      `Ad Reported: ${ad.title}`,
+      `${user.fullName} reported "${ad.title}" (${ad.advertiserName}): ${reason}`,
+      'system',
+      report.id
+    );
+  }
+  logActivity(user.id, user.fullName, 'AD_REPORTED', 'ad', ad.id, `Reported ad "${ad.title}": ${reason}`);
+  saveDatabaseSync();
+  broadcastToAdmins({ type: 'ad-report:created', report });
+  res.status(201).json({ report });
+});
+
+// Admin Sponsors Management (Never alters historical issued ticket snapshots)
+app.get('/api/admin/sponsors', requireAuth, requireAdmin, (_req, res) => {
+  const sponsors = [...(db.sponsors || [])].sort(
+    (a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)
+  );
+  res.json({ sponsors });
+});
+
+app.post('/api/admin/sponsors', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const body = req.body || {};
+  const name = String(body.name || '').trim().slice(0, 90);
+  const logoUrl = sanitizeEventMediaUrl(body.logoUrl);
+  if (!name) return res.status(400).json({ error: 'Sponsor brand name is required.' });
+  if (!logoUrl) return res.status(400).json({ error: 'Please upload or provide a valid sponsor logo image.' });
+
+  const tier = VALID_SPONSOR_TIERS.has(body.tier) ? body.tier : 'partner';
+  const placement = VALID_SPONSOR_PLACEMENTS.has(body.placement) ? body.placement : 'both';
+  const targetMode = VALID_SPONSOR_TARGET_MODES.has(body.targetMode) ? body.targetMode : 'all';
+  const accentColor = sanitizeHexColor(body.accentColor) || '#F59E0B';
+  const nowIso = new Date().toISOString();
+
+  if (!Array.isArray(db.sponsors)) db.sponsors = [];
+  const sponsor = {
+    id: 'spn-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    name,
+    logoUrl,
+    accentColor,
+    tier,
+    placement,
+    tagline: String(body.tagline || '').trim().slice(0, 120),
+    promoOffer: String(body.promoOffer || '').trim().slice(0, 140),
+    websiteUrl: sanitizeDestinationUrl(body.websiteUrl),
+    targetMode,
+    targetEventIds: Array.isArray(body.targetEventIds)
+      ? body.targetEventIds.map((x: unknown) => String(x)).filter(Boolean)
+      : [],
+    targetCategories: Array.isArray(body.targetCategories)
+      ? body.targetCategories.map((x: unknown) => String(x)).filter(Boolean)
+      : [],
+    isActive: body.isActive !== false,
+    sortOrder: Number(body.sortOrder ?? db.sponsors.length + 1),
+    createdBy: admin.id,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+
+  db.sponsors.push(sponsor);
+  syncEventSponsorSnapshots();
+  logActivity(admin.id, admin.fullName, 'SPONSOR_CREATED', 'sponsor', sponsor.id, `Added ticket sponsor "${sponsor.name}" (${sponsor.tier}).`);
+  saveDatabaseSync();
+  broadcastPacket({ type: 'sponsors:updated', sponsors: getPublicSponsors() });
+  res.status(201).json({ sponsor });
+});
+
+app.put('/api/admin/sponsors/:id', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const sponsor = (db.sponsors || []).find((s) => s.id === req.params.id);
+  if (!sponsor) return res.status(404).json({ error: 'Sponsor not found.' });
+
+  const body = req.body || {};
+  if (body.name !== undefined) {
+    const cleanName = String(body.name || '').trim().slice(0, 90);
+    if (!cleanName) return res.status(400).json({ error: 'Sponsor name cannot be empty.' });
+    sponsor.name = cleanName;
+  }
+  if (body.logoUrl !== undefined) {
+    const safeLogo = sanitizeEventMediaUrl(body.logoUrl);
+    if (!safeLogo) return res.status(400).json({ error: 'Valid sponsor logo URL is required.' });
+    sponsor.logoUrl = safeLogo;
+  }
+  if (body.accentColor !== undefined) {
+    sponsor.accentColor = sanitizeHexColor(body.accentColor) || sponsor.accentColor || '#F59E0B';
+  }
+  if (body.tier !== undefined && VALID_SPONSOR_TIERS.has(body.tier)) sponsor.tier = body.tier;
+  if (body.placement !== undefined && VALID_SPONSOR_PLACEMENTS.has(body.placement)) sponsor.placement = body.placement;
+  if (body.targetMode !== undefined && VALID_SPONSOR_TARGET_MODES.has(body.targetMode)) sponsor.targetMode = body.targetMode;
+  if (body.tagline !== undefined) sponsor.tagline = String(body.tagline || '').trim().slice(0, 120);
+  if (body.promoOffer !== undefined) sponsor.promoOffer = String(body.promoOffer || '').trim().slice(0, 140);
+  if (body.websiteUrl !== undefined) sponsor.websiteUrl = sanitizeDestinationUrl(body.websiteUrl);
+  if (Array.isArray(body.targetEventIds)) {
+    sponsor.targetEventIds = body.targetEventIds.map((x: unknown) => String(x)).filter(Boolean);
+  }
+  if (Array.isArray(body.targetCategories)) {
+    sponsor.targetCategories = body.targetCategories.map((x: unknown) => String(x)).filter(Boolean);
+  }
+  if (body.isActive !== undefined) sponsor.isActive = Boolean(body.isActive);
+  if (body.sortOrder !== undefined) sponsor.sortOrder = Number(body.sortOrder || 0);
+  sponsor.updatedAt = new Date().toISOString();
+
+  syncEventSponsorSnapshots();
+  logActivity(admin.id, admin.fullName, 'SPONSOR_UPDATED', 'sponsor', sponsor.id, `Updated sponsor "${sponsor.name}" (previously issued tickets remain unchanged).`);
+  saveDatabaseSync();
+  broadcastPacket({ type: 'sponsors:updated', sponsors: getPublicSponsors() });
+  res.json({ sponsor });
+});
+
+app.delete('/api/admin/sponsors/:id', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const list = db.sponsors || [];
+  const i = list.findIndex((s) => s.id === req.params.id);
+  if (i === -1) return res.status(404).json({ error: 'Sponsor not found.' });
+  const [removed] = list.splice(i, 1);
+  syncEventSponsorSnapshots();
+  logActivity(admin.id, admin.fullName, 'SPONSOR_DELETED', 'sponsor', removed.id, `Removed sponsor "${removed.name}" (historical ticket passes preserved).`);
+  saveDatabaseSync();
+  broadcastPacket({ type: 'sponsors:updated', sponsors: getPublicSponsors() });
+  res.json({ success: true });
+});
+
+// Admin Advertising Center CRUD, Status & Real Analytics
+app.get('/api/admin/ads', requireAuth, requireAdmin, (_req, res) => {
+  const ads = [...(db.ads || [])]
+    .map(withEffectiveAdStatus)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  res.json({ ads });
+});
+
+app.post('/api/admin/ads', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const body = req.body || {};
+  const advertiserName = String(body.advertiserName || '').trim().slice(0, 90);
+  const title = String(body.title || '').trim().slice(0, 120);
+  const headline = String(body.headline || '').trim().slice(0, 140);
+  const description = String(body.description || '').trim().slice(0, 320);
+  const ctaLabel = String(body.ctaLabel || 'Learn More').trim().slice(0, 40) || 'Learn More';
+  const linkedEventId = body.linkedEventId ? String(body.linkedEventId).trim() : '';
+  const destinationUrl =
+    sanitizeDestinationUrl(body.destinationUrl) ||
+    (linkedEventId ? `#/explore?event=${encodeURIComponent(linkedEventId)}` : '');
+
+  const format = VALID_AD_FORMATS.has(body.format) ? body.format : 'landscape';
+  const mediaType = format === 'video' || body.mediaType === 'video' ? 'video' : 'image';
+  const mediaUrl = sanitizeEventMediaUrl(body.mediaUrl);
+  const posterUrl = sanitizeEventMediaUrl(body.posterUrl);
+  const brandLogoUrl = sanitizeEventMediaUrl(body.brandLogoUrl);
+
+  if (!advertiserName || !title || !headline) {
+    return res.status(400).json({ error: 'Advertiser brand name, campaign title, and headline are required.' });
+  }
+  if (!mediaUrl) {
+    return res.status(400).json({ error: 'Please upload or provide valid advertisement media (image or video).' });
+  }
+  if (!destinationUrl) {
+    return res.status(400).json({ error: 'Please provide a destination URL or select a promoted event.' });
+  }
+
+  const placements = (Array.isArray(body.placements) ? body.placements : [])
+    .map((p: unknown) => String(p))
+    .filter((p: string) => VALID_AD_PLACEMENTS.has(p));
+  if (placements.length === 0) {
+    return res.status(400).json({ error: 'Select at least one advertising placement.' });
+  }
+
+  const startDate = String(body.startDate || new Date().toISOString().split('T')[0]).trim();
+  const endDate = String(body.endDate || addDaysIso(30)).trim();
+  if (endDate < startDate) {
+    return res.status(400).json({ error: 'Campaign end date cannot be earlier than start date.' });
+  }
+
+  const labelType = VALID_AD_LABELS.has(body.labelType) ? body.labelType : 'SPONSORED';
+  const manualStatus = body.status === 'paused' ? 'paused' : 'active';
+  const nowIso = new Date().toISOString();
+
+  if (!Array.isArray(db.ads)) db.ads = [];
+  const ad: any = {
+    id: 'ad-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    advertiserName,
+    advertiserContact: String(body.advertiserContact || '').trim().slice(0, 120),
+    brandLogoUrl,
+    accentColor: sanitizeHexColor(body.accentColor) || '#F59E0B',
+    title,
+    headline,
+    description,
+    ctaLabel,
+    destinationUrl,
+    linkedEventId,
+    format,
+    mediaType,
+    mediaUrl,
+    posterUrl,
+    placements,
+    labelType,
+    startDate,
+    endDate,
+    dailyStartHour: body.dailyStartHour !== undefined && body.dailyStartHour !== '' ? Math.max(0, Math.min(23, Number(body.dailyStartHour))) : undefined,
+    dailyEndHour: body.dailyEndHour !== undefined && body.dailyEndHour !== '' ? Math.max(0, Math.min(23, Number(body.dailyEndHour))) : undefined,
+    status: manualStatus,
+    impressionLimit: body.impressionLimit ? Math.max(0, Number(body.impressionLimit)) : undefined,
+    clickLimit: body.clickLimit ? Math.max(0, Number(body.clickLimit)) : undefined,
+    budgetAmount: body.budgetAmount ? Math.max(0, Number(body.budgetAmount)) : 0,
+    budgetCurrency: String(body.budgetCurrency || db.platformSettings.currency || 'ETB').slice(0, 8),
+    impressions: 0,
+    uniqueReach: 0,
+    clicks: 0,
+    videoViews: 0,
+    videoCompletions: 0,
+    createdBy: admin.id,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  ad.status = computeEffectiveAdStatus(ad);
+
+  db.ads.unshift(ad);
+  logActivity(admin.id, admin.fullName, 'AD_CAMPAIGN_CREATED', 'ad', ad.id, `Published "${ad.title}" for ${ad.advertiserName}.`);
+  saveDatabaseSync();
+  broadcastPacket({ type: 'ads:updated', ads: getDeliverableAds() });
+  res.status(201).json({ ad });
+});
+
+app.put('/api/admin/ads/:id', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const ad = (db.ads || []).find((a) => a.id === req.params.id);
+  if (!ad) return res.status(404).json({ error: 'Ad campaign not found.' });
+
+  const body = req.body || {};
+  if (body.advertiserName !== undefined) ad.advertiserName = String(body.advertiserName || '').trim().slice(0, 90) || ad.advertiserName;
+  if (body.advertiserContact !== undefined) ad.advertiserContact = String(body.advertiserContact || '').trim().slice(0, 120);
+  if (body.brandLogoUrl !== undefined) ad.brandLogoUrl = sanitizeEventMediaUrl(body.brandLogoUrl);
+  if (body.accentColor !== undefined) ad.accentColor = sanitizeHexColor(body.accentColor) || ad.accentColor || '#F59E0B';
+  if (body.title !== undefined) ad.title = String(body.title || '').trim().slice(0, 120) || ad.title;
+  if (body.headline !== undefined) ad.headline = String(body.headline || '').trim().slice(0, 140) || ad.headline;
+  if (body.description !== undefined) ad.description = String(body.description || '').trim().slice(0, 320);
+  if (body.ctaLabel !== undefined) ad.ctaLabel = String(body.ctaLabel || 'Learn More').trim().slice(0, 40) || 'Learn More';
+  if (body.linkedEventId !== undefined) ad.linkedEventId = String(body.linkedEventId || '').trim();
+  if (body.destinationUrl !== undefined) {
+    const dest = sanitizeDestinationUrl(body.destinationUrl);
+    if (!dest && !ad.linkedEventId) {
+      return res.status(400).json({ error: 'Valid destination URL or linked event is required.' });
+    }
+    ad.destinationUrl = dest || `#/explore?event=${encodeURIComponent(ad.linkedEventId)}`;
+  }
+  if (body.format !== undefined && VALID_AD_FORMATS.has(body.format)) ad.format = body.format;
+  if (body.mediaType !== undefined) ad.mediaType = body.mediaType === 'video' ? 'video' : 'image';
+  if (body.mediaUrl !== undefined) {
+    const safeM = sanitizeEventMediaUrl(body.mediaUrl);
+    if (!safeM) return res.status(400).json({ error: 'Valid advertisement media URL is required.' });
+    ad.mediaUrl = safeM;
+  }
+  if (body.posterUrl !== undefined) ad.posterUrl = sanitizeEventMediaUrl(body.posterUrl);
+  if (Array.isArray(body.placements)) {
+    const cleanedP = body.placements.map((p: unknown) => String(p)).filter((p: string) => VALID_AD_PLACEMENTS.has(p));
+    if (cleanedP.length === 0) return res.status(400).json({ error: 'At least one placement must be selected.' });
+    ad.placements = cleanedP;
+  }
+  if (body.labelType !== undefined && VALID_AD_LABELS.has(body.labelType)) ad.labelType = body.labelType;
+  if (body.startDate !== undefined) ad.startDate = String(body.startDate || '').trim() || ad.startDate;
+  if (body.endDate !== undefined) ad.endDate = String(body.endDate || '').trim() || ad.endDate;
+  if (ad.endDate < ad.startDate) {
+    return res.status(400).json({ error: 'End date cannot be earlier than start date.' });
+  }
+  if (body.dailyStartHour !== undefined) {
+    ad.dailyStartHour = body.dailyStartHour === '' || body.dailyStartHour === null ? undefined : Math.max(0, Math.min(23, Number(body.dailyStartHour)));
+  }
+  if (body.dailyEndHour !== undefined) {
+    ad.dailyEndHour = body.dailyEndHour === '' || body.dailyEndHour === null ? undefined : Math.max(0, Math.min(23, Number(body.dailyEndHour)));
+  }
+  if (body.impressionLimit !== undefined) {
+    ad.impressionLimit = body.impressionLimit ? Math.max(0, Number(body.impressionLimit)) : undefined;
+  }
+  if (body.clickLimit !== undefined) {
+    ad.clickLimit = body.clickLimit ? Math.max(0, Number(body.clickLimit)) : undefined;
+  }
+  if (body.budgetAmount !== undefined) ad.budgetAmount = Math.max(0, Number(body.budgetAmount || 0));
+  if (body.status !== undefined && ['active', 'paused', 'scheduled', 'ended'].includes(body.status)) {
+    ad.status = body.status;
+  }
+  ad.status = computeEffectiveAdStatus(ad);
+  ad.updatedAt = new Date().toISOString();
+
+  logActivity(admin.id, admin.fullName, 'AD_CAMPAIGN_UPDATED', 'ad', ad.id, `Updated ad campaign "${ad.title}".`);
+  saveDatabaseSync();
+  broadcastPacket({ type: 'ads:updated', ads: getDeliverableAds() });
+  res.json({ ad });
+});
+
+app.patch('/api/admin/ads/:id/status', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const ad = (db.ads || []).find((a) => a.id === req.params.id);
+  if (!ad) return res.status(404).json({ error: 'Ad campaign not found.' });
+
+  const requested = String(req.body?.status || '').trim();
+  if (!['active', 'paused', 'ended'].includes(requested)) {
+    return res.status(400).json({ error: 'Status must be active, paused, or ended.' });
+  }
+  ad.status = requested;
+  if (requested === 'active') {
+    ad.status = computeEffectiveAdStatus({ ...ad, status: 'active' });
+  }
+  ad.updatedAt = new Date().toISOString();
+  logActivity(admin.id, admin.fullName, 'AD_STATUS_CHANGED', 'ad', ad.id, `Set "${ad.title}" status to ${ad.status}.`);
+  saveDatabaseSync();
+  broadcastPacket({ type: 'ads:updated', ads: getDeliverableAds() });
+  res.json({ ad });
+});
+
+app.delete('/api/admin/ads/:id', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const list = db.ads || [];
+  const i = list.findIndex((a) => a.id === req.params.id);
+  if (i === -1) return res.status(404).json({ error: 'Ad campaign not found.' });
+  const [removed] = list.splice(i, 1);
+  logActivity(admin.id, admin.fullName, 'AD_CAMPAIGN_DELETED', 'ad', removed.id, `Deleted ad campaign "${removed.title}".`);
+  saveDatabaseSync();
+  broadcastPacket({ type: 'ads:updated', ads: getDeliverableAds() });
+  res.json({ success: true });
+});
+
+app.get('/api/admin/ads/analytics', requireAuth, requireAdmin, (_req, res) => {
+  res.json(buildAdAnalyticsSummary());
+});
+
+app.get('/api/admin/ad-reports', requireAuth, requireAdmin, (_req, res) => {
+  const reports = [...(db.adReports || [])].sort((a, b) =>
+    String(b.createdAt).localeCompare(String(a.createdAt))
+  );
+  res.json({ reports });
+});
+
+app.put('/api/admin/ad-reports/:id', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const report = (db.adReports || []).find((r) => r.id === req.params.id);
+  if (!report) return res.status(404).json({ error: 'Ad report not found.' });
+
+  const action = String(req.body?.action || '').trim();
+  if (!['dismiss', 'pause_ad', 'review'].includes(action)) {
+    return res.status(400).json({ error: 'Action must be dismiss, pause_ad, or review.' });
+  }
+  const nowIso = new Date().toISOString();
+  report.status = action === 'dismiss' ? 'dismissed' : 'reviewed';
+  report.reviewedAt = nowIso;
+  report.reviewedBy = admin.fullName;
+
+  if (action === 'pause_ad') {
+    const ad = (db.ads || []).find((a) => a.id === report.adId);
+    if (ad) {
+      ad.status = 'paused';
+      ad.updatedAt = nowIso;
+      broadcastPacket({ type: 'ads:updated', ads: getDeliverableAds() });
+    }
+  }
+  logActivity(admin.id, admin.fullName, 'AD_REPORT_HANDLED', 'ad_report', report.id, `Action "${action}" applied to report for "${report.adTitle}".`);
+  saveDatabaseSync();
+  res.json({ report });
+});
+
+app.get('/api/admin/growth-analytics', requireAuth, requireAdmin, (_req, res) => {
+  const now = Date.now();
+  const dayMs = 86400000;
+  let dau = 0;
+  let wau = 0;
+  let mau = 0;
+  let referralSignups = 0;
+
+  for (const u of db.users) {
+    const lastMs = Date.parse(u.lastActiveAt || u.createdAt || '');
+    if (!isNaN(lastMs)) {
+      const age = now - lastMs;
+      if (age <= dayMs) dau += 1;
+      if (age <= 7 * dayMs) wau += 1;
+      if (age <= 30 * dayMs) mau += 1;
+    }
+    if (u.referredByUserId) referralSignups += 1;
+  }
+
+  const approvedOrders = db.orders.filter((o) => o.status === 'approved');
+  const buyerOrderCounts = new Map<string, number>();
+  let referralConversions = 0;
+  for (const o of approvedOrders) {
+    buyerOrderCounts.set(o.userId, (buyerOrderCounts.get(o.userId) || 0) + 1);
+    const buyer = idx.usersById.get(o.userId);
+    if (buyer?.referredByUserId) referralConversions += 1;
+  }
+  const totalBuyers = buyerOrderCounts.size;
+  const repeatBuyers = Array.from(buyerOrderCounts.values()).filter((c) => c >= 2).length;
+  const repeatBuyerRate = totalBuyers > 0 ? Math.round((repeatBuyers / totalBuyers) * 100) : 0;
+
+  let totalEventViews = 0;
+  let totalEventShares = 0;
+  let totalSavedEvents = 0;
+  let estimatedCommissionRevenue = 0;
+
+  const orgMap = new Map<string, { organizerName: string; eventsCount: number; ticketsSold: number; followers: number; revenue: number }>();
+  const followerCounts = new Map<string, number>();
+  for (const u of db.users) {
+    for (const org of u.followedOrganizers || []) {
+      followerCounts.set(org, (followerCounts.get(org) || 0) + 1);
+    }
+  }
+
+  const topEvents = db.events.map((e) => {
+    const views = Number(e.viewsCount || 0);
+    const shares = Number(e.sharesCount || 0);
+    const saves = Number(e.savesCount || 0);
+    const sold = Number(e.soldTickets || 0);
+    totalEventViews += views;
+    totalEventShares += shares;
+    totalSavedEvents += saves;
+
+    const evtRevenue = approvedOrders
+      .filter((o) => o.eventId === e.id)
+      .reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+    const feePct = Number(e.serviceFeePercent || 0);
+    estimatedCommissionRevenue += Math.round((evtRevenue * feePct) / 100);
+
+    const orgName = e.organizerName || 'TEAM DYNAMIC';
+    const curOrg = orgMap.get(orgName) || {
+      organizerName: orgName,
+      eventsCount: 0,
+      ticketsSold: 0,
+      followers: followerCounts.get(orgName) || 0,
+      revenue: 0,
+    };
+    curOrg.eventsCount += 1;
+    curOrg.ticketsSold += sold;
+    curOrg.revenue += evtRevenue;
+    orgMap.set(orgName, curOrg);
+
+    return {
+      id: e.id,
+      title: e.title,
+      category: e.category,
+      views,
+      saves,
+      shares,
+      sold,
+      conversionRate: views > 0 ? Math.round((sold / views) * 1000) / 10 : 0,
+    };
+  });
+
+  topEvents.sort((a, b) => (b.sold * 3 + b.views) - (a.sold * 3 + a.views));
+  const topOrganizers = Array.from(orgMap.values()).sort((a, b) => b.revenue - a.revenue || b.ticketsSold - a.ticketsSold);
+
+  const loyaltyLeaderboard = [...db.users]
+    .map((u) => {
+      const pts = Number(u.loyaltyPoints || 0);
+      const tier = pts >= 1000 ? 'VIP Patron' : pts >= 500 ? 'Gold Circle' : pts >= 150 ? 'Insider' : 'Member';
+      return {
+        userId: u.id,
+        fullName: u.fullName,
+        username: u.username,
+        points: pts,
+        tier,
+        referrals: Number(u.referralCount || 0),
+      };
+    })
+    .sort((a, b) => b.points - a.points)
+    .slice(0, 10);
+
+  const viewToOrderConversionRate =
+    totalEventViews > 0 ? Math.round((approvedOrders.length / totalEventViews) * 1000) / 10 : 0;
+
+  const activeAdsCount = (db.ads || []).filter((a) => computeEffectiveAdStatus(a) === 'active').length;
+  const totalAdImpressions = (db.ads || []).reduce((s, a) => s + Number(a.impressions || 0), 0);
+
+  res.json({
+    dau,
+    wau,
+    mau,
+    totalRegistrations: db.users.length,
+    repeatBuyerRate,
+    totalEventViews,
+    totalEventShares,
+    totalSavedEvents,
+    viewToOrderConversionRate,
+    referralConversions,
+    referralSignups,
+    activeAdsCount,
+    totalAdImpressions,
+    campaignsSent: (db.campaigns || []).length,
+    estimatedCommissionRevenue,
+    topEvents: topEvents.slice(0, 8),
+    topOrganizers: topOrganizers.slice(0, 6),
+    loyaltyLeaderboard,
+  });
+});
+
+app.get('/api/admin/campaigns', requireAuth, requireAdmin, (_req, res) => {
+  const campaigns = [...(db.campaigns || [])].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  res.json({ campaigns });
+});
+
+app.post('/api/admin/campaigns', requireAuth, requireAdmin, (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const { title, type, targetSegment, targetInterests, subject, message, promoEventId } = req.body || {};
+  if (!title || !subject || !message) {
+    return res.status(400).json({ error: 'Campaign title, subject, and message are required.' });
+  }
+
+  const seg = ['all', 'interests', 'inactive', 'ticket-holders', 'high-loyalty'].includes(targetSegment)
+    ? targetSegment
+    : 'all';
+  const interestList: string[] = Array.isArray(targetInterests) ? targetInterests.map((s: unknown) => String(s)) : [];
+  const promoEvt = promoEventId ? idx.eventsById.get(String(promoEventId)) : undefined;
+
+  const weekAgoMs = Date.now() - 7 * 86400000;
+  const ticketHolderIds = new Set(db.tickets.filter((t) => t.status !== 'cancelled').map((t) => t.userId));
+
+  const recipients = db.users.filter((u) => {
+    if (u.status !== 'active') return false;
+    if (seg === 'all') return true;
+    if (seg === 'ticket-holders') return ticketHolderIds.has(u.id);
+    if (seg === 'high-loyalty') return Number(u.loyaltyPoints || 0) >= 150;
+    if (seg === 'inactive') {
+      const lastMs = Date.parse(u.lastActiveAt || u.createdAt || '');
+      return !isNaN(lastMs) && lastMs < weekAgoMs;
+    }
+    if (seg === 'interests') {
+      if (interestList.length === 0) return (u.interests || []).length > 0;
+      return (u.interests || []).some((i) => interestList.includes(i));
+    }
+    return true;
+  });
+
+  const nowIso = new Date().toISOString();
+  const campaign = {
+    id: 'cmp-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    title: String(title).trim().slice(0, 120),
+    type: ['launch', 'early-bird', 'reminder', 'referral', 'loyalty', 're-engagement'].includes(type) ? type : 'launch',
+    targetSegment: seg,
+    targetInterests: interestList,
+    subject: String(subject).trim().slice(0, 160),
+    message: String(message).trim().slice(0, 1500),
+    promoEventId: promoEvt?.id,
+    promoEventTitle: promoEvt?.title,
+    sentCount: recipients.length,
+    status: 'sent' as const,
+    createdBy: admin.id,
+    createdByName: admin.fullName,
+    createdAt: nowIso,
+  };
+
+  if (!Array.isArray(db.campaigns)) db.campaigns = [];
+  db.campaigns.unshift(campaign);
+
+  for (const r of recipients) {
+    createUserNotification(
+      r.id,
+      campaign.subject,
+      campaign.message,
+      promoEvt ? 'event' : 'announcement',
+      promoEvt?.id || campaign.id
+    );
+  }
+
+  logActivity(
+    admin.id,
+    admin.fullName,
+    'CAMPAIGN_LAUNCHED',
+    'campaign',
+    campaign.id,
+    `Sent "${campaign.title}" (${campaign.targetSegment}) to ${recipients.length} member(s).`
+  );
+  saveDatabaseSync();
+  res.status(201).json({ campaign, recipientCount: recipients.length });
 });
 
 // ---------------------------------------------------------------------------
@@ -4353,6 +6029,31 @@ async function startServer() {
   }
 
   fs.mkdirSync(UPLOADS_ROOT, { recursive: true });
+  // Restrict private payment receipts (/uploads/proofs/*) to the submitting user or administrators
+  app.use('/uploads/proofs', (req, res, next) => {
+    const authResult = getAuthenticatedUser(req);
+    if (!authResult || authResult.user.status === 'suspended') {
+      return res.status(401).json({ error: 'Authentication required to view payment proofs.' });
+    }
+    const relPath = String(req.path || '').replace(/^\/+/, '');
+    if (!relPath || relPath.includes('..') || relPath.includes('/') || relPath.includes('\\')) {
+      return res.status(403).json({ error: 'Invalid payment proof path.' });
+    }
+    if (authResult.user.role !== 'admin') {
+      const targetUrl = `/uploads/proofs/${relPath}`;
+      const isOwner = db.orders.some(
+        (o) =>
+          o.userId === authResult.user.id &&
+          String(o.proofUrl || '').trim() === targetUrl
+      );
+      if (!isOwner) {
+        return res.status(403).json({ error: 'Access denied to another member payment proof.' });
+      }
+    }
+    res.setHeader('Cache-Control', 'private, no-store');
+    next();
+  });
+
   app.use('/uploads', express.static(UPLOADS_ROOT, { acceptRanges: true, maxAge: '7d', immutable: true }));
   if (fs.existsSync(STORAGE_PATHS.legacyUploadsDir)) {
     app.use('/uploads', express.static(STORAGE_PATHS.legacyUploadsDir, { acceptRanges: true, maxAge: '7d' }));
@@ -4411,6 +6112,7 @@ async function startServer() {
   }
 
   const httpServer = http.createServer(app);
+  httpServer.requestTimeout = 30 * 60 * 1000;
   const wss = new WebSocketServer({ noServer: true, perMessageDeflate: false });
 
   httpServer.on('upgrade', (req, socket, head) => {

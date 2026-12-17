@@ -7,16 +7,15 @@ import {
   Compass,
   Home,
   LogOut,
-  Moon,
   Settings as SettingsIcon,
   ShieldCheck,
-  Sun,
   Ticket,
   User as UserIcon,
   WifiOff,
   Wrench,
 } from 'lucide-react';
 import {
+  AdCampaignItem,
   AdminTabId,
   Announcement,
   AppNotification,
@@ -26,6 +25,7 @@ import {
   EventMemory,
   PaymentMethod,
   PlatformSettings,
+  SponsorItem,
   ThemePresetId,
   TicketOrder,
   User,
@@ -37,6 +37,8 @@ import { resolveMediaUrl } from './lib/media';
 import { BrandMark } from './components/BrandMark';
 import { AuthGate } from './components/AuthGate';
 import { ToastMessage, ToastStack } from './components/ToastBanner';
+import { AmbientBackdrop } from './components/AmbientBackdrop';
+import { muteAllMemoryVideos } from './components/MemoryVideoPlayer';
 import { EASE_SMOOTH } from './components/MotionPrimitives';
 import { UserDashboardView } from './views/UserDashboardView';
 import {
@@ -106,6 +108,18 @@ const DEFAULT_SETTINGS: PlatformSettings = {
   brandAccentColor: '',
   brandLogoUrl: '',
   heroBannerMessage: '',
+  dashboardCopy: {},
+  dashboardVideoConfig: {
+    heightPreset: 'standard',
+    customHeightPx: 300,
+    fitMode: 'cover',
+    scale: 1,
+    focusX: 50,
+    focusY: 50,
+    opacity: 0.72,
+    clipStartSec: 0,
+    clipEndSec: 0,
+  },
   updatedAt: new Date().toISOString(),
 };
 
@@ -163,6 +177,8 @@ export function App() {
     initialPublic.current.paymentMethods || []
   );
   const [memories, setMemories] = useState<EventMemory[]>([]);
+  const [ads, setAds] = useState<AdCampaignItem[]>([]);
+  const [sponsors, setSponsors] = useState<SponsorItem[]>([]);
   const [hasMoreMemories, setHasMoreMemories] = useState(false);
   const [orders, setOrders] = useState<TicketOrder[]>([]);
   const [tickets, setTickets] = useState<DigitalTicket[]>([]);
@@ -437,6 +453,8 @@ export function App() {
         if (Array.isArray(data.categories)) setCategories(data.categories);
         setPaymentMethods(data.paymentMethods);
         setMemories(data.memories);
+        if (Array.isArray(data.ads)) setAds(data.ads);
+        if (Array.isArray(data.sponsors)) setSponsors(data.sponsors);
         setHasMoreMemories(Boolean(data.hasMoreMemories));
         setOrders(data.orders);
         setTickets(data.tickets);
@@ -653,6 +671,30 @@ export function App() {
           const id = packet.memoryId as string | undefined;
           if (!id) break;
           setMemories((prev) => prev.filter((m) => m.id !== id));
+          break;
+        }
+
+        case 'ads:updated': {
+          if (Array.isArray(packet.ads)) {
+            setAds(packet.ads);
+          } else {
+            api
+              .getPublicAds()
+              .then((res) => setAds(res.ads || []))
+              .catch(() => {});
+          }
+          break;
+        }
+
+        case 'sponsors:updated': {
+          if (Array.isArray(packet.sponsors)) {
+            setSponsors(packet.sponsors);
+          } else {
+            api
+              .getPublicSponsors()
+              .then((res) => setSponsors(res.sponsors || []))
+              .catch(() => {});
+          }
           break;
         }
 
@@ -930,6 +972,10 @@ export function App() {
       ? events.find((e) => e.id === route.eventId) || null
       : null;
 
+  useEffect(() => {
+    muteAllMemoryVideos();
+  }, [route.mode, route.tab, activeTab, selectedEvent?.id]);
+
   const previousStackRoute =
     historyCount > 1 ? historyStackRef.current[historyCount - 2] : undefined;
   const backLabel = previousStackRoute ? getRouteLabel(previousStackRoute) : undefined;
@@ -970,7 +1016,8 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-[100dvh] de-canvas flex flex-col">
+      <div className="min-h-[100dvh] de-canvas flex flex-col relative">
+        <AmbientBackdrop />
         <ToastStack toasts={toasts} onDismiss={dismissToast} />
 
         {showConnectivityBanner && (
@@ -1313,8 +1360,11 @@ export function App() {
                           orders={orders}
                           tickets={tickets}
                           memories={memories}
+                          ads={ads}
+                          sponsors={sponsors}
                           notifications={notifications}
                           announcements={announcements}
+                          isAuthenticated={Boolean(currentUser)}
                           onSelectEvent={handleSelectEvent}
                           onNavigateTab={handleNavigateTab}
                           onOpenAdmin={
@@ -1322,6 +1372,8 @@ export function App() {
                               ? () => navigateTo({ mode: 'admin', tab: 'overview' })
                               : undefined
                           }
+                          onUserUpdated={(updated) => setCurrentUser(updated)}
+                          onToast={pushToast}
                         />
                       )}
 
@@ -1332,6 +1384,8 @@ export function App() {
                           categories={categories}
                           paymentMethods={paymentMethods}
                           settings={settings}
+                          ads={ads}
+                          isAuthenticated={Boolean(currentUser)}
                           selectedEvent={selectedEvent}
                           search={exploreSearch}
                           category={exploreCategory}
@@ -1350,6 +1404,7 @@ export function App() {
                           onGoToTickets={(subTab) =>
                             handleNavigateTab('tickets', { ticketsSubTab: subTab || 'orders' })
                           }
+                          onUserUpdated={(updated) => setCurrentUser(updated)}
                           onToast={pushToast}
                         />
                       )}
@@ -1392,6 +1447,8 @@ export function App() {
                           events={events}
                           memories={memories}
                           settings={settings}
+                          ads={ads}
+                          isAuthenticated={Boolean(currentUser)}
                           hasMoreMemories={hasMoreMemories}
                           onLoadMoreMemories={handleLoadMoreMemories}
                           onMemoriesChange={setMemories}
@@ -1404,6 +1461,12 @@ export function App() {
                         <NotificationsView
                           notifications={notifications}
                           announcements={announcements}
+                          ads={ads}
+                          isAuthenticated={Boolean(currentUser)}
+                          onNavigateEvent={(eventId) => {
+                            const found = events.find((e) => e.id === eventId);
+                            if (found) handleSelectEvent(found);
+                          }}
                           onNotificationsChange={setNotifications}
                           onOpenNotificationTarget={handleOpenNotificationTarget}
                           onToast={pushToast}

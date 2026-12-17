@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
   Bell,
@@ -9,14 +10,19 @@ import {
   Ticket,
   X,
 } from 'lucide-react';
-import { Announcement, AppNotification } from '../types';
+import { AdCampaignItem, Announcement, AppNotification } from '../types';
 import { api } from '../services/api';
 import { formatRelativeTime } from '../lib/media';
 import { useOverlayDismiss } from '../lib/navigation';
+import { EASE_SMOOTH, StaggerCard } from '../components/MotionPrimitives';
+import { AdSlot } from '../components/AdSlot';
 
 interface NotificationsViewProps {
   notifications: AppNotification[];
   announcements: Announcement[];
+  ads?: AdCampaignItem[];
+  isAuthenticated?: boolean;
+  onNavigateEvent?: (eventId: string) => void;
   onNotificationsChange: React.Dispatch<React.SetStateAction<AppNotification[]>>;
   onOpenNotificationTarget?: (notification: AppNotification) => void;
   onToast: (type: 'success' | 'error' | 'info', text: string) => void;
@@ -25,6 +31,9 @@ interface NotificationsViewProps {
 export const NotificationsView: React.FC<NotificationsViewProps> = ({
   notifications,
   announcements,
+  ads = [],
+  isAuthenticated = true,
+  onNavigateEvent,
   onNotificationsChange,
   onOpenNotificationTarget,
   onToast,
@@ -114,38 +123,49 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
         <section className="space-y-3">
           <h2 className="font-display text-lg font-bold">Official Announcements</h2>
           <div className="grid md:grid-cols-2 gap-4">
-            {announcements.map((ann) => (
-              <button
-                key={ann.id}
-                type="button"
-                onClick={() => setSelectedAnnouncement(ann)}
-                className="text-left p-5 rounded-2xl border de-surface de-card-lift space-y-2"
-              >
-                <div className="flex items-center justify-between text-[11px] font-mono uppercase">
-                  <span
-                    className={`font-bold ${
-                      ann.priority === 'urgent'
-                        ? 'text-red-500'
-                        : ann.priority === 'important'
-                          ? 'de-text-accent'
-                          : 'text-[var(--text-muted)]'
-                    }`}
-                  >
-                    {ann.priority} Priority
-                  </span>
-                  <span className="text-[var(--text-muted)]">
-                    {formatRelativeTime(ann.createdAt)}
-                  </span>
-                </div>
-                <h3 className="font-display text-base font-bold">{ann.title}</h3>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed line-clamp-2">
-                  {ann.message}
-                </p>
-              </button>
+            {announcements.map((ann, idx) => (
+              <StaggerCard key={ann.id} index={idx}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedAnnouncement(ann)}
+                  className="w-full h-full text-left p-5 rounded-2xl border de-surface de-card-lift space-y-2"
+                >
+                  <div className="flex items-center justify-between text-[11px] font-mono uppercase">
+                    <span
+                      className={`font-bold ${
+                        ann.priority === 'urgent'
+                          ? 'text-red-500'
+                          : ann.priority === 'important'
+                            ? 'de-text-accent'
+                            : 'text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {ann.priority} Priority
+                    </span>
+                    <span className="text-[var(--text-muted)]">
+                      {formatRelativeTime(ann.createdAt)}
+                    </span>
+                  </div>
+                  <h3 className="font-display text-base font-bold">{ann.title}</h3>
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed line-clamp-2">
+                    {ann.message}
+                  </p>
+                </button>
+              </StaggerCard>
             ))}
           </div>
         </section>
       )}
+
+      {/* Sponsored Partner Dispatch Inside Notifications Area */}
+      <AdSlot
+        ads={ads}
+        placement="notifications_area"
+        variant="banner"
+        isAuthenticated={isAuthenticated}
+        onNavigateEvent={onNavigateEvent}
+        onToast={onToast}
+      />
 
       <section className="space-y-3">
         <h2 className="font-display text-lg font-bold">Activity Alerts</h2>
@@ -159,10 +179,17 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
           </div>
         ) : (
           <div className="divide-y divide-[var(--surface-border)] rounded-3xl border de-surface overflow-hidden">
-            {visibleNotifs.map((n) => (
-              <button
+            {visibleNotifs.map((n, idx) => (
+              <motion.button
                 key={n.id}
                 type="button"
+                initial={{ opacity: 0, x: -6 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{
+                  duration: 0.22,
+                  delay: Math.min(idx, 6) * 0.03,
+                  ease: EASE_SMOOTH,
+                }}
                 onClick={() => handleNotificationClick(n)}
                 className={`w-full text-left p-4 flex items-start justify-between gap-4 cursor-pointer transition-colors ${
                   n.read ? 'opacity-80 hover:opacity-100 hover:bg-[var(--surface-subtle)]' : 'de-bg-accent-soft'
@@ -196,57 +223,68 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                     <ArrowRight className="w-3.5 h-3.5 de-text-accent" />
                   )}
                 </div>
-              </button>
+              </motion.button>
             ))}
           </div>
         )}
       </section>
 
-      {selectedAnnouncement && (
-        <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setSelectedAnnouncement(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl border de-modal p-5 sm:p-6 pb-safe space-y-4 max-h-[90dvh] overflow-y-auto animate-modal-reveal"
+      <AnimatePresence>
+        {selectedAnnouncement && (
+          <motion.div
+            key="announcement-modal"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+            onClick={() => setSelectedAnnouncement(null)}
           >
-            <div className="sm:hidden w-10 h-1 rounded-full bg-[var(--surface-border)] mx-auto" />
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="text-[11px] font-mono uppercase tracking-wider de-text-accent">
-                  {selectedAnnouncement.priority} Announcement ·{' '}
-                  {formatRelativeTime(selectedAnnouncement.createdAt)}
+            <motion.div
+              initial={{ opacity: 0, y: 18, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.96 }}
+              transition={{ duration: 0.22, ease: EASE_SMOOTH }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl border de-modal p-5 sm:p-6 pb-safe space-y-4 max-h-[90dvh] overflow-y-auto"
+            >
+              <div className="sm:hidden w-10 h-1 rounded-full bg-[var(--surface-border)] mx-auto" />
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-mono uppercase tracking-wider de-text-accent">
+                    {selectedAnnouncement.priority} Announcement ·{' '}
+                    {formatRelativeTime(selectedAnnouncement.createdAt)}
+                  </div>
+                  <h3 className="font-display text-xl font-bold mt-1">
+                    {selectedAnnouncement.title}
+                  </h3>
                 </div>
-                <h3 className="font-display text-xl font-bold mt-1">
-                  {selectedAnnouncement.title}
-                </h3>
+                <button
+                  type="button"
+                  onClick={() => setSelectedAnnouncement(null)}
+                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl de-surface-subtle border hover:border-[var(--accent)] flex items-center justify-center shrink-0"
+                  aria-label="Close announcement"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedAnnouncement(null)}
-                className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl de-surface-subtle border hover:border-[var(--accent)] flex items-center justify-center shrink-0"
-                aria-label="Close announcement"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-line">
-              {selectedAnnouncement.message}
-            </p>
-            <div className="pt-3 flex items-center justify-between text-xs text-[var(--text-muted)] border-t border-[var(--surface-border)]">
-              <span>Published by {selectedAnnouncement.publishedByName}</span>
-              <button
-                type="button"
-                onClick={() => setSelectedAnnouncement(null)}
-                className="min-h-[44px] px-4 rounded-xl de-bg-accent font-semibold"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              <p className="text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-line">
+                {selectedAnnouncement.message}
+              </p>
+              <div className="pt-3 flex items-center justify-between text-xs text-[var(--text-muted)] border-t border-[var(--surface-border)]">
+                <span>Published by {selectedAnnouncement.publishedByName}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedAnnouncement(null)}
+                  className="min-h-[44px] px-4 rounded-xl de-bg-accent font-semibold"
+                >
+                  Close
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

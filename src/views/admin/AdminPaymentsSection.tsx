@@ -159,10 +159,10 @@ export const AdminPaymentsSection: React.FC<AdminPaymentsSectionProps> = ({
       if (eventFilter !== 'all' && o.eventId !== eventFilter) return false;
       if (!q) return true;
       return (
-        o.orderNumber.toLowerCase().includes(q) ||
-        o.userName.toLowerCase().includes(q) ||
-        o.userEmail.toLowerCase().includes(q) ||
-        o.transactionReference.toLowerCase().includes(q)
+        (o.orderNumber || '').toLowerCase().includes(q) ||
+        (o.userName || '').toLowerCase().includes(q) ||
+        (o.userEmail || '').toLowerCase().includes(q) ||
+        (o.transactionReference || '').toLowerCase().includes(q)
       );
     });
   }, [orders, statusFilter, eventFilter, search]);
@@ -173,10 +173,10 @@ export const AdminPaymentsSection: React.FC<AdminPaymentsSectionProps> = ({
       if (eventFilter !== 'all' && t.eventId !== eventFilter) return false;
       if (!q) return true;
       return (
-        t.ticketCode.toLowerCase().includes(q) ||
-        t.holderName.toLowerCase().includes(q) ||
-        t.orderNumber.toLowerCase().includes(q) ||
-        t.eventTitle.toLowerCase().includes(q)
+        (t.ticketCode || '').toLowerCase().includes(q) ||
+        (t.holderName || '').toLowerCase().includes(q) ||
+        (t.orderNumber || '').toLowerCase().includes(q) ||
+        (t.eventTitle || '').toLowerCase().includes(q)
       );
     });
   }, [tickets, eventFilter, search]);
@@ -1017,15 +1017,15 @@ export const AdminPaymentsSection: React.FC<AdminPaymentsSectionProps> = ({
               <div className="text-xs font-mono uppercase text-[var(--text-muted)]">
                 Uploaded Receipt / Proof
               </div>
-              {inspectOrder.proofUrl.toLowerCase().endsWith('.pdf') ? (
+              {(inspectOrder.proofUrl || '').toLowerCase().endsWith('.pdf') ? (
                 <iframe
-                  src={inspectOrder.proofUrl}
+                  src={resolveMediaUrl(inspectOrder.proofUrl)}
                   title="Proof PDF"
                   className="w-full h-80 rounded-xl bg-white"
                 />
               ) : (
                 <img
-                  src={inspectOrder.proofUrl}
+                  src={resolveMediaUrl(inspectOrder.proofUrl)}
                   alt="Payment proof screenshot"
                   decoding="async"
                   className="w-full max-h-96 object-contain rounded-xl bg-black border border-[var(--surface-border)]"

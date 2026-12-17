@@ -2,20 +2,27 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowLeft,
+  Bookmark,
   Calendar,
   Check,
   Copy,
   CreditCard,
+  Eye,
   MapPin,
   Minus,
   Plus,
   Search,
+  Share2,
   ShieldCheck,
+  Sparkles,
   Upload,
   User as UserIcon,
+  UserPlus,
+  Users,
   X,
 } from 'lucide-react';
 import {
+  AdCampaignItem,
   EventCategoryItem,
   EventItem,
   PaymentMethod,
@@ -32,6 +39,8 @@ import {
   resolveMediaUrl,
 } from '../lib/media';
 import { LiveCountdown } from '../components/LiveCountdown';
+import { AdSlot } from '../components/AdSlot';
+import { UploadProgressBar, UploadProgressState } from '../components/UploadProgressBar';
 import { useOverlayDismiss } from '../lib/navigation';
 
 interface ExploreEventsViewProps {
@@ -40,6 +49,8 @@ interface ExploreEventsViewProps {
   categories?: EventCategoryItem[];
   paymentMethods: PaymentMethod[];
   settings: PlatformSettings;
+  ads?: AdCampaignItem[];
+  isAuthenticated?: boolean;
   selectedEvent: EventItem | null;
   search: string;
   category: string;
@@ -52,6 +63,7 @@ interface ExploreEventsViewProps {
   backLabel?: string;
   onOrderSubmitted: (order: TicketOrder) => void;
   onGoToTickets: (subTab?: 'passes' | 'orders') => void;
+  onUserUpdated?: (user: User) => void;
   onToast: (type: 'success' | 'error' | 'info', text: string) => void;
 }
 
@@ -61,6 +73,8 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
   categories: configuredCategories,
   paymentMethods,
   settings,
+  ads = [],
+  isAuthenticated = true,
   selectedEvent,
   search,
   category,
@@ -73,6 +87,7 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
   backLabel,
   onOrderSubmitted,
   onGoToTickets,
+  onUserUpdated,
   onToast,
 }) => {
   const [quantity, setQuantity] = useState(1);
@@ -83,18 +98,24 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
   const [proofUrl, setProofUrl] = useState('');
   const [proofFileName, setProofFileName] = useState('');
   const [uploadingProof, setUploadingProof] = useState(false);
+  const [proofProgress, setProofProgress] = useState<UploadProgressState | null>(null);
+  const [onlySaved, setOnlySaved] = useState(false);
+  const [togglingSaveId, setTogglingSaveId] = useState<string | null>(null);
+  const [togglingFollow, setTogglingFollow] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submittedOrder, setSubmittedOrder] = useState<TicketOrder | null>(null);
   const [copiedKey, setCopiedKey] = useState('');
   const [visibleCount, setVisibleCount] = useState(12);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
   const orderIdempotencyKeyRef = useRef<string>(createIdempotencyKey('order'));
+  const proofAbortRef = useRef<AbortController | null>(null);
+  const trackedViewIdRef = useRef<string | null>(null);
 
   useOverlayDismiss(confirmDiscardOpen, () => setConfirmDiscardOpen(false));
 
   useEffect(() => {
     setVisibleCount(12);
-  }, [search, category, sortBy]);
+  }, [search, category, sortBy, onlySaved]);
 
   const prevEventIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -109,6 +130,10 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
       setProofFileName('');
       setSubmittedOrder(null);
       setSelectedPmId(paymentMethods[0]?.id || '');
+      if (trackedViewIdRef.current !== nextId) {
+        trackedViewIdRef.current = nextId;
+        api.trackEventView(nextId).catch(() => {});
+      }
     }
     prevEventIdRef.current = nextId;
   }, [selectedEvent?.id, paymentMethods, user.fullName, user.phone]);
@@ -126,9 +151,13 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
     return ['All', ...Array.from(new Set([...dynamicNames, ...eventNames].filter(Boolean)))];
   }, [configuredCategories, publishedEvents]);
 
+  const savedSet = useMemo(() => new Set(user.savedEventIds || []), [user.savedEventIds]);
+  const followedSet = useMemo(() => new Set(user.followedOrganizers || []), [user.followedOrganizers]);
+
   const filteredEvents = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = publishedEvents.filter((e) => {
+      if (onlySaved && !savedSet.has(e.id)) return false;
       if (category !== 'All' && e.category !== category) return false;
       if (!q) return true;
       return (
@@ -143,11 +172,27 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
     if (sortBy === 'price-asc') return [...list].sort((a, b) => a.price - b.price);
     if (sortBy === 'price-desc') return [...list].sort((a, b) => b.price - a.price);
     return [...list].sort((a, b) => a.date.localeCompare(b.date));
-  }, [publishedEvents, search, category, sortBy]);
+  }, [publishedEvents, search, category, sortBy, onlySaved, savedSet]);
 
   const activePaymentMethod = useMemo(() => {
     return paymentMethods.find((m) => m.id === selectedPmId) || paymentMethods[0] || null;
   }, [paymentMethods, selectedPmId]);
+
+  const hasBetweenAd = useMemo(
+    () =>
+      (ads || []).some(
+        (a) =>
+          a.status === 'active' &&
+          Array.isArray(a.placements) &&
+          a.placements.includes('explore_between')
+      ),
+    [ads]
+  );
+
+  const handleNavigateEventById = (eventId: string) => {
+    const found = events.find((ev) => ev.id === eventId);
+    if (found) onSelectEvent(found);
+  };
 
   const hasUnsavedDraft = Boolean(
     selectedEvent && !submittedOrder && (transactionRef.trim() || proofUrl)
@@ -179,18 +224,111 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
 
   const handleProofFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    proofAbortRef.current?.abort();
+    const controller = new AbortController();
+    proofAbortRef.current = controller;
     setUploadingProof(true);
+    setProofProgress({
+      percent: 0,
+      loaded: 0,
+      total: file.size,
+      fileName: file.name,
+      label: `Uploading ${file.name}`,
+    });
     try {
       const dataUrl = await prepareMediaForUpload(file, 'proofs');
-      const uploaded = await api.uploadMedia(dataUrl, 'proofs', file.name);
+      const uploaded = await api.uploadMedia(dataUrl, 'proofs', file.name, {
+        signal: controller.signal,
+        onProgress: (info) =>
+          setProofProgress({
+            percent: info.percent,
+            loaded: info.loaded,
+            total: info.total,
+            fileName: file.name,
+            label: `Uploading ${file.name}`,
+          }),
+      });
       setProofUrl(uploaded.url);
       setProofFileName(file.name);
       onToast('success', 'Payment proof uploaded.');
     } catch (err: any) {
-      onToast('error', err.message || 'Failed to upload payment proof.');
+      if (!String(err?.message || '').toLowerCase().includes('cancel')) {
+        onToast('error', err.message || 'Failed to upload payment proof.');
+      } else {
+        onToast('info', 'Upload cancelled.');
+      }
     } finally {
       setUploadingProof(false);
+      setProofProgress(null);
+      proofAbortRef.current = null;
+    }
+  };
+
+  const handleToggleSave = async (evtId: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    if (togglingSaveId) return;
+    setTogglingSaveId(evtId);
+    try {
+      const res = await api.toggleSaveEvent(evtId);
+      onUserUpdated?.(res.user);
+      onToast('info', res.saved ? 'Saved to your wishlist.' : 'Removed from saved events.');
+    } catch (err: any) {
+      onToast('error', err.message || 'Could not update saved event.');
+    } finally {
+      setTogglingSaveId(null);
+    }
+  };
+
+  const handleShareEvent = async (evt: EventItem, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const base = typeof window !== 'undefined' ? window.location.origin : '';
+    const refPart = user.referralCode ? `?ref=${encodeURIComponent(user.referralCode)}` : '';
+    const shareUrl = `${base}/${refPart}#explore?event=${encodeURIComponent(evt.id)}`;
+    let shared = false;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({
+          title: evt.title,
+          text: `${evt.title} · ${evt.venue} (${evt.city})`,
+          url: shareUrl,
+        });
+        shared = true;
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+    }
+    if (!shared) {
+      try {
+        await navigator.clipboard?.writeText(shareUrl);
+        onToast('success', 'Invite & event link copied! (+5 loyalty points)');
+        shared = true;
+      } catch {
+        onToast('error', 'Could not copy share link.');
+      }
+    }
+    if (shared) {
+      await api.trackEventShare(evt.id).catch(() => {});
+    }
+  };
+
+  const handleToggleFollowOrganizer = async (organizerName: string) => {
+    if (!organizerName || togglingFollow) return;
+    setTogglingFollow(true);
+    try {
+      const res = await api.toggleFollowOrganizer(organizerName);
+      onUserUpdated?.(res.user);
+      onToast(
+        'info',
+        res.following
+          ? `Following ${organizerName}. You'll get updates on their new drops.`
+          : `Unfollowed ${organizerName}.`
+      );
+    } catch (err: any) {
+      onToast('error', err.message || 'Could not update organizer follow.');
+    } finally {
+      setTogglingFollow(false);
     }
   };
 
@@ -239,6 +377,8 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
     );
     const maxAllowed = Math.min(remaining, settings.maxTicketsPerOrder || 10);
     const total = selectedEvent.price * quantity;
+    const isSaved = savedSet.has(selectedEvent.id);
+    const isFollowingOrganizer = followedSet.has(selectedEvent.organizerName);
     const sched = formatEventSchedule(
       selectedEvent.date,
       selectedEvent.time,
@@ -248,14 +388,41 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
 
     return (
       <div className="space-y-6 animate-fade-in">
-        <button
-          type="button"
-          onClick={handleBackRequest}
-          className="min-h-[44px] px-3.5 -ml-2 rounded-xl inline-flex items-center gap-2 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          {backLabel ? `Back to ${backLabel}` : 'Back to Explore Events'}
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={handleBackRequest}
+            className="min-h-[44px] px-3.5 -ml-2 rounded-xl inline-flex items-center gap-2 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            {backLabel ? `Back to ${backLabel}` : 'Back to Explore Events'}
+          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={togglingSaveId === selectedEvent.id}
+              onClick={() => handleToggleSave(selectedEvent.id)}
+              className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                isSaved
+                  ? 'de-bg-accent-soft de-border-accent de-text-accent'
+                  : 'de-surface border-[var(--surface-border)] hover:border-[var(--accent)]'
+              }`}
+            >
+              <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
+              {isSaved ? 'Saved' : 'Save'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleShareEvent(selectedEvent)}
+              className="min-h-[40px] px-3.5 rounded-xl border de-surface border-[var(--surface-border)] hover:border-[var(--accent)] text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <Share2 className="w-3.5 h-3.5 de-text-accent" />
+              Share Invite
+            </button>
+          </div>
+        </div>
 
         <div className="grid lg:grid-cols-12 gap-8 items-start">
           {/* Left Event Showcase */}
@@ -293,9 +460,6 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
                   controls={false}
                   controlsList="nodownload noplaybackrate nofullscreen"
                   onContextMenu={(e) => e.preventDefault()}
-                  onPause={(e) => {
-                    e.currentTarget.play().catch(() => {});
-                  }}
                   className="w-full aspect-video object-cover pointer-events-none select-none"
                 />
                 <div className="px-4 py-2.5 de-surface border-t border-[var(--surface-border)] flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
@@ -308,6 +472,13 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
             )}
 
             <div className="space-y-4">
+              {selectedEvent.isSponsored && (
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border de-border-accent de-bg-accent-soft text-[11px] font-mono font-bold de-text-accent">
+                  <Sparkles className="w-3 h-3" />
+                  {selectedEvent.sponsorLabel || 'Featured Partner'}
+                </div>
+              )}
+
               <h1 className="font-display text-3xl sm:text-4xl font-extrabold leading-tight text-balance">
                 {selectedEvent.title}
               </h1>
@@ -316,6 +487,31 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
                   {selectedEvent.subtitle}
                 </p>
               )}
+
+              {/* Genuine Social Proof Row */}
+              <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-secondary)]">
+                <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+                  <Users className="w-3.5 h-3.5 de-text-accent" />
+                  <strong className="text-[var(--text-primary)]">{selectedEvent.soldTickets}</strong> attending
+                </span>
+                {(selectedEvent.savesCount || 0) > 0 && (
+                  <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+                    <Bookmark className="w-3.5 h-3.5 de-text-accent" />
+                    <strong className="text-[var(--text-primary)]">{selectedEvent.savesCount}</strong> saved
+                  </span>
+                )}
+                {(selectedEvent.viewsCount || 0) > 0 && (
+                  <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+                    <Eye className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                    {selectedEvent.viewsCount} views
+                  </span>
+                )}
+                {remaining > 0 && remaining <= 15 && (
+                  <span className="font-mono text-amber-400 font-semibold tabular-nums">
+                    Only {remaining} passes remaining
+                  </span>
+                )}
+              </div>
 
               <div className="pt-1 space-y-3">
                 <LiveCountdown
@@ -358,12 +554,25 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
 
                 <div className="flex items-start gap-2.5">
                   <UserIcon className="w-4 h-4 de-text-accent mt-0.5 shrink-0" />
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <div className="text-xs text-[var(--text-muted)]">Organizer</div>
-                    <div className="font-semibold text-sm">{selectedEvent.organizerName}</div>
-                    <div className="text-xs text-[var(--text-muted)] font-mono">
+                    <div className="font-semibold text-sm truncate">{selectedEvent.organizerName}</div>
+                    <div className="text-xs text-[var(--text-muted)] font-mono truncate">
                       {selectedEvent.organizerContact}
                     </div>
+                    <button
+                      type="button"
+                      disabled={togglingFollow}
+                      onClick={() => handleToggleFollowOrganizer(selectedEvent.organizerName)}
+                      className={`mt-1.5 min-h-[28px] px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
+                        isFollowingOrganizer
+                          ? 'de-bg-accent-soft de-border-accent de-text-accent'
+                          : 'border-[var(--surface-border)] hover:border-[var(--accent)]'
+                      }`}
+                    >
+                      <UserPlus className="w-3 h-3" />
+                      {isFollowingOrganizer ? 'Following' : 'Follow Organizer'}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -374,6 +583,53 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
                   {selectedEvent.description}
                 </p>
               </div>
+
+              {selectedEvent.sponsors && selectedEvent.sponsors.length > 0 && (
+                <div className="rounded-2xl border de-surface-subtle p-4 space-y-3">
+                  <div className="text-[11px] font-mono uppercase tracking-[0.18em] de-text-accent">
+                    Official Ticket Pass Partners
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-2.5">
+                    {selectedEvent.sponsors.map((sp) => (
+                      <div
+                        key={sp.sponsorId}
+                        className="rounded-xl border border-[var(--surface-border)] bg-[var(--surface-panel)] p-3 flex items-center gap-2.5"
+                      >
+                        {sp.logoUrl ? (
+                          <img
+                            src={resolveMediaUrl(sp.logoUrl)}
+                            alt={sp.name}
+                            className="w-8 h-8 rounded-lg object-contain bg-white p-0.5 shrink-0"
+                          />
+                        ) : (
+                          <div
+                            className="w-8 h-8 rounded-lg flex items-center justify-center font-display font-bold text-xs text-zinc-950 shrink-0"
+                            style={{ backgroundColor: sp.accentColor || 'var(--accent)' }}
+                          >
+                            {sp.name.charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold truncate">Sponsored by {sp.name}</div>
+                          <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                            {sp.promoOffer || sp.tagline || `${sp.tier} Partner`}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Event Detail Safe Left-Column Ad Placement (Never near checkout/QR) */}
+              <AdSlot
+                ads={ads}
+                placement="event_detail"
+                variant="banner"
+                isAuthenticated={isAuthenticated}
+                onNavigateEvent={handleNavigateEventById}
+                onToast={onToast}
+              />
             </div>
           </div>
 
@@ -491,13 +747,26 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl de-surface-subtle border flex items-center justify-between">
-                  <span className="text-sm font-medium text-[var(--text-secondary)]">
-                    Total Payable
-                  </span>
-                  <span className="font-mono text-xl font-bold tabular-nums de-text-accent">
-                    {formatMoney(total, selectedEvent.currency)}
-                  </span>
+                <div className="p-4 rounded-2xl de-surface-subtle border space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-[var(--text-secondary)]">
+                      Total Payable
+                    </span>
+                    <span className="font-mono text-xl font-bold tabular-nums de-text-accent">
+                      {formatMoney(total, selectedEvent.currency)}
+                    </span>
+                  </div>
+                  {(selectedEvent.serviceFeePercent || 0) > 0 && (
+                    <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] font-mono">
+                      <span>Includes {selectedEvent.serviceFeePercent}% platform fee</span>
+                      <span>
+                        {formatMoney(
+                          Math.round((total * (selectedEvent.serviceFeePercent || 0)) / 100),
+                          selectedEvent.currency
+                        )}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Payment Method Selector */}
@@ -660,6 +929,15 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
                         className="hidden"
                       />
                     </label>
+                    {proofProgress && (
+                      <div className="mt-2">
+                        <UploadProgressBar
+                          compact
+                          progress={proofProgress}
+                          onCancel={() => proofAbortRef.current?.abort()}
+                        />
+                      </div>
+                    )}
                     {proofUrl && (
                       <div className="mt-2 flex items-center justify-between p-2 rounded-xl border de-surface-subtle">
                         <span className="text-xs text-emerald-500 font-semibold truncate">
@@ -782,8 +1060,21 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
         </div>
       </div>
 
-      {/* Category Filter Row */}
+      {/* Category & Saved Wishlist Filter Row */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button
+          type="button"
+          onClick={() => setOnlySaved((v) => !v)}
+          className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 border inline-flex items-center gap-1.5 transition-colors ${
+            onlySaved
+              ? 'de-bg-accent-soft de-border-accent de-text-accent'
+              : 'de-surface text-[var(--text-secondary)] hover:border-[var(--accent)]'
+          }`}
+        >
+          <Bookmark className={`w-3.5 h-3.5 ${onlySaved ? 'fill-current' : ''}`} />
+          Saved ({savedSet.size})
+        </button>
+
         {categories.map((cat) => {
           const active = category === cat;
           return (
@@ -810,6 +1101,22 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
         })}
       </div>
 
+      {/* Contextual Discovery / Search / Category Ad Slot */}
+      <AdSlot
+        ads={ads}
+        placement={
+          search.trim()
+            ? 'search_results'
+            : category !== 'All'
+              ? 'category_page'
+              : 'explore_feed'
+        }
+        variant="banner"
+        isAuthenticated={isAuthenticated}
+        onNavigateEvent={handleNavigateEventById}
+        onToast={onToast}
+      />
+
       {filteredEvents.length === 0 ? (
         <div className="rounded-3xl border de-surface p-12 text-center space-y-3">
           <h3 className="font-display text-xl font-bold">No matching events found</h3>
@@ -821,6 +1128,7 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
             onClick={() => {
               onSearchChange('');
               onCategoryChange('All');
+              setOnlySaved(false);
             }}
             className="min-h-[44px] px-5 rounded-xl de-bg-accent font-semibold text-sm"
           >
@@ -830,11 +1138,12 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
       ) : (
         <>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredEvents.slice(0, visibleCount).map((evt) => {
+            {filteredEvents.slice(0, visibleCount).map((evt, idx) => {
               const left = Math.max(0, evt.totalTickets - evt.soldTickets - (evt.pendingTickets || 0));
+              const isSaved = savedSet.has(evt.id);
               return (
+                <React.Fragment key={evt.id}>
                 <article
-                  key={evt.id}
                   onClick={() => onSelectEvent(evt)}
                   className="group cursor-pointer rounded-3xl overflow-hidden border de-surface de-card-lift flex flex-col"
                 >
@@ -847,6 +1156,37 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
                       className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                      {evt.isSponsored ? (
+                        <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-lg bg-black/70 text-amber-300 border border-amber-400/30 backdrop-blur-sm">
+                          {evt.sponsorLabel || 'Partner'}
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleSave(evt.id, e)}
+                          className={`w-8 h-8 rounded-lg backdrop-blur-sm border flex items-center justify-center transition-colors ${
+                            isSaved
+                              ? 'bg-[var(--accent)] text-[var(--accent-foreground)] border-transparent'
+                              : 'bg-black/60 text-white border-white/15 hover:bg-black/80'
+                          }`}
+                          aria-label={isSaved ? 'Remove from saved' : 'Save event'}
+                        >
+                          <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => handleShareEvent(evt, e)}
+                          className="w-8 h-8 rounded-lg bg-black/60 text-white border border-white/15 backdrop-blur-sm flex items-center justify-center hover:bg-black/80"
+                          aria-label="Share event link"
+                        >
+                          <Share2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
                     <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-white">
                       <span className="text-[11px] font-mono uppercase tracking-wider text-white/90 truncate">
                         {evt.category}
@@ -866,6 +1206,11 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
                           endDate={evt.endDate}
                           endTime={evt.endTime}
                         />
+                        {evt.soldTickets > 0 && (
+                          <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                            {evt.soldTickets} going
+                          </span>
+                        )}
                       </div>
                       <h2 className="font-display text-lg font-bold leading-snug">{evt.title}</h2>
                       {evt.targetAudience && (
@@ -889,8 +1234,14 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
                     </div>
 
                     <div className="pt-3 border-t border-[var(--surface-border)] flex items-center justify-between gap-2">
-                      <div className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
-                        {left > 0 ? `${left} available` : 'Sold out'}
+                      <div className="text-[11px] font-mono tabular-nums">
+                        {left === 0 ? (
+                          <span className="text-red-500">Sold out</span>
+                        ) : left <= 15 ? (
+                          <span className="text-amber-400 font-semibold">Only {left} left</span>
+                        ) : (
+                          <span className="text-[var(--text-muted)]">{left} available</span>
+                        )}
                       </div>
                       <span className="px-4 py-2 rounded-xl de-bg-accent text-xs font-semibold whitespace-nowrap">
                         Select Tickets
@@ -898,6 +1249,19 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
                     </div>
                   </div>
                 </article>
+                {idx === 2 && hasBetweenAd && (
+                  <div className="sm:col-span-2 lg:col-span-3">
+                    <AdSlot
+                      ads={ads}
+                      placement="explore_between"
+                      variant="banner"
+                      isAuthenticated={isAuthenticated}
+                      onNavigateEvent={handleNavigateEventById}
+                      onToast={onToast}
+                    />
+                  </div>
+                )}
+              </React.Fragment>
               );
             })}
           </div>

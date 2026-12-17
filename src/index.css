@@ -251,7 +251,57 @@
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(12px, -10px, 0) scale(1.04);
+    transform: translate3d(18px, -14px, 0) scale(1.06);
+  }
+}
+
+@keyframes orbSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(48px, 32px, 0) scale(1.08);
+  }
+  66% {
+    transform: translate3d(-26px, 56px, 0) scale(0.96);
+  }
+}
+
+@keyframes orbReverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  35% {
+    transform: translate3d(-52px, -28px, 0) scale(1.07);
+  }
+  70% {
+    transform: translate3d(24px, -46px, 0) scale(0.95);
+  }
+}
+
+@keyframes orbFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(38px, -24px, 0) scale(1.05);
+  }
+}
+
+@keyframes particleRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.8);
+  }
+  20% {
+    opacity: 0.6;
+  }
+  80% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(18px, -96px, 0) scale(1.15);
   }
 }
 
@@ -264,6 +314,84 @@
   }
 }
 
+@keyframes foilSweep {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(140%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(140%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes heartbeatAura {
+  0%, 100% {
+    opacity: 0.12;
+    transform: scale(0.985);
+  }
+  38% {
+    opacity: 0.24;
+    transform: scale(1.035);
+  }
+  54% {
+    opacity: 0.15;
+    transform: scale(1.0);
+  }
+  70% {
+    opacity: 0.22;
+    transform: scale(1.025);
+  }
+}
+
+@keyframes livingSurfaceBreath {
+  0%, 100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 12px 36px -22px var(--accent-glow);
+  }
+}
+
+.de-ticket-foil {
+  position: relative;
+  overflow: hidden;
+}
+
+.de-ticket-foil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 42%,
+    rgba(255, 255, 255, 0.16) 50%,
+    rgba(255, 255, 255, 0.08) 58%,
+    transparent 100%
+  );
+  animation: foilSweep 7.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.de-heartbeat-aura {
+  animation: heartbeatAura 5.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.de-living-card {
+  animation: livingSurfaceBreath 6.5s ease-in-out infinite;
+}
+
 .animate-fade-in {
   animation: fadeInSlide 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -274,6 +402,70 @@
 
 .animate-ambient-drift {
   animation: ambientDrift 14s ease-in-out infinite;
+}
+
+.de-orb-slow {
+  animation: orbSlow 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+.de-orb-reverse {
+  animation: orbReverse 28s ease-in-out infinite;
+  will-change: transform;
+}
+
+.de-orb-float {
+  animation: orbFloat 20s ease-in-out infinite;
+  will-change: transform;
+}
+
+.de-particle {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  filter: blur(0.5px);
+  animation: particleRise 16s linear infinite;
+  will-change: transform, opacity;
+}
+
+.de-particle-1 {
+  left: 14%;
+  top: 72%;
+  animation-duration: 15s;
+  animation-delay: -2s;
+}
+
+.de-particle-2 {
+  left: 38%;
+  top: 84%;
+  width: 4px;
+  height: 4px;
+  animation-duration: 19s;
+  animation-delay: -7s;
+}
+
+.de-particle-3 {
+  left: 64%;
+  top: 68%;
+  animation-duration: 14s;
+  animation-delay: -11s;
+}
+
+.de-particle-4 {
+  left: 82%;
+  top: 78%;
+  width: 4px;
+  height: 4px;
+  animation-duration: 21s;
+  animation-delay: -5s;
+}
+
+.de-particle-5 {
+  left: 49%;
+  top: 52%;
+  animation-duration: 17s;
+  animation-delay: -9s;
 }
 
 .de-skeleton {

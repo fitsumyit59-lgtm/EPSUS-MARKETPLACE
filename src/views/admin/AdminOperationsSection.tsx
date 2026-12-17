@@ -9,28 +9,45 @@ import {
   YAxis,
 } from 'recharts';
 import {
+  Activity,
+  BarChart3,
+  Check,
   Download,
   Eye,
   EyeOff,
+  Film,
   KeyRound,
   Megaphone,
   Palette,
+  Play,
   Plus,
+  RefreshCw,
   RotateCcw,
   Search,
+  Send,
   Shield,
   ShieldAlert,
+  Sparkles,
   Trash2,
+  TrendingUp,
   Upload,
   UserCheck,
   UserX,
+  Users,
   X,
 } from 'lucide-react';
 import {
+  AdminGrowthAnalytics,
   AdminOverviewData,
   Announcement,
+  CampaignSegment,
+  DashboardCopyConfig,
+  DashboardVideoDisplayConfig,
+  DashboardVideoLibraryItem,
   DigitalTicket,
+  EventItem,
   EventMemory,
+  MarketingCampaign,
   PasswordRecoveryRequest,
   PlatformSettings,
   ThemePresetId,
@@ -52,12 +69,21 @@ import {
 } from '../../lib/themes';
 import { useOverlayDismiss } from '../../lib/navigation';
 import { PageStage } from '../../components/MotionPrimitives';
-import { InteractiveThemeStudio } from '../../components/InteractiveThemeStudio';
+import {
+  DashboardVideoEditor,
+  VideoEditorConfirmPayload,
+} from '../../components/DashboardVideoEditor';
+import {
+  UploadProgressBar,
+  UploadProgressState,
+  formatUploadBytes,
+} from '../../components/UploadProgressBar';
 
 interface AdminOperationsSectionProps {
   section: 'users' | 'memories' | 'announcements' | 'analytics' | 'settings';
   currentAdminId: string;
   users: Array<User & { ordersCount: number; ticketsCount: number; totalSpent: number }>;
+  events?: EventItem[];
   passwordRecoveryRequests?: PasswordRecoveryRequest[];
   onPasswordRecoveriesChange?: (next: PasswordRecoveryRequest[]) => void;
   memories: EventMemory[];
@@ -86,10 +112,23 @@ interface AdminOperationsSectionProps {
   onToast: (type: 'success' | 'error' | 'info', text: string) => void;
 }
 
+const DEFAULT_VIDEO_CONFIG: DashboardVideoDisplayConfig = {
+  heightPreset: 'standard',
+  customHeightPx: 300,
+  fitMode: 'cover',
+  scale: 1,
+  focusX: 50,
+  focusY: 50,
+  opacity: 0.72,
+  clipStartSec: 0,
+  clipEndSec: 0,
+};
+
 export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
   section,
   currentAdminId,
   users,
+  events = [],
   passwordRecoveryRequests = [],
   onPasswordRecoveriesChange,
   memories,
@@ -118,13 +157,27 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
 
   const [onlyReportedMemories, setOnlyReportedMemories] = useState(false);
 
-  // Announcements form
+  // Announcements & Marketing Campaigns form
   const [annTitle, setAnnTitle] = useState('');
   const [annMessage, setAnnMessage] = useState('');
   const [annPriority, setAnnPriority] = useState<'normal' | 'important' | 'urgent'>('normal');
   const [annAudience, setAnnAudience] = useState<'all' | 'specific'>('all');
   const [annSelectedUsers, setAnnSelectedUsers] = useState<string[]>([]);
   const [publishingAnn, setPublishingAnn] = useState(false);
+
+  const [campaigns, setCampaigns] = useState<MarketingCampaign[]>([]);
+  const [campTitle, setCampTitle] = useState('');
+  const [campType, setCampType] = useState<MarketingCampaign['type']>('launch');
+  const [campSegment, setCampSegment] = useState<CampaignSegment>('all');
+  const [campInterests, setCampInterests] = useState('');
+  const [campSubject, setCampSubject] = useState('');
+  const [campMessage, setCampMessage] = useState('');
+  const [campPromoEventId, setCampPromoEventId] = useState('');
+  const [launchingCamp, setLaunchingCamp] = useState(false);
+
+  // Growth Analytics state
+  const [growthAnalytics, setGrowthAnalytics] = useState<AdminGrowthAnalytics | null>(null);
+  const [loadingGrowth, setLoadingGrowth] = useState(false);
 
   // Settings form
   const [platformName, setPlatformName] = useState(settings.platformName);
@@ -147,15 +200,38 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
   const [brandAccentColor, setBrandAccentColor] = useState(settings.brandAccentColor || '');
   const [brandLogoUrl, setBrandLogoUrl] = useState(settings.brandLogoUrl || '');
   const [heroBannerMessage, setHeroBannerMessage] = useState(settings.heroBannerMessage || '');
-  const [dashboardVideoEnabled, setDashboardVideoEnabled] = useState(settings.dashboardVideoEnabled ?? false);
+  const [dashboardCopy, setDashboardCopy] = useState<DashboardCopyConfig>(
+    settings.dashboardCopy || {}
+  );
+  const [dashboardVideoEnabled, setDashboardVideoEnabled] = useState(
+    settings.dashboardVideoEnabled ?? false
+  );
   const [dashboardVideoUrl, setDashboardVideoUrl] = useState(settings.dashboardVideoUrl || '');
-  const [dashboardVideoPosterUrl, setDashboardVideoPosterUrl] = useState(settings.dashboardVideoPosterUrl || '');
+  const [dashboardVideoPosterUrl, setDashboardVideoPosterUrl] = useState(
+    settings.dashboardVideoPosterUrl || ''
+  );
+  const [dashboardVideoConfig, setDashboardVideoConfig] = useState<DashboardVideoDisplayConfig>(
+    settings.dashboardVideoConfig || DEFAULT_VIDEO_CONFIG
+  );
+  const [dashboardVideoLibrary, setDashboardVideoLibrary] = useState<DashboardVideoLibraryItem[]>(
+    settings.dashboardVideoLibrary || []
+  );
+  const [pendingVideoFile, setPendingVideoFile] = useState<File | null>(null);
   const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [videoProgress, setVideoProgress] = useState<UploadProgressState | null>(null);
   const [uploadingPoster, setUploadingPoster] = useState(false);
+  const [posterProgress, setPosterProgress] = useState<UploadProgressState | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [logoProgress, setLogoProgress] = useState<UploadProgressState | null>(null);
+  const [deletingVideoId, setDeletingVideoId] = useState<string | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
   const [applyDefaultToSelf, setApplyDefaultToSelf] = useState(true);
   const lastSettingsUpdatedRef = useRef<string>(settings.updatedAt);
+  const videoAbortRef = useRef<AbortController | null>(null);
+  const posterAbortRef = useRef<AbortController | null>(null);
+  const logoAbortRef = useRef<AbortController | null>(null);
+  const [confirmDeleteMemoryId, setConfirmDeleteMemoryId] = useState<string | null>(null);
+  const [confirmDeleteAnnId, setConfirmDeleteAnnId] = useState<string | null>(null);
 
   // Admin & User Update / Create / Remove Modals
   const [editingAccount, setEditingAccount] = useState<User | null>(null);
@@ -210,10 +286,29 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
     setBrandAccentColor(settings.brandAccentColor || '');
     setBrandLogoUrl(settings.brandLogoUrl || '');
     setHeroBannerMessage(settings.heroBannerMessage || '');
+    setDashboardCopy(settings.dashboardCopy || {});
     setDashboardVideoEnabled(settings.dashboardVideoEnabled ?? false);
     setDashboardVideoUrl(settings.dashboardVideoUrl || '');
     setDashboardVideoPosterUrl(settings.dashboardVideoPosterUrl || '');
+    setDashboardVideoConfig(settings.dashboardVideoConfig || DEFAULT_VIDEO_CONFIG);
+    setDashboardVideoLibrary(settings.dashboardVideoLibrary || []);
   }, [settings]);
+
+  useEffect(() => {
+    if (section === 'analytics') {
+      setLoadingGrowth(true);
+      api
+        .getAdminGrowthAnalytics()
+        .then((res) => setGrowthAnalytics(res))
+        .catch(() => {})
+        .finally(() => setLoadingGrowth(false));
+    } else if (section === 'announcements') {
+      api
+        .getAdminCampaigns()
+        .then((res) => setCampaigns(res.campaigns || []))
+        .catch(() => {});
+    }
+  }, [section]);
 
   useOverlayDismiss(Boolean(selectedUserHistory), () => setSelectedUserHistory(null));
   useOverlayDismiss(Boolean(editingAccount), () => setEditingAccount(null));
@@ -467,6 +562,40 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
     }
   };
 
+  const handleLaunchCampaign = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (launchingCamp) return;
+    setLaunchingCamp(true);
+    try {
+      const targetInterests =
+        campSegment === 'interests'
+          ? campInterests
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
+          : undefined;
+      const res = await api.launchMarketingCampaign({
+        title: campTitle.trim(),
+        type: campType,
+        targetSegment: campSegment,
+        targetInterests,
+        subject: campSubject.trim(),
+        message: campMessage.trim(),
+        promoEventId: campPromoEventId || undefined,
+      });
+      setCampaigns((prev) => [res.campaign, ...prev]);
+      setCampTitle('');
+      setCampSubject('');
+      setCampMessage('');
+      setCampPromoEventId('');
+      onToast('success', `Campaign delivered to ${res.recipientCount} targeted member(s).`);
+    } catch (err: any) {
+      onToast('error', err.message || 'Could not launch campaign.');
+    } finally {
+      setLaunchingCamp(false);
+    }
+  };
+
   // Export CSV
   const exportEventReportCsv = () => {
     if (!overview) return;
@@ -508,50 +637,289 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
 
   const handleBrandLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    logoAbortRef.current?.abort();
+    const controller = new AbortController();
+    logoAbortRef.current = controller;
     setUploadingLogo(true);
+    setLogoProgress({
+      percent: 0,
+      loaded: 0,
+      total: file.size,
+      fileName: file.name,
+      label: `Uploading logo (${file.name})`,
+    });
     try {
       const prepared = await prepareMediaForUpload(file, 'avatars');
-      const uploaded = await api.uploadMedia(prepared, 'avatars');
+      const uploaded = await api.uploadMedia(prepared, 'avatars', file.name, {
+        signal: controller.signal,
+        onProgress: (info) =>
+          setLogoProgress({
+            percent: info.percent,
+            loaded: info.loaded,
+            total: info.total,
+            fileName: file.name,
+            label: `Uploading logo (${file.name})`,
+          }),
+      });
       setBrandLogoUrl(uploaded.url);
       onToast('success', 'Brand logo uploaded. Click Save Platform Settings to publish it.');
     } catch (err: any) {
-      onToast('error', err.message || 'Could not upload brand logo.');
+      if (!String(err?.message || '').toLowerCase().includes('cancel')) {
+        onToast('error', err.message || 'Could not upload brand logo.');
+      } else {
+        onToast('info', 'Logo upload cancelled.');
+      }
     } finally {
       setUploadingLogo(false);
+      setLogoProgress(null);
+      logoAbortRef.current = null;
     }
   };
 
-  const handleDashboardVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSelectDashboardVideoFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    if (!file.type.startsWith('video/')) {
+      onToast('error', 'Please choose an MP4, WebM, MOV, or OGG video file.');
+      return;
+    }
+    if (file.size > 500 * 1024 * 1024) {
+      onToast('error', 'Dashboard video must be under 500 MB.');
+      return;
+    }
+    setPendingVideoFile(file);
+  };
+
+  const handleConfirmDashboardVideoUpload = async (payload: VideoEditorConfirmPayload) => {
+    videoAbortRef.current?.abort();
+    const controller = new AbortController();
+    videoAbortRef.current = controller;
     setUploadingVideo(true);
+    setVideoProgress({
+      percent: 0,
+      loaded: 0,
+      total: payload.fileToUpload.size,
+      fileName: payload.fileToUpload.name,
+      label: `Uploading ${payload.title}`,
+    });
     try {
-      const prepared = await prepareMediaForUpload(file, 'posters');
-      const uploaded = await api.uploadMedia(prepared, 'posters');
+      const uploaded = await api.uploadBinaryMedia(payload.fileToUpload, 'videos', {
+        signal: controller.signal,
+        onProgress: (info) =>
+          setVideoProgress({
+            percent: info.percent,
+            loaded: info.loaded,
+            total: info.total,
+            fileName: payload.fileToUpload.name,
+            label: `Uploading ${payload.title}`,
+          }),
+      });
+
+      const libItem: DashboardVideoLibraryItem = {
+        id: `vid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        url: uploaded.url,
+        posterUrl: dashboardVideoPosterUrl.trim() || undefined,
+        title: payload.title,
+        sizeBytes: uploaded.size || payload.fileToUpload.size,
+        durationSec: payload.durationSec,
+        clipStartSec: payload.config.clipStartSec,
+        clipEndSec: payload.config.clipEndSec,
+        focusX: payload.config.focusX,
+        focusY: payload.config.focusY,
+        scale: payload.config.scale,
+        fitMode: payload.config.fitMode,
+        createdAt: new Date().toISOString(),
+        isActive: true,
+      };
+
+      const nextLibrary = [
+        libItem,
+        ...dashboardVideoLibrary
+          .filter((item) => item.url !== uploaded.url)
+          .map((item) => ({ ...item, isActive: false })),
+      ].slice(0, 20);
+
       setDashboardVideoUrl(uploaded.url);
       setDashboardVideoEnabled(true);
-      onToast('success', 'Cinematic dashboard video uploaded successfully.');
+      setDashboardVideoConfig(payload.config);
+      setDashboardVideoLibrary(nextLibrary);
+      setPendingVideoFile(null);
+
+      // Persist immediately so video & library are saved and live right away
+      const saved = await api.updateSettings({
+        dashboardVideoEnabled: true,
+        dashboardVideoUrl: uploaded.url,
+        dashboardVideoConfig: payload.config,
+        dashboardVideoLibrary: nextLibrary,
+      });
+      lastSettingsUpdatedRef.current = saved.settings.updatedAt;
+      onSettingsUpdated(saved.settings);
+      onToast('success', `"${payload.title}" uploaded, activated on dashboard, and saved to Recent Videos.`);
     } catch (err: any) {
-      onToast('error', err.message || 'Could not upload dashboard video.');
+      if (!String(err?.message || '').toLowerCase().includes('cancel')) {
+        onToast('error', err.message || 'Could not upload dashboard video.');
+      } else {
+        onToast('info', 'Video upload cancelled.');
+      }
     } finally {
       setUploadingVideo(false);
+      setVideoProgress(null);
+      videoAbortRef.current = null;
+    }
+  };
+
+  const handleUseLibraryVideo = async (item: DashboardVideoLibraryItem) => {
+    const nextConfig: DashboardVideoDisplayConfig = {
+      ...dashboardVideoConfig,
+      clipStartSec: item.clipStartSec ?? 0,
+      clipEndSec: item.clipEndSec ?? 0,
+      focusX: item.focusX ?? dashboardVideoConfig.focusX ?? 50,
+      focusY: item.focusY ?? dashboardVideoConfig.focusY ?? 50,
+      scale: item.scale ?? dashboardVideoConfig.scale ?? 1,
+      fitMode: item.fitMode || dashboardVideoConfig.fitMode || 'cover',
+    };
+    const nextLibrary = dashboardVideoLibrary.map((v) => ({
+      ...v,
+      isActive: v.id === item.id,
+    }));
+    setDashboardVideoUrl(item.url);
+    if (item.posterUrl && !dashboardVideoPosterUrl) {
+      setDashboardVideoPosterUrl(item.posterUrl);
+    }
+    setDashboardVideoEnabled(true);
+    setDashboardVideoConfig(nextConfig);
+    setDashboardVideoLibrary(nextLibrary);
+    try {
+      const saved = await api.updateSettings({
+        dashboardVideoEnabled: true,
+        dashboardVideoUrl: item.url,
+        dashboardVideoConfig: nextConfig,
+        dashboardVideoLibrary: nextLibrary,
+      });
+      lastSettingsUpdatedRef.current = saved.settings.updatedAt;
+      onSettingsUpdated(saved.settings);
+      onToast('success', `Switched live dashboard video to "${item.title}" without re-uploading.`);
+    } catch (err: any) {
+      onToast('error', err.message || 'Could not switch dashboard video.');
+    }
+  };
+
+  const handleRenameLibraryVideo = async (id: string, nextTitle: string) => {
+    const trimmed = nextTitle.trim();
+    if (!trimmed) return;
+    const nextLibrary = dashboardVideoLibrary.map((v) =>
+      v.id === id ? { ...v, title: trimmed } : v
+    );
+    setDashboardVideoLibrary(nextLibrary);
+    try {
+      const saved = await api.updateSettings({ dashboardVideoLibrary: nextLibrary });
+      lastSettingsUpdatedRef.current = saved.settings.updatedAt;
+      onSettingsUpdated(saved.settings);
+      onToast('success', 'Video renamed.');
+    } catch (err: any) {
+      onToast('error', err.message || 'Could not rename video.');
+    }
+  };
+
+  const handleDeleteLibraryVideo = async (item: DashboardVideoLibraryItem) => {
+    if (deletingVideoId) return;
+    setDeletingVideoId(item.id);
+    try {
+      const res = await api.deleteDashboardVideo(item.id);
+      lastSettingsUpdatedRef.current = res.settings.updatedAt;
+      onSettingsUpdated(res.settings);
+      setDashboardVideoLibrary(res.settings.dashboardVideoLibrary || []);
+      setDashboardVideoUrl(res.settings.dashboardVideoUrl || '');
+      setDashboardVideoEnabled(Boolean(res.settings.dashboardVideoEnabled));
+      onToast('info', `Deleted "${item.title}" from saved videos.`);
+    } catch (err: any) {
+      onToast('error', err.message || 'Could not delete video.');
+    } finally {
+      setDeletingVideoId(null);
+    }
+  };
+
+  const handleDeleteCurrentVideo = async () => {
+    const activeMatch = dashboardVideoLibrary.find((v) => v.url === dashboardVideoUrl);
+    if (activeMatch) {
+      await handleDeleteLibraryVideo(activeMatch);
+      return;
+    }
+    try {
+      const res = await api.updateSettings({
+        dashboardVideoEnabled: false,
+        dashboardVideoUrl: '',
+      });
+      lastSettingsUpdatedRef.current = res.settings.updatedAt;
+      onSettingsUpdated(res.settings);
+      setDashboardVideoUrl('');
+      setDashboardVideoEnabled(false);
+      onToast('info', 'Current playing dashboard video removed.');
+    } catch (err: any) {
+      onToast('error', err.message || 'Could not remove current video.');
+    }
+  };
+
+  const handleDeactivateCurrentVideo = async () => {
+    try {
+      const nextLibrary = dashboardVideoLibrary.map((v) => ({ ...v, isActive: false }));
+      const res = await api.updateSettings({
+        dashboardVideoEnabled: false,
+        dashboardVideoLibrary: nextLibrary,
+      });
+      lastSettingsUpdatedRef.current = res.settings.updatedAt;
+      onSettingsUpdated(res.settings);
+      setDashboardVideoEnabled(false);
+      setDashboardVideoLibrary(nextLibrary);
+      onToast('info', 'Dashboard background video paused.');
+    } catch (err: any) {
+      onToast('error', err.message || 'Could not deactivate video.');
     }
   };
 
   const handleDashboardPosterUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    posterAbortRef.current?.abort();
+    const controller = new AbortController();
+    posterAbortRef.current = controller;
     setUploadingPoster(true);
+    setPosterProgress({
+      percent: 0,
+      loaded: 0,
+      total: file.size,
+      fileName: file.name,
+      label: `Uploading fallback poster (${file.name})`,
+    });
     try {
       const prepared = await prepareMediaForUpload(file, 'posters');
-      const uploaded = await api.uploadMedia(prepared, 'posters');
+      const uploaded = await api.uploadMedia(prepared, 'posters', file.name, {
+        signal: controller.signal,
+        onProgress: (info) =>
+          setPosterProgress({
+            percent: info.percent,
+            loaded: info.loaded,
+            total: info.total,
+            fileName: file.name,
+            label: `Uploading fallback poster (${file.name})`,
+          }),
+      });
       setDashboardVideoPosterUrl(uploaded.url);
       onToast('success', 'Fallback poster image uploaded successfully.');
     } catch (err: any) {
-      onToast('error', err.message || 'Could not upload poster image.');
+      if (!String(err?.message || '').toLowerCase().includes('cancel')) {
+        onToast('error', err.message || 'Could not upload poster image.');
+      } else {
+        onToast('info', 'Poster upload cancelled.');
+      }
     } finally {
       setUploadingPoster(false);
+      setPosterProgress(null);
+      posterAbortRef.current = null;
     }
   };
 
@@ -566,6 +934,29 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
     const ensuredEnabled = enabledThemes.includes(defaultThemePreset)
       ? enabledThemes
       : [...enabledThemes, defaultThemePreset];
+
+    let nextLibrary = dashboardVideoLibrary;
+    const trimmedVideoUrl = dashboardVideoUrl.trim();
+    if (trimmedVideoUrl && !nextLibrary.some((v) => v.url === trimmedVideoUrl)) {
+      nextLibrary = [
+        {
+          id: `vid-${Date.now()}`,
+          url: trimmedVideoUrl,
+          posterUrl: dashboardVideoPosterUrl.trim() || undefined,
+          title: 'Dashboard Background Video',
+          clipStartSec: dashboardVideoConfig.clipStartSec,
+          clipEndSec: dashboardVideoConfig.clipEndSec,
+          focusX: dashboardVideoConfig.focusX,
+          focusY: dashboardVideoConfig.focusY,
+          scale: dashboardVideoConfig.scale,
+          fitMode: dashboardVideoConfig.fitMode,
+          createdAt: new Date().toISOString(),
+          isActive: dashboardVideoEnabled,
+        },
+        ...nextLibrary.map((v) => ({ ...v, isActive: false })),
+      ].slice(0, 20);
+      setDashboardVideoLibrary(nextLibrary);
+    }
 
     setSavingSettings(true);
     try {
@@ -585,9 +976,12 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
         brandAccentColor: cleanedAccent,
         brandLogoUrl: brandLogoUrl.trim(),
         heroBannerMessage: heroBannerMessage.trim(),
+        dashboardCopy,
         dashboardVideoEnabled,
-        dashboardVideoUrl: dashboardVideoUrl.trim(),
+        dashboardVideoUrl: trimmedVideoUrl,
         dashboardVideoPosterUrl: dashboardVideoPosterUrl.trim(),
+        dashboardVideoConfig,
+        dashboardVideoLibrary: nextLibrary,
       });
       lastSettingsUpdatedRef.current = res.settings.updatedAt;
       onSettingsUpdated(res.settings);
@@ -596,7 +990,7 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
           followPlatformDefault: true,
         });
       }
-      onToast('success', 'Platform, branding & theme settings saved live.');
+      onToast('success', 'Platform, dashboard texts, video & theme settings saved live.');
     } catch (err: any) {
       onToast('error', err.message || 'Failed to save settings.');
     } finally {
@@ -964,12 +1358,12 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
                 </div>
                 <div>
                   <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                    Password (6+ chars)
+                    Password (8+ chars)
                   </label>
                   <input
                     type="password"
                     required
-                    minLength={6}
+                    minLength={8}
                     value={newAdminPassword}
                     onChange={(e) => setNewAdminPassword(e.target.value)}
                     className="w-full h-10 px-3 rounded-xl de-input text-sm"
@@ -982,7 +1376,7 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
                   <input
                     type="password"
                     required
-                    minLength={6}
+                    minLength={8}
                     value={newAdminConfirm}
                     onChange={(e) => setNewAdminConfirm(e.target.value)}
                     className="w-full h-10 px-3 rounded-xl de-input text-sm"
@@ -1137,15 +1531,15 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
                 <div className="grid sm:grid-cols-2 gap-3">
                   <input
                     type="password"
-                    minLength={6}
+                    minLength={8}
                     value={editNewPassword}
                     onChange={(e) => setEditNewPassword(e.target.value)}
-                    placeholder="New password (6+ chars)"
+                    placeholder="New password (8+ chars)"
                     className="h-10 px-3 rounded-xl de-input text-sm"
                   />
                   <input
                     type="password"
-                    minLength={6}
+                    minLength={8}
                     value={editConfirmPassword}
                     onChange={(e) => setEditConfirmPassword(e.target.value)}
                     placeholder="Confirm new password"
@@ -1355,13 +1749,35 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
                         Dismiss Reports
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteMemory(m.id)}
-                      className="px-2.5 py-1.5 rounded-lg border border-red-500/40 text-red-500 font-semibold inline-flex items-center gap-1"
-                    >
-                      <Trash2 className="w-3 h-3" /> Delete
-                    </button>
+                    {confirmDeleteMemoryId === m.id ? (
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await handleDeleteMemory(m.id);
+                            setConfirmDeleteMemoryId(null);
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-red-600 text-white font-bold"
+                        >
+                          Confirm Delete
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteMemoryId(null)}
+                          className="px-2 py-1.5 rounded-lg border border-[var(--surface-border)]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteMemoryId(m.id)}
+                        className="px-2.5 py-1.5 rounded-lg border border-red-500/40 text-red-500 font-semibold inline-flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3 h-3" /> Delete
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1373,126 +1789,301 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
   }
 
   if (section === 'announcements') {
+    const publishedEventsList = events.filter((ev) => ev.status === 'published');
     return (
-      <PageStage className="space-y-6 max-w-4xl">
+      <PageStage className="space-y-8 max-w-5xl">
         <div>
           <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
-            Platform Announcements
+            Announcements &amp; Marketing Campaigns
           </h2>
           <p className="text-sm text-[var(--text-secondary)]">
-            Broadcast updates to all users or specific selected members.
+            Broadcast global updates or launch targeted lifecycle marketing campaigns across user segments.
           </p>
         </div>
 
-        <form
-          onSubmit={handlePublishAnnouncement}
-          className="rounded-3xl border de-surface p-6 space-y-4"
-        >
-          <div className="grid sm:grid-cols-3 gap-4">
-            <div className="sm:col-span-2">
+        <div className="grid lg:grid-cols-2 gap-6 items-start">
+          {/* Standard Platform Announcements */}
+          <form
+            onSubmit={handlePublishAnnouncement}
+            className="rounded-3xl border de-surface p-6 space-y-4"
+          >
+            <div className="flex items-center gap-2">
+              <Megaphone className="w-4 h-4 de-text-accent" />
+              <h3 className="font-display text-lg font-bold">Platform Announcement</h3>
+            </div>
+
+            <div className="grid sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2">
+                <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                  Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={annTitle}
+                  onChange={(e) => setAnnTitle(e.target.value)}
+                  placeholder="Venue doors open 1 hour early..."
+                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                  Priority
+                </label>
+                <select
+                  value={annPriority}
+                  onChange={(e) => setAnnPriority(e.target.value as any)}
+                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                >
+                  <option value="normal">Normal</option>
+                  <option value="important">Important</option>
+                  <option value="urgent">Urgent</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
               <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                Announcement Title
+                Message
+              </label>
+              <textarea
+                rows={3}
+                required
+                value={annMessage}
+                onChange={(e) => setAnnMessage(e.target.value)}
+                className="w-full p-3 rounded-xl de-input text-sm"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                Target Audience
+              </label>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAnnAudience('all')}
+                  className={`px-3.5 py-2 rounded-xl border text-xs font-semibold ${
+                    annAudience === 'all'
+                      ? 'de-bg-accent border-transparent'
+                      : 'border-[var(--surface-border)] de-surface-subtle'
+                  }`}
+                >
+                  All Active Users
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAnnAudience('specific')}
+                  className={`px-3.5 py-2 rounded-xl border text-xs font-semibold ${
+                    annAudience === 'specific'
+                      ? 'de-bg-accent border-transparent'
+                      : 'border-[var(--surface-border)] de-surface-subtle'
+                  }`}
+                >
+                  Selected Users
+                </button>
+              </div>
+
+              {annAudience === 'specific' && (
+                <div className="grid sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto p-3 rounded-xl border border-[var(--surface-border)] de-surface-subtle">
+                  {users.map((u) => (
+                    <label key={u.id} className="flex items-center gap-2 text-xs cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={annSelectedUsers.includes(u.id)}
+                        onChange={(e) =>
+                          setAnnSelectedUsers((prev) =>
+                            e.target.checked ? [...prev, u.id] : prev.filter((id) => id !== u.id)
+                          )
+                        }
+                      />
+                      <span className="truncate">
+                        {u.fullName} (@{u.username})
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={publishingAnn}
+              className="min-h-[42px] px-5 rounded-xl de-bg-accent font-semibold text-xs inline-flex items-center gap-2"
+            >
+              <Megaphone className="w-4 h-4" />
+              {publishingAnn ? 'Publishing...' : 'Publish Announcement'}
+            </button>
+          </form>
+
+          {/* Automated Marketing Campaign Studio */}
+          <form
+            onSubmit={handleLaunchCampaign}
+            className="rounded-3xl border de-surface p-6 space-y-4"
+          >
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 de-text-accent" />
+              <h3 className="font-display text-lg font-bold">Segmented Marketing Campaign</h3>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                  Campaign Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={campTitle}
+                  onChange={(e) => setCampTitle(e.target.value)}
+                  placeholder="Summer Early-Bird Wave"
+                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                  Campaign Type
+                </label>
+                <select
+                  value={campType}
+                  onChange={(e) => setCampType(e.target.value as MarketingCampaign['type'])}
+                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                >
+                  <option value="launch">Event Launch</option>
+                  <option value="early-bird">Early-Bird Offer</option>
+                  <option value="reminder">Countdown Reminder</option>
+                  <option value="referral">Referral Push</option>
+                  <option value="loyalty">VIP / Loyalty Reward</option>
+                  <option value="re-engagement">Re-Engagement</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                  Audience Segment
+                </label>
+                <select
+                  value={campSegment}
+                  onChange={(e) => setCampSegment(e.target.value as CampaignSegment)}
+                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                >
+                  <option value="all">All Active Members</option>
+                  <option value="interests">Matched Interests</option>
+                  <option value="ticket-holders">Past Ticket Holders</option>
+                  <option value="inactive">Inactive Members (14d+)</option>
+                  <option value="high-loyalty">High Loyalty (200+ pts)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                  Featured Event Link (Optional)
+                </label>
+                <select
+                  value={campPromoEventId}
+                  onChange={(e) => setCampPromoEventId(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                >
+                  <option value="">General Platform Notification</option>
+                  {publishedEventsList.map((ev) => (
+                    <option key={ev.id} value={ev.id}>
+                      {ev.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {campSegment === 'interests' && (
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                  Target Interests (comma-separated)
+                </label>
+                <input
+                  type="text"
+                  value={campInterests}
+                  onChange={(e) => setCampInterests(e.target.value)}
+                  placeholder="Music & Concerts, Festivals & Nightlife"
+                  className="w-full h-10 px-3 rounded-xl de-input text-xs"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                Notification Headline
               </label>
               <input
                 type="text"
                 required
-                value={annTitle}
-                onChange={(e) => setAnnTitle(e.target.value)}
-                placeholder="Venue doors open 1 hour early..."
-                className="w-full h-11 px-3.5 rounded-xl de-input text-sm"
+                value={campSubject}
+                onChange={(e) => setCampSubject(e.target.value)}
+                placeholder="48h Early-Bird Access Open Now"
+                className="w-full h-10 px-3 rounded-xl de-input text-sm"
               />
             </div>
+
             <div>
               <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                Priority
+                Campaign Copy
               </label>
-              <select
-                value={annPriority}
-                onChange={(e) => setAnnPriority(e.target.value as any)}
-                className="w-full h-11 px-3.5 rounded-xl de-input text-sm"
-              >
-                <option value="normal">Normal</option>
-                <option value="important">Important</option>
-                <option value="urgent">Urgent</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
-              Message
-            </label>
-            <textarea
-              rows={3}
-              required
-              value={annMessage}
-              onChange={(e) => setAnnMessage(e.target.value)}
-              className="w-full p-3.5 rounded-xl de-input text-sm"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)]">
-              Target Audience
-            </label>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setAnnAudience('all')}
-                className={`px-4 py-2 rounded-xl border text-xs font-semibold ${
-                  annAudience === 'all'
-                    ? 'de-bg-accent border-transparent'
-                    : 'border-[var(--surface-border)] de-surface-subtle'
-                }`}
-              >
-                All Active Users
-              </button>
-              <button
-                type="button"
-                onClick={() => setAnnAudience('specific')}
-                className={`px-4 py-2 rounded-xl border text-xs font-semibold ${
-                  annAudience === 'specific'
-                    ? 'de-bg-accent border-transparent'
-                    : 'border-[var(--surface-border)] de-surface-subtle'
-                }`}
-              >
-                Selected Users
-              </button>
+              <textarea
+                rows={2}
+                required
+                value={campMessage}
+                onChange={(e) => setCampMessage(e.target.value)}
+                placeholder="Grab your passes before public tier prices adjust..."
+                className="w-full p-3 rounded-xl de-input text-sm"
+              />
             </div>
 
-            {annAudience === 'specific' && (
-              <div className="grid sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto p-3 rounded-xl border border-[var(--surface-border)] de-surface-subtle">
-                {users.map((u) => (
-                  <label key={u.id} className="flex items-center gap-2 text-xs cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={annSelectedUsers.includes(u.id)}
-                      onChange={(e) =>
-                        setAnnSelectedUsers((prev) =>
-                          e.target.checked ? [...prev, u.id] : prev.filter((id) => id !== u.id)
-                        )
-                      }
-                    />
-                    <span className="truncate">
-                      {u.fullName} (@{u.username})
+            <button
+              type="submit"
+              disabled={launchingCamp}
+              className="min-h-[42px] px-5 rounded-xl de-bg-accent font-semibold text-xs inline-flex items-center gap-2"
+            >
+              <Send className="w-3.5 h-3.5" />
+              {launchingCamp ? 'Sending...' : 'Launch Automated Campaign'}
+            </button>
+          </form>
+        </div>
+
+        {/* Campaign History */}
+        {campaigns.length > 0 && (
+          <div className="space-y-3">
+            <h3 className="text-xs font-mono uppercase tracking-[0.2em] de-text-accent font-semibold">
+              Dispatched Marketing Campaigns ({campaigns.length})
+            </h3>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {campaigns.map((c) => (
+                <div key={c.id} className="p-4 rounded-2xl border de-surface space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono uppercase de-text-accent font-bold">
+                      {c.type} · {c.targetSegment}
                     </span>
-                  </label>
-                ))}
-              </div>
-            )}
+                    <span className="font-mono text-emerald-500 font-semibold tabular-nums">
+                      {c.sentCount} delivered
+                    </span>
+                  </div>
+                  <div className="font-bold text-sm text-[var(--text-primary)]">{c.subject}</div>
+                  <p className="text-[var(--text-secondary)] line-clamp-2">{c.message}</p>
+                  <div className="text-[11px] text-[var(--text-muted)] pt-1">
+                    {c.promoEventTitle ? `Linked: ${c.promoEventTitle} · ` : ''}
+                    {formatRelativeTime(c.createdAt)}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
+        )}
 
-          <button
-            type="submit"
-            disabled={publishingAnn}
-            className="min-h-[44px] px-5 rounded-xl de-bg-accent font-semibold text-sm inline-flex items-center gap-2"
-          >
-            <Megaphone className="w-4 h-4" />
-            {publishingAnn ? 'Publishing...' : 'Publish Announcement'}
-          </button>
-        </form>
-
+        {/* Recent Announcements */}
         <div className="space-y-3">
+          <h3 className="text-xs font-mono uppercase tracking-[0.2em] text-[var(--text-muted)] font-semibold">
+            Recent Announcements ({announcements.length})
+          </h3>
           {announcements.map((a) => (
             <div
               key={a.id}
@@ -1505,22 +2096,42 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
                 <div className="font-semibold text-sm text-[var(--text-primary)]">{a.title}</div>
                 <p className="text-xs text-[var(--text-secondary)]">{a.message}</p>
               </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await api.deleteAnnouncement(a.id);
-                    onToast('info', `Deleted "${a.title}".`);
-                    onRefresh();
-                  } catch (err: any) {
-                    onToast('error', err.message || 'Could not delete announcement.');
-                  }
-                }}
-                className="p-2 text-[var(--text-muted)] hover:text-red-500"
-                aria-label="Delete announcement"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              {confirmDeleteAnnId === a.id ? (
+                <div className="inline-flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await api.deleteAnnouncement(a.id);
+                        onToast('info', `Deleted "${a.title}".`);
+                        setConfirmDeleteAnnId(null);
+                        onRefresh();
+                      } catch (err: any) {
+                        onToast('error', err.message || 'Could not delete announcement.');
+                      }
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold"
+                  >
+                    Confirm Delete
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteAnnId(null)}
+                    className="px-2.5 py-1.5 rounded-lg border border-[var(--surface-border)] text-xs"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteAnnId(a.id)}
+                  className="p-2 text-[var(--text-muted)] hover:text-red-500"
+                  aria-label="Delete announcement"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
             </div>
           ))}
         </div>
@@ -1530,25 +2141,174 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
 
   if (section === 'analytics') {
     return (
-      <PageStage className="space-y-6">
-        <div className="flex items-center justify-between gap-4">
+      <PageStage className="space-y-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
-              Reports &amp; Financial Analytics
+              Growth, Engagement &amp; Financial Analytics
             </h2>
             <p className="text-sm text-[var(--text-secondary)]">
-              Event-by-event ticket conversion, payment method volume, and exportable CSV ledger.
+              Live engagement funnel, referral virality, organizer rankings, and exportable revenue ledger.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={exportEventReportCsv}
-            className="min-h-[42px] px-4 rounded-xl de-bg-accent font-semibold text-xs inline-flex items-center gap-2 whitespace-nowrap"
-          >
-            <Download className="w-4 h-4" />
-            Export CSV Report
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={loadingGrowth}
+              onClick={() => {
+                setLoadingGrowth(true);
+                api
+                  .getAdminGrowthAnalytics()
+                  .then((res) => setGrowthAnalytics(res))
+                  .finally(() => setLoadingGrowth(false));
+              }}
+              className="min-h-[42px] px-3.5 rounded-xl border de-surface text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--accent)]"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingGrowth ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={exportEventReportCsv}
+              className="min-h-[42px] px-4 rounded-xl de-bg-accent font-semibold text-xs inline-flex items-center gap-2 whitespace-nowrap"
+            >
+              <Download className="w-4 h-4" />
+              Export CSV Report
+            </button>
+          </div>
         </div>
+
+        {/* Real Growth KPI Strip */}
+        {growthAnalytics && (
+          <>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+              <div className="p-4 rounded-2xl border de-surface space-y-1">
+                <div className="text-[11px] font-mono text-[var(--text-muted)] uppercase">DAU / WAU / MAU</div>
+                <div className="font-display text-xl font-extrabold tabular-nums">
+                  {growthAnalytics.dau} / {growthAnalytics.wau} / {growthAnalytics.mau}
+                </div>
+              </div>
+              <div className="p-4 rounded-2xl border de-surface space-y-1">
+                <div className="text-[11px] font-mono text-[var(--text-muted)] uppercase">View → Order</div>
+                <div className="font-display text-xl font-extrabold de-text-accent tabular-nums">
+                  {growthAnalytics.viewToOrderConversionRate}%
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                  {growthAnalytics.totalEventViews} views
+                </div>
+              </div>
+              <div className="p-4 rounded-2xl border de-surface space-y-1">
+                <div className="text-[11px] font-mono text-[var(--text-muted)] uppercase">Repeat Buyers</div>
+                <div className="font-display text-xl font-extrabold tabular-nums">
+                  {growthAnalytics.repeatBuyerRate}%
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                  {growthAnalytics.totalSavedEvents} saves
+                </div>
+              </div>
+              <div className="p-4 rounded-2xl border de-surface space-y-1">
+                <div className="text-[11px] font-mono text-[var(--text-muted)] uppercase">Viral Shares</div>
+                <div className="font-display text-xl font-extrabold tabular-nums">
+                  {growthAnalytics.totalEventShares}
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                  {growthAnalytics.referralSignups} referral signups
+                </div>
+              </div>
+              <div className="p-4 rounded-2xl border de-surface space-y-1">
+                <div className="text-[11px] font-mono text-[var(--text-muted)] uppercase">Active Ads</div>
+                <div className="font-display text-xl font-extrabold tabular-nums">
+                  {growthAnalytics.activeAdsCount}
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                  {growthAnalytics.totalAdImpressions} impressions
+                </div>
+              </div>
+              <div className="p-4 rounded-2xl border de-surface space-y-1">
+                <div className="text-[11px] font-mono text-[var(--text-muted)] uppercase">Service Fees</div>
+                <div className="font-display text-xl font-extrabold text-emerald-500 tabular-nums">
+                  {formatMoney(growthAnalytics.estimatedCommissionRevenue, currency)}
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                  {growthAnalytics.campaignsSent} campaigns sent
+                </div>
+              </div>
+            </div>
+
+            {/* Event Conversion & Organizer Leaderboards */}
+            <div className="grid lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-7 p-5 rounded-3xl border de-surface space-y-3 overflow-x-auto">
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 de-text-accent" />
+                  <h3 className="font-display text-base font-extrabold">Top Event Discovery &amp; Conversion</h3>
+                </div>
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[var(--surface-border)] text-[var(--text-muted)] font-mono uppercase">
+                    <tr>
+                      <th className="py-2 pr-3">Event</th>
+                      <th className="py-2 px-2">Views</th>
+                      <th className="py-2 px-2">Saves</th>
+                      <th className="py-2 px-2">Shares</th>
+                      <th className="py-2 px-2">Sold</th>
+                      <th className="py-2 pl-2 text-right">Conv.</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--surface-border)]">
+                    {growthAnalytics.topEvents.map((ev) => (
+                      <tr key={ev.id}>
+                        <td className="py-2.5 pr-3 font-semibold truncate max-w-[180px]">{ev.title}</td>
+                        <td className="py-2.5 px-2 font-mono tabular-nums">{ev.views}</td>
+                        <td className="py-2.5 px-2 font-mono tabular-nums">{ev.saves}</td>
+                        <td className="py-2.5 px-2 font-mono tabular-nums">{ev.shares}</td>
+                        <td className="py-2.5 px-2 font-mono tabular-nums">{ev.sold}</td>
+                        <td className="py-2.5 pl-2 text-right font-mono font-bold de-text-accent tabular-nums">
+                          {ev.conversionRate}%
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="lg:col-span-5 p-5 rounded-3xl border de-surface space-y-3">
+                <div className="flex items-center gap-2">
+                  <Users className="w-4 h-4 de-text-accent" />
+                  <h3 className="font-display text-base font-extrabold">Top Organizers &amp; Loyalty Leaders</h3>
+                </div>
+                <div className="divide-y divide-[var(--surface-border)] text-xs">
+                  {growthAnalytics.topOrganizers.slice(0, 5).map((org) => (
+                    <div key={org.organizerName} className="py-2.5 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-semibold truncate">{org.organizerName}</div>
+                        <div className="text-[11px] text-[var(--text-muted)] font-mono">
+                          {org.eventsCount} events · {org.followers} followers · {org.ticketsSold} sold
+                        </div>
+                      </div>
+                      <div className="font-mono font-bold de-text-accent shrink-0 tabular-nums">
+                        {formatMoney(org.revenue, currency)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {growthAnalytics.loyaltyLeaderboard.length > 0 && (
+                  <div className="pt-2 border-t border-[var(--surface-border)] space-y-1.5">
+                    <div className="text-[11px] font-mono uppercase text-[var(--text-muted)]">
+                      Top Loyalty Advocates
+                    </div>
+                    {growthAnalytics.loyaltyLeaderboard.slice(0, 4).map((m) => (
+                      <div key={m.userId} className="flex items-center justify-between text-xs">
+                        <span className="truncate">
+                          {m.fullName} <span className="text-[var(--text-muted)]">({m.tier})</span>
+                        </span>
+                        <span className="font-mono font-bold tabular-nums">{m.points} pts</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </>
+        )}
 
         <div className="grid lg:grid-cols-2 gap-6">
           <div className="p-5 sm:p-6 rounded-3xl border de-surface space-y-4">
@@ -1716,46 +2476,71 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
           </label>
         </div>
 
-        <div className="space-y-4 pt-6 border-t border-[var(--surface-border)]">
-          <div className="flex items-center justify-between">
+        {/* Dashboard Cinematic Video Studio + Saved Library + Size & Segment Controls */}
+        <div className="space-y-5 pt-6 border-t border-[var(--surface-border)]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="font-display text-lg font-bold">Dashboard Cinematic Video Background</h3>
+              <h3 className="font-display text-lg font-bold">Dashboard Cinematic Video Studio</h3>
               <p className="text-xs text-[var(--text-secondary)]">
-                Control the immersive background video displayed at the top of the user dashboard.
+                Upload high-quality videos (up to 500 MB), pick exact start/end segments, adjust size &amp; focal crop, or reuse saved videos instantly.
               </p>
             </div>
-            <label className="flex items-center gap-2 cursor-pointer font-semibold text-xs">
-              <input
-                type="checkbox"
-                checked={dashboardVideoEnabled}
-                onChange={(e) => setDashboardVideoEnabled(e.target.checked)}
-                className="rounded accent-[var(--accent)]"
-              />
-              Enable Video Background
-            </label>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 cursor-pointer font-semibold text-xs">
+                <input
+                  type="checkbox"
+                  checked={dashboardVideoEnabled}
+                  onChange={(e) => setDashboardVideoEnabled(e.target.checked)}
+                  className="rounded accent-[var(--accent)]"
+                />
+                Enable Video Background
+              </label>
+              {dashboardVideoUrl && (
+                <>
+                  {dashboardVideoEnabled && (
+                    <button
+                      type="button"
+                      onClick={handleDeactivateCurrentVideo}
+                      className="min-h-[34px] px-3 rounded-xl border border-[var(--surface-border)] text-xs font-semibold hover:border-[var(--accent)]"
+                    >
+                      Deactivate
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={Boolean(deletingVideoId)}
+                    onClick={handleDeleteCurrentVideo}
+                    className="min-h-[34px] px-3 rounded-xl border border-red-500/40 text-red-500 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-red-500/10"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete Current Playing Video
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                Video URL (MP4 / WebM)
+                Video Source URL or Upload (MP4 / WebM / MOV up to 500 MB)
               </label>
               <div className="flex gap-2">
                 <input
                   type="text"
                   value={dashboardVideoUrl}
                   onChange={(e) => setDashboardVideoUrl(e.target.value)}
-                  placeholder="/uploads/events/video.mp4 or https://..."
+                  placeholder="/uploads/videos/video.mp4 or https://..."
                   className="w-full h-11 px-3.5 rounded-xl de-input font-mono text-xs"
                 />
                 <label className="min-h-[44px] px-3.5 rounded-xl de-surface border hover:border-[var(--accent)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0">
                   <Upload className="w-3.5 h-3.5" />
-                  <span>{uploadingVideo ? 'Uploading...' : 'Upload'}</span>
+                  <span>{uploadingVideo ? 'Uploading...' : 'Choose Video'}</span>
                   <input
                     type="file"
-                    accept="video/mp4,video/webm,video/ogg"
+                    accept="video/mp4,video/webm,video/ogg,video/quicktime"
                     className="hidden"
-                    onChange={handleDashboardVideoUpload}
+                    onChange={handleSelectDashboardVideoFile}
                     disabled={uploadingVideo}
                   />
                 </label>
@@ -1771,7 +2556,7 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
                   type="text"
                   value={dashboardVideoPosterUrl}
                   onChange={(e) => setDashboardVideoPosterUrl(e.target.value)}
-                  placeholder="/uploads/events/poster.jpg or https://..."
+                  placeholder="/uploads/posters/poster.jpg or https://..."
                   className="w-full h-11 px-3.5 rounded-xl de-input font-mono text-xs"
                 />
                 <label className="min-h-[44px] px-3.5 rounded-xl de-surface border hover:border-[var(--accent)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0">
@@ -1786,27 +2571,267 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
                   />
                 </label>
               </div>
+              {posterProgress && (
+                <div className="mt-2">
+                  <UploadProgressBar
+                    compact
+                    progress={posterProgress}
+                    onCancel={() => posterAbortRef.current?.abort()}
+                  />
+                </div>
+              )}
             </div>
           </div>
 
-          {dashboardVideoUrl && (
-            <div className="rounded-2xl border de-surface p-4 space-y-3">
-              <div className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
-                Live Video Preview
+          {pendingVideoFile ? (
+            <DashboardVideoEditor
+              pendingFile={pendingVideoFile}
+              initialConfig={dashboardVideoConfig}
+              uploadProgress={videoProgress}
+              busy={uploadingVideo}
+              onCancelPending={() => setPendingVideoFile(null)}
+              onCancelUpload={() => videoAbortRef.current?.abort()}
+              onConfirmUpload={handleConfirmDashboardVideoUpload}
+            />
+          ) : (
+            dashboardVideoUrl && (
+              <DashboardVideoEditor
+                existingVideoUrl={resolveMediaUrl(dashboardVideoUrl)}
+                initialConfig={dashboardVideoConfig}
+                onChangeConfig={(next) => setDashboardVideoConfig(next)}
+              />
+            )
+          )}
+
+          {/* Saved Recent Dashboard Videos Library */}
+          {dashboardVideoLibrary.length > 0 && (
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider de-text-accent font-semibold">
+                <Film className="w-3.5 h-3.5" />
+                Recent Saved Dashboard Videos ({dashboardVideoLibrary.length}) — Switch Instantly Without Re-Uploading
               </div>
-              <div className="aspect-[16/9] max-h-[220px] rounded-xl overflow-hidden bg-black relative">
-                <video
-                  src={resolveMediaUrl(dashboardVideoUrl)}
-                  poster={dashboardVideoPosterUrl ? resolveMediaUrl(dashboardVideoPosterUrl) : undefined}
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  className="w-full h-full object-cover"
-                />
+              <div className="grid sm:grid-cols-2 gap-3">
+                {dashboardVideoLibrary.map((item) => {
+                  const isCurrent = item.url === dashboardVideoUrl && dashboardVideoEnabled;
+                  return (
+                    <div
+                      key={item.id}
+                      className={`p-3 rounded-2xl border flex gap-3 items-start ${
+                        isCurrent ? 'de-border-accent de-bg-accent-soft' : 'de-surface-subtle border-[var(--surface-border)]'
+                      }`}
+                    >
+                      <div className="w-24 h-16 rounded-xl overflow-hidden bg-black shrink-0 border border-[var(--surface-border)]">
+                        <video
+                          src={resolveMediaUrl(item.url)}
+                          poster={item.posterUrl ? resolveMediaUrl(item.posterUrl) : undefined}
+                          muted
+                          playsInline
+                          preload="metadata"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0 space-y-1.5 text-xs">
+                        <input
+                          type="text"
+                          defaultValue={item.title}
+                          onBlur={(e) => {
+                            if (e.target.value.trim() && e.target.value.trim() !== item.title) {
+                              handleRenameLibraryVideo(item.id, e.target.value);
+                            }
+                          }}
+                          className="w-full bg-transparent font-bold text-[var(--text-primary)] truncate focus:outline-none border-b border-transparent focus:border-[var(--accent)]"
+                        />
+                        <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                          {item.sizeBytes ? formatUploadBytes(item.sizeBytes) : 'Saved'}
+                          {item.durationSec ? ` · ${Math.round(item.durationSec)}s` : ''}
+                          {isCurrent ? ' · LIVE' : ''}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleUseLibraryVideo(item)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 ${
+                              isCurrent
+                                ? 'de-bg-accent text-[var(--accent-foreground)]'
+                                : 'border border-[var(--surface-border)] de-surface hover:border-[var(--accent)]'
+                            }`}
+                          >
+                            {isCurrent ? <Check className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                            {isCurrent ? 'Active' : 'Use This Video'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingVideoId === item.id}
+                            onClick={() => handleDeleteLibraryVideo(item)}
+                            className="px-2.5 py-1 rounded-lg border border-red-500/40 text-red-500 text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-red-500/10"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
+        </div>
+
+        {/* Editable / Blankable Dashboard Texts & Section Visibility Studio */}
+        <div className="space-y-4 pt-6 border-t border-[var(--surface-border)]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-display text-lg font-bold">Dashboard Texts &amp; Section Visibility</h3>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Edit any text appearing on the user dashboard or clear a field completely to leave it blank.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setDashboardCopy((prev) => ({
+                    ...prev,
+                    heroEyebrow: '',
+                    heroTitle: '',
+                    heroCtaLabel: '',
+                    statPassesLabel: '',
+                    statPendingLabel: '',
+                    statMemoriesLabel: '',
+                    statAlertsLabel: '',
+                    featuredLabel: '',
+                    featuredCtaLabel: '',
+                    recommendedTitle: '',
+                    recommendedSubtitle: '',
+                    trendingTitle: '',
+                    trendingSubtitle: '',
+                    curatedTitle: '',
+                    curatedSubtitle: '',
+                    memoriesTitle: '',
+                    memoriesSubtitle: '',
+                    recentTitle: '',
+                    ordersTitle: '',
+                  }))
+                }
+                className="min-h-[34px] px-3 rounded-xl border border-[var(--surface-border)] text-xs font-semibold hover:border-[var(--accent)]"
+              >
+                Leave All Texts Blank
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setDashboardCopy((prev) => ({
+                    ...prev,
+                    heroEyebrow: undefined,
+                    heroTitle: undefined,
+                    heroCtaLabel: undefined,
+                    statPassesLabel: undefined,
+                    statPendingLabel: undefined,
+                    statMemoriesLabel: undefined,
+                    statAlertsLabel: undefined,
+                    featuredLabel: undefined,
+                    featuredCtaLabel: undefined,
+                    recommendedTitle: undefined,
+                    recommendedSubtitle: undefined,
+                    trendingTitle: undefined,
+                    trendingSubtitle: undefined,
+                    curatedTitle: undefined,
+                    curatedSubtitle: undefined,
+                    memoriesTitle: undefined,
+                    memoriesSubtitle: undefined,
+                    recentTitle: undefined,
+                    ordersTitle: undefined,
+                  }))
+                }
+                className="min-h-[34px] px-3 rounded-xl border border-[var(--surface-border)] text-xs font-semibold hover:border-[var(--accent)] inline-flex items-center gap-1"
+              >
+                <RotateCcw className="w-3 h-3" />
+                Restore Defaults
+              </button>
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {(
+              [
+                ['heroEyebrow', 'Hero Eyebrow Text', 'SEASON 2026'],
+                ['heroTitle', 'Hero Main Heading', `${platformName} 2026`],
+                ['heroCtaLabel', 'Welcome CTA Label', 'Discover Events'],
+                ['statPassesLabel', 'Stat 1 Label', 'Active Passes'],
+                ['statPendingLabel', 'Stat 2 Label', 'Pending Proofs'],
+                ['statMemoriesLabel', 'Stat 3 Label', 'My Memories'],
+                ['statAlertsLabel', 'Stat 4 Label', 'Unread Alerts'],
+                ['featuredLabel', 'Featured Label', 'Featured Experience'],
+                ['featuredCtaLabel', 'Featured Button Text', 'Reserve Tickets'],
+                ['recommendedTitle', 'Recommended Section Title', 'Recommended For You'],
+                ['recommendedSubtitle', 'Recommended Subtitle', 'Curated from your interests and saved passes.'],
+                ['trendingTitle', 'Trending Section Title', 'Trending Now'],
+                ['trendingSubtitle', 'Trending Subtitle', 'Popular upcoming experiences across the city.'],
+                ['curatedTitle', 'Curated Section Title', 'Curated For You'],
+                ['curatedSubtitle', 'Curated Subtitle', 'Select a category or browse all live events.'],
+                ['memoriesTitle', 'Memories Section Title', 'Community Memories'],
+                ['memoriesSubtitle', 'Memories Subtitle', 'Highlights shared by attendees from recent events.'],
+                ['recentTitle', 'Recently Added Title', 'Recently Added'],
+                ['ordersTitle', 'Recent Orders Title', 'Recent Orders'],
+              ] as Array<[keyof DashboardCopyConfig, string, string]>
+            ).map(([key, label, defVal]) => {
+              const rawVal = dashboardCopy[key];
+              const displayVal = rawVal !== undefined ? String(rawVal) : defVal;
+              return (
+                <div key={String(key)}>
+                  <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                    <span>{label}</span>
+                    {rawVal === '' && (
+                      <span className="text-[10px] font-mono de-text-accent">BLANK</span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={displayVal}
+                    onChange={(e) =>
+                      setDashboardCopy((prev) => ({
+                        ...prev,
+                        [key]: e.target.value,
+                      }))
+                    }
+                    placeholder="Leave empty to hide"
+                    className="w-full h-10 px-3 rounded-xl de-input text-xs"
+                  />
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-2 text-xs">
+            {(
+              [
+                ['showGreeting', 'Welcome Strip'],
+                ['showFeatured', 'Featured Stage'],
+                ['showStats', 'Stat Counters'],
+                ['showAnnouncements', 'Announcements'],
+                ['showRecommended', 'Recommended'],
+                ['showTrending', 'Trending Shelf'],
+                ['showCurated', 'Curated Grid'],
+                ['showMemories', 'Memories Preview'],
+                ['showRecent', 'Recent & Orders'],
+              ] as Array<[keyof DashboardCopyConfig, string]>
+            ).map(([key, label]) => (
+              <label key={String(key)} className="flex items-center gap-2 cursor-pointer p-2.5 rounded-xl border border-[var(--surface-border)] de-surface-subtle">
+                <input
+                  type="checkbox"
+                  checked={dashboardCopy[key] !== false}
+                  onChange={(e) =>
+                    setDashboardCopy((prev) => ({
+                      ...prev,
+                      [key]: e.target.checked,
+                    }))
+                  }
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
         </div>
 
         <div className="space-y-5 pt-4 border-t border-[var(--surface-border)]">
@@ -1987,6 +3012,15 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
                   )}
                 </div>
               </div>
+              {logoProgress && (
+                <div className="mt-2">
+                  <UploadProgressBar
+                    compact
+                    progress={logoProgress}
+                    onCancel={() => logoAbortRef.current?.abort()}
+                  />
+                </div>
+              )}
             </div>
           </div>
 
@@ -2049,16 +3083,16 @@ export const AdminOperationsSection: React.FC<AdminOperationsSectionProps> = ({
           <input
             type="password"
             required
-            minLength={6}
+            minLength={8}
             value={selfNewPw}
             onChange={(e) => setSelfNewPw(e.target.value)}
-            placeholder="New password (6+ chars)"
+            placeholder="New password (8+ chars)"
             className="h-11 px-3.5 rounded-xl de-input text-sm"
           />
           <input
             type="password"
             required
-            minLength={6}
+            minLength={8}
             value={selfConfirmPw}
             onChange={(e) => setSelfConfirmPw(e.target.value)}
             placeholder="Confirm new password"

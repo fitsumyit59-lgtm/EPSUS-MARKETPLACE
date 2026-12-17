@@ -14,10 +14,13 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { EventItem, EventMemory, PlatformSettings, User } from '../types';
+import { AdCampaignItem, EventItem, EventMemory, PlatformSettings, User } from '../types';
 import { api, createIdempotencyKey } from '../services/api';
 import { formatRelativeTime, prepareMediaForUpload, resolveMediaUrl } from '../lib/media';
 import { useOverlayDismiss } from '../lib/navigation';
+import { UploadProgressBar, UploadProgressState } from '../components/UploadProgressBar';
+import { MemoryVideoPlayer, muteAllMemoryVideos } from '../components/MemoryVideoPlayer';
+import { AdSlot } from '../components/AdSlot';
 
 interface PublicMember {
   id: string;
@@ -37,6 +40,8 @@ interface EventMemoriesViewProps {
   events: EventItem[];
   memories: EventMemory[];
   settings: PlatformSettings;
+  ads?: AdCampaignItem[];
+  isAuthenticated?: boolean;
   hasMoreMemories?: boolean;
   onLoadMoreMemories?: () => Promise<void> | void;
   onMemoriesChange: React.Dispatch<React.SetStateAction<EventMemory[]>>;
@@ -49,6 +54,8 @@ export const EventMemoriesView: React.FC<EventMemoriesViewProps> = ({
   events,
   memories,
   settings,
+  ads = [],
+  isAuthenticated = true,
   hasMoreMemories,
   onLoadMoreMemories,
   onMemoriesChange,
@@ -64,6 +71,8 @@ export const EventMemoriesView: React.FC<EventMemoriesViewProps> = ({
   const [mediaUrl, setMediaUrl] = useState('');
   const [mediaType, setMediaType] = useState<'image' | 'video'>('image');
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgressState | null>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
   const [posting, setPosting] = useState(false);
   const [confirmDiscardDraft, setConfirmDiscardDraft] = useState(false);
 
@@ -78,6 +87,7 @@ export const EventMemoriesView: React.FC<EventMemoriesViewProps> = ({
   } | null>(null);
   const [visibleLimit, setVisibleLimit] = useState(12);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [confirmDeleteMemoryId, setConfirmDeleteMemoryId] = useState<string | null>(null);
   const postIdempotencyKeyRef = useRef<string>(createIdempotencyKey('mem'));
 
   const requestCloseComposer = () => {
@@ -95,7 +105,14 @@ export const EventMemoriesView: React.FC<EventMemoriesViewProps> = ({
 
   useEffect(() => {
     setVisibleLimit(12);
+    muteAllMemoryVideos();
   }, [onlyMine, filterEventId]);
+
+  useEffect(() => {
+    if (isComposerOpen || confirmDiscardDraft || reportingId || memberModal) {
+      muteAllMemoryVideos();
+    }
+  }, [isComposerOpen, confirmDiscardDraft, reportingId, memberModal]);
 
   const filteredMemories = useMemo(() => {
     return memories.filter((m) => {
@@ -151,21 +168,45 @@ export const EventMemoriesView: React.FC<EventMemoriesViewProps> = ({
       file.type.startsWith('video/') ||
       /\.(mp4|mov|webm|mkv|avi|m4v|ogv|3gp|mpeg)$/i.test(file.name);
     setUploading(true);
+    const controller = new AbortController();
+    uploadAbortRef.current = controller;
+    setUploadProgress({
+      percent: 0,
+      loaded: 0,
+      total: file.size,
+      fileName: file.name,
+      label: `Uploading ${isVideo ? 'video' : 'photo'}: ${file.name}`,
+    });
     try {
       const uploaded = isVideo
-        ? await api.uploadBinaryMedia(file, 'memories')
+        ? await api.uploadBinaryMedia(file, 'memories', {
+            signal: controller.signal,
+            onProgress: (info) =>
+              setUploadProgress({ ...info, fileName: file.name, label: `Uploading video: ${file.name}` }),
+          })
         : await api.uploadMedia(
             await prepareMediaForUpload(file, 'memories'),
             'memories',
-            file.name
+            file.name,
+            {
+              signal: controller.signal,
+              onProgress: (info) =>
+                setUploadProgress({ ...info, fileName: file.name, label: `Uploading photo: ${file.name}` }),
+            }
           );
       setMediaUrl(uploaded.url);
       setMediaType(isVideo ? 'video' : 'image');
       onToast('success', `${isVideo ? 'Video' : 'Photo'} ready to post.`);
     } catch (err: any) {
-      onToast('error', err.message || 'Media upload failed.');
+      if (String(err?.message || '').includes('cancel')) {
+        onToast('info', 'Upload cancelled.');
+      } else {
+        onToast('error', err.message || 'Media upload failed.');
+      }
     } finally {
       setUploading(false);
+      setUploadProgress(null);
+      uploadAbortRef.current = null;
       e.target.value = '';
     }
   };
@@ -406,6 +447,19 @@ export const EventMemoriesView: React.FC<EventMemoriesViewProps> = ({
         </select>
       </div>
 
+      {/* Memories Feed Ad Placement */}
+      <AdSlot
+        ads={ads}
+        placement="memories_feed"
+        variant="banner"
+        isAuthenticated={isAuthenticated}
+        onNavigateEvent={(id) => {
+          const found = events.find((e) => e.id === id);
+          if (found && onSelectEvent) onSelectEvent(found);
+        }}
+        onToast={onToast}
+      />
+
       {filteredMemories.length === 0 ? (
         <div className="rounded-3xl border de-surface p-12 text-center space-y-3">
           <Camera className="w-8 h-8 de-text-accent mx-auto" />
@@ -487,14 +541,36 @@ export const EventMemoriesView: React.FC<EventMemoriesViewProps> = ({
 
                     <div className="flex items-center gap-1 shrink-0">
                       {canDelete ? (
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(mem.id)}
-                          className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10"
-                          aria-label="Delete memory"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        confirmDeleteMemoryId === mem.id ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await handleDelete(mem.id);
+                                setConfirmDeleteMemoryId(null);
+                              }}
+                              className="min-h-[36px] px-2.5 rounded-lg bg-red-600 text-white text-[11px] font-bold"
+                            >
+                              Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteMemoryId(null)}
+                              className="min-h-[36px] px-2 rounded-lg border border-[var(--surface-border)] text-[11px]"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteMemoryId(mem.id)}
+                            className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10"
+                            aria-label="Delete memory"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )
                       ) : (
                         <button
                           type="button"
@@ -510,11 +586,11 @@ export const EventMemoriesView: React.FC<EventMemoriesViewProps> = ({
 
                   <div className="aspect-[4/3] bg-black overflow-hidden">
                     {mem.mediaType === 'video' ? (
-                      <video
+                      <MemoryVideoPlayer
                         src={resolveMediaUrl(mem.mediaUrl)}
-                        controls
-                        playsInline
-                        preload="metadata"
+                        forceMuted={Boolean(
+                          isComposerOpen || confirmDiscardDraft || reportingId || memberModal
+                        )}
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -801,7 +877,7 @@ export const EventMemoriesView: React.FC<EventMemoriesViewProps> = ({
                   <Video className="w-5 h-5" />
                 </div>
                 <span>
-                  {uploading ? 'Uploading media...' : 'Select event photo or video (photos 16MB · videos 100MB)'}
+                  {uploading ? 'Uploading media...' : 'Select event photo or video (photos 16MB · videos 500MB)'}
                 </span>
                 <input
                   type="file"
@@ -810,6 +886,14 @@ export const EventMemoriesView: React.FC<EventMemoriesViewProps> = ({
                   className="hidden"
                 />
               </label>
+              {uploadProgress && (
+                <div className="mt-3">
+                  <UploadProgressBar
+                    progress={uploadProgress}
+                    onCancel={() => uploadAbortRef.current?.abort()}
+                  />
+                </div>
+              )}
               {mediaUrl && (
                 <div className="mt-3 rounded-xl overflow-hidden border border-[var(--surface-border)] max-h-48 bg-black">
                   {mediaType === 'video' ? (

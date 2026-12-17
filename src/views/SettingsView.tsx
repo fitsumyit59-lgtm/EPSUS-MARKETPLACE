@@ -14,6 +14,17 @@ import { prepareMediaForUpload, resolveMediaUrl } from '../lib/media';
 import { SettingsSectionId } from '../lib/navigation';
 import { PageStage } from '../components/MotionPrimitives';
 import { InteractiveThemeStudio } from '../components/InteractiveThemeStudio';
+import { UploadProgressBar, UploadProgressState } from '../components/UploadProgressBar';
+
+const INTEREST_OPTIONS = [
+  'Music & Concerts',
+  'Tech & Innovation',
+  'Art & Culture',
+  'Sports & Fitness',
+  'Business & Gala',
+  'Festivals & Nightlife',
+  'Workshops',
+];
 
 interface SettingsViewProps {
   user: User;
@@ -75,6 +86,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [city, setCity] = useState(user.city || '');
   const [bio, setBio] = useState(user.bio || '');
   const [avatar, setAvatar] = useState(user.avatar || '');
+  const [avatarProgress, setAvatarProgress] = useState<UploadProgressState | null>(null);
+  const [interests, setInterests] = useState<string[]>(user.interests || []);
   const [savingProfile, setSavingProfile] = useState(false);
 
   // Update Password state
@@ -90,14 +103,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setCity(user.city || '');
     setBio(user.bio || '');
     setAvatar(user.avatar || '');
-  }, [user.id, user.fullName, user.username, user.phone, user.city, user.bio, user.avatar]);
+    setInterests(user.interests || []);
+  }, [user.id, user.fullName, user.username, user.phone, user.city, user.bio, user.avatar, user.interests]);
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setAvatarProgress({ percent: 0, loaded: 0, total: file.size, fileName: file.name, label: 'Uploading profile photo' });
     try {
       const dataUrl = await prepareMediaForUpload(file, 'avatars');
-      const uploaded = await api.uploadMedia(dataUrl, 'avatars', file.name);
+      const uploaded = await api.uploadMedia(dataUrl, 'avatars', file.name, {
+        onProgress: (info) =>
+          setAvatarProgress({ ...info, fileName: file.name, label: 'Uploading profile photo' }),
+      });
       setAvatar(uploaded.url);
       const updated = await api.updateProfile({ avatar: uploaded.url });
       onUserUpdated(updated.user);
@@ -105,7 +123,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     } catch (err: any) {
       onToast('error', err.message || 'Avatar upload failed.');
     } finally {
+      setAvatarProgress(null);
       e.target.value = '';
+    }
+  };
+
+  const toggleInterest = async (cat: string) => {
+    const next = interests.includes(cat)
+      ? interests.filter((c) => c !== cat)
+      : [...interests, cat];
+    setInterests(next);
+    try {
+      const res = await api.updateUserInterests(next);
+      onUserUpdated(res.user);
+    } catch (err: any) {
+      onToast('error', err.message || 'Could not update interests.');
     }
   };
 
@@ -268,6 +300,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             </div>
           </div>
+          {avatarProgress && <UploadProgressBar progress={avatarProgress} compact />}
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
@@ -344,6 +377,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             />
           </div>
 
+          <div>
+            <label className="block text-xs uppercase tracking-wider text-[var(--text-muted)] mb-2">
+              Discovery Interests (Personalizes Your Feed)
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {INTEREST_OPTIONS.map((cat) => {
+                const selected = interests.includes(cat);
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => toggleInterest(cat)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                      selected
+                        ? 'de-bg-accent border-transparent'
+                        : 'de-surface-subtle border-[var(--surface-border)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <button
             type="submit"
             disabled={savingProfile}
@@ -382,16 +440,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <input
               type="password"
               required
-              minLength={6}
+              minLength={8}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="New password (6+ chars)"
+              placeholder="New password (8+ chars)"
               className="h-11 px-3.5 rounded-xl de-input text-sm"
             />
             <input
               type="password"
               required
-              minLength={6}
+              minLength={8}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Confirm new password"

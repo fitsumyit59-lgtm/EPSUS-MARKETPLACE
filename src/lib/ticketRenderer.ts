@@ -200,12 +200,25 @@ export async function renderTicket4KCanvas(
   ctx.roundRect(72, 72, TICKET_4K_WIDTH - 144, TICKET_4K_HEIGHT - 144, 64);
   ctx.stroke();
 
-  // 2. Load Event Poster, Holder Profile Avatar & Brand Logo concurrently
-  const [posterImg, avatarImg, customLogoImg] = await Promise.all([
+  // 2. Load Event Poster, Holder Profile Avatar, Brand Logo & Sponsor Logos concurrently
+  const ticketSponsors = Array.isArray(tkt.sponsors) ? tkt.sponsors.slice(0, 3) : [];
+  const leadSponsor = ticketSponsors[0];
+  const sponsorTint = leadSponsor?.accentColor && /^#[0-9a-fA-F]{6}$/.test(leadSponsor.accentColor) ? leadSponsor.accentColor : accent;
+
+  const [posterImg, avatarImg, customLogoImg, ...sponsorImgs] = await Promise.all([
     loadImageSafe(resolveMediaUrl(tkt.eventPosterUrl)),
     avatarSource ? loadImageSafe(resolveMediaUrl(avatarSource)) : Promise.resolve(null),
     settings?.brandLogoUrl ? loadImageSafe(resolveMediaUrl(settings.brandLogoUrl)) : Promise.resolve(null),
+    ...ticketSponsors.map((sp) => (sp.logoUrl ? loadImageSafe(resolveMediaUrl(sp.logoUrl)) : Promise.resolve(null))),
   ]);
+
+  if (leadSponsor) {
+    const spGlow = ctx.createRadialGradient(2320, 260, 40, 2320, 260, 920);
+    spGlow.addColorStop(0, `${sponsorTint}22`);
+    spGlow.addColorStop(1, 'rgba(13, 13, 19, 0)');
+    ctx.fillStyle = spGlow;
+    ctx.fillRect(72, 72, 2588, 700);
+  }
 
   // Top Brand Row (TEAM DYNAMIC + Platform Name)
   if (customLogoImg) {
@@ -245,6 +258,36 @@ export async function renderTicket4KCanvas(
     288,
     202
   );
+
+  // Top-right Header Sponsor Seal when present
+  if (leadSponsor && (leadSponsor.placement === 'header_seal' || leadSponsor.placement === 'both')) {
+    const sealW = 540;
+    const sealX = 2530 - sealW;
+    const sealY = 138;
+    ctx.fillStyle = `${sponsorTint}18`;
+    ctx.strokeStyle = `${sponsorTint}70`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(sealX, sealY, sealW, 96, 24);
+    ctx.fill();
+    ctx.stroke();
+
+    if (sponsorImgs[0]) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(sealX + 16, sealY + 14, 68, 68, 16);
+      ctx.clip();
+      drawImageCover(ctx, sponsorImgs[0], sealX + 16, sealY + 14, 68, 68);
+      ctx.restore();
+    }
+
+    ctx.fillStyle = sponsorTint;
+    ctx.font = '700 22px "JetBrains Mono", monospace';
+    ctx.fillText('SPONSORED BY', sealX + 102, sealY + 42);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 32px "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(wrapTextLines(ctx, leadSponsor.name, sealW - 122, 1)[0] || leadSponsor.name, sealX + 102, sealY + 78);
+  }
 
   // 3. HERO TICKET HOLDER IDENTITY CARD (FIRST & BOLDEST PERSONAL INFO — NO EMAIL)
   ctx.fillStyle = '#14141D';
@@ -416,6 +459,60 @@ export async function renderTicket4KCanvas(
     1385,
     metaTop + 70
   );
+
+  // 6b. Engraved Sponsor Identity Plate (never overlaps QR stub)
+  if (ticketSponsors.length > 0) {
+    const spPlateY = 1418;
+    ctx.fillStyle = '#12121A';
+    ctx.strokeStyle = `${sponsorTint}55`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(188, spPlateY, 2342, 114, 28);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = sponsorTint;
+    ctx.font = '700 24px "JetBrains Mono", monospace';
+    ctx.fillText('OFFICIAL PASS SPONSORS', 228, spPlateY + 42);
+    if (leadSponsor?.promoOffer) {
+      ctx.fillStyle = '#D4D4D8';
+      ctx.font = '600 24px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(wrapTextLines(ctx, `PASS HOLDER PERK: ${leadSponsor.promoOffer}`, 1150, 1)[0] || '', 228, spPlateY + 84);
+    } else if (leadSponsor?.tagline) {
+      ctx.fillStyle = '#A1A1AA';
+      ctx.font = '600 24px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(wrapTextLines(ctx, leadSponsor.tagline, 1150, 1)[0] || '', 228, spPlateY + 84);
+    }
+
+    let badgeX = 1420;
+    ticketSponsors.forEach((sp, sIdx) => {
+      const spImg = sponsorImgs[sIdx];
+      const spColor = sp.accentColor && /^#[0-9a-fA-F]{6}$/.test(sp.accentColor) ? sp.accentColor : accent;
+      ctx.fillStyle = `${spColor}18`;
+      ctx.strokeStyle = `${spColor}66`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(badgeX, spPlateY + 20, 340, 74, 18);
+      ctx.fill();
+      ctx.stroke();
+
+      if (spImg) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(badgeX + 12, spPlateY + 29, 56, 56, 12);
+        ctx.clip();
+        drawImageCover(ctx, spImg, badgeX + 12, spPlateY + 29, 56, 56);
+        ctx.restore();
+      }
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(wrapTextLines(ctx, sp.name, 240, 1)[0] || sp.name, badgeX + 80, spPlateY + 56);
+      ctx.fillStyle = spColor;
+      ctx.font = '700 18px "JetBrains Mono", monospace';
+      ctx.fillText(String(sp.tier || 'partner').toUpperCase(), badgeX + 80, spPlateY + 82);
+      badgeX += 360;
+    });
+  }
 
   // 7. Bottom Serial Plate
   ctx.fillStyle = '#14141C';

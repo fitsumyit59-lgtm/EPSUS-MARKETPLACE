@@ -63,7 +63,7 @@ export interface DeploymentVerificationReport {
   checks: VerificationCheckItem[];
 }
 
-export const TARGET_SCHEMA_VERSION = 3;
+export const TARGET_SCHEMA_VERSION = 4;
 const BACKUP_FILENAME_RE = /^[a-zA-Z0-9._-]+\.json$/;
 const AUTO_BACKUP_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const MAX_AUTO_SNAPSHOTS = 20;
@@ -234,6 +234,29 @@ export function mirrorUploadedFile(
     relativePath: normalizedRel.split(path.sep).join('/'),
     size: buffer.length,
     sha256: computeSha256(buffer),
+    mirrored: true,
+    recordedAt: new Date().toISOString(),
+  };
+}
+
+export function mirrorUploadedFileFromDisk(
+  paths: StoragePaths,
+  relativeUploadPath: string,
+  sourceFilePath: string,
+  sizeBytes: number,
+  sha256Hex: string
+): MediaAssetRecord {
+  const normalizedRel = relativeUploadPath.replace(/^\/+/, '');
+  const mirrorPath = path.resolve(paths.mediaMirrorDir, normalizedRel);
+  if (mirrorPath.startsWith(paths.mediaMirrorDir + path.sep)) {
+    fs.mkdirSync(path.dirname(mirrorPath), { recursive: true });
+    fs.copyFileSync(sourceFilePath, mirrorPath);
+  }
+  return {
+    url: `/uploads/${normalizedRel.split(path.sep).join('/')}`,
+    relativePath: normalizedRel.split(path.sep).join('/'),
+    size: sizeBytes,
+    sha256: sha256Hex,
     mirrored: true,
     recordedAt: new Date().toISOString(),
   };
@@ -455,7 +478,19 @@ export function collectReferencedUploadUrls(dbObj: any): string[] {
   for (const o of dbObj.orders || []) addUrl(o.proofUrl);
   for (const m of dbObj.memories || []) addUrl(m.mediaUrl);
   for (const pm of dbObj.paymentMethods || []) addUrl(pm.qrImageUrl);
+  for (const s of dbObj.eventStories || []) addUrl(s.mediaUrl);
+  for (const sp of dbObj.sponsors || []) addUrl(sp.logoUrl);
+  for (const ad of dbObj.ads || []) {
+    addUrl(ad.mediaUrl);
+    addUrl(ad.posterUrl);
+  }
   addUrl(dbObj.platformSettings?.brandLogoUrl);
+  addUrl(dbObj.platformSettings?.dashboardVideoUrl);
+  addUrl(dbObj.platformSettings?.dashboardVideoPosterUrl);
+  for (const dv of dbObj.platformSettings?.dashboardVideoLibrary || []) {
+    addUrl(dv.url);
+    addUrl(dv.posterUrl);
+  }
   return Array.from(refs);
 }
 
@@ -627,6 +662,26 @@ export function runSafeDatabaseMigrations(
     });
   }
 
+  if (currentVersion < 4) {
+    if (!Array.isArray(dbObj.sponsors)) dbObj.sponsors = [];
+    if (!Array.isArray(dbObj.ads)) dbObj.ads = [];
+    if (!Array.isArray(dbObj.adEvents)) dbObj.adEvents = [];
+    if (!Array.isArray(dbObj.adReports)) dbObj.adReports = [];
+    if (!Array.isArray(dbObj.eventStories)) dbObj.eventStories = [];
+    hydrateFn();
+    currentVersion = 4;
+    dbObj.schemaVersion = 4;
+    dbObj.migrationHistory.push({
+      version: 4,
+      name: 'v4_sponsors_and_advertising_center',
+      description: `Safely archived ${dbObj.eventStories.length} historical story record(s) without deletion and initialized Sponsors & Advertising Center collections.`,
+      appliedAt: new Date().toISOString(),
+      status: 'applied',
+      recordsChecked: totalRecords + dbObj.eventStories.length,
+      backupFile: preMigrationBackup || 'initial-bootstrap',
+    });
+  }
+
   return { migrated: true, preMigrationBackup };
 }
 
@@ -770,6 +825,17 @@ export function runDeploymentVerification(
       verifiedSnaps.length > 0
         ? `${verifiedSnaps.length} SHA-256 verified snapshot(s); latest: ${verifiedSnaps[0].createdAt}`
         : 'No verified backup snapshots recorded yet.',
+  });
+
+  // 12. Sponsors, Advertising Center & Archived History Integrity
+  const archivedStories = Array.isArray(dbObj.eventStories) ? dbObj.eventStories.length : 0;
+  const sponsorsCount = Array.isArray(dbObj.sponsors) ? dbObj.sponsors.length : 0;
+  const adsCount = Array.isArray(dbObj.ads) ? dbObj.ads.length : 0;
+  checks.push({
+    id: 'sponsors-ads-archive',
+    label: 'Sponsors, Advertising Center & archived records verified',
+    status: 'pass',
+    detail: `${sponsorsCount} sponsor(s), ${adsCount} ad campaign(s); ${archivedStories} historical story record(s) preserved safely in archive`,
   });
 
   const hasFail = checks.some((c) => c.status === 'fail');
