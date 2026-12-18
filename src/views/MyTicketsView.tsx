@@ -271,7 +271,7 @@ export const MyTicketsView: React.FC<MyTicketsViewProps> = ({
                     tkt.status === 'cancelled'
                       ? 'border-red-500/45'
                       : 'border-[var(--surface-border)]'
-                  } de-surface overflow-hidden shadow-xl flex flex-col sm:flex-row de-card-lift de-ticket-foil`}
+                  } de-surface-specular overflow-hidden flex flex-col sm:flex-row de-card-lift de-ticket-foil`}
                 >
                   {/* Signature Collectible Accent Spine */}
                   <div
@@ -603,7 +603,7 @@ export const MyTicketsView: React.FC<MyTicketsViewProps> = ({
               <StaggerCard
                 key={ord.id}
                 index={idx}
-                className="rounded-2xl border de-surface p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 de-card-lift"
+                className="rounded-2xl border de-surface de-surface-specular p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 de-card-lift"
               >
                 <div className="flex items-start gap-4">
                   <img
@@ -713,7 +713,7 @@ export const MyTicketsView: React.FC<MyTicketsViewProps> = ({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+                className="fixed inset-0 z-50 de-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4"
                 onClick={closeSpotlight}
               >
                 <motion.div
@@ -966,7 +966,7 @@ export const MyTicketsView: React.FC<MyTicketsViewProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+            className="fixed inset-0 z-50 de-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4"
             onClick={() => setPreviewProof(null)}
           >
             <motion.div

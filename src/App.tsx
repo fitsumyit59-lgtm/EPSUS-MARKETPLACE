@@ -59,6 +59,7 @@ import {
   resolveEffectiveTheme,
   writeStoredThemePreference,
 } from './lib/themes';
+import { canAccessAdminPortal } from './lib/adminPermissions';
 
 const loadExploreView = () => import('./views/ExploreEventsView');
 const loadTicketsView = () => import('./views/MyTicketsView');
@@ -248,6 +249,10 @@ export function App() {
       activeDisplayTheme.colorMode,
       activeDisplayTheme.accentColor
     );
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.typographyScale = settings.typographyScale || 'balanced';
+      document.documentElement.dataset.headingStyle = settings.headingFontStyle || 'display';
+    }
     if (!themePreview && currentUser) {
       writeStoredThemePreference({
         preset: currentUser.preferences?.followPlatformDefault
@@ -262,6 +267,8 @@ export function App() {
     activeDisplayTheme.preset,
     activeDisplayTheme.colorMode,
     activeDisplayTheme.accentColor,
+    settings.typographyScale,
+    settings.headingFontStyle,
     themePreview,
     currentUser,
     effectiveTheme.preset,
@@ -294,7 +301,7 @@ export function App() {
 
   const navigateTo = useCallback(
     (nextRaw: RouteState, opts?: { replace?: boolean; resetScroll?: boolean }) => {
-      const isAdmin = currentUserRef.current?.role === 'admin';
+      const isAdmin = canAccessAdminPortal(currentUserRef.current);
       const next: RouteState =
         nextRaw.mode === 'admin' && !isAdmin ? { mode: 'user', tab: 'home' } : nextRaw;
 
@@ -383,7 +390,7 @@ export function App() {
         nativeHistoryDepthRef.current -= 1;
       }
 
-      const isAdmin = currentUserRef.current?.role === 'admin';
+      const isAdmin = canAccessAdminPortal(currentUserRef.current);
       const stateRoute = event.state?.route as RouteState | undefined;
       let target =
         stateRoute && typeof stateRoute === 'object'
@@ -414,7 +421,7 @@ export function App() {
     };
 
     const handleHashChange = () => {
-      const isAdmin = currentUserRef.current?.role === 'admin';
+      const isAdmin = canAccessAdminPortal(currentUserRef.current);
       const parsed = parseHashToRoute(window.location.hash, isAdmin);
       if (routeKey(parsed) !== routeKey(routeRef.current)) {
         setRoute(parsed);
@@ -431,7 +438,7 @@ export function App() {
   }, [restoreScrollFor]);
 
   useEffect(() => {
-    if (!loading && route.mode === 'admin' && currentUser?.role !== 'admin') {
+    if (!loading && route.mode === 'admin' && !canAccessAdminPortal(currentUser)) {
       navigateTo({ mode: 'user', tab: 'home' }, { replace: true });
     }
   }, [loading, currentUser, route.mode, navigateTo]);
@@ -441,11 +448,16 @@ export function App() {
       if (showSpinner) setLoading(true);
       try {
         const data = await api.bootstrap(forceFull ? undefined : stateVersionRef.current);
+        if (data.token) {
+          setSessionToken(data.token);
+          realtimeClient.refreshAuth();
+        }
         if (data.stateVersion) {
           stateVersionRef.current = data.stateVersion;
           realtimeClient.setKnownVersion(data.stateVersion);
         }
         if (data.upToDate) {
+          if (data.user) setCurrentUser(data.user);
           return;
         }
         setCurrentUser(data.user);
@@ -464,12 +476,13 @@ export function App() {
         setSettings(data.settings);
         writePublicCache(data.events, data.paymentMethods, data.settings);
 
-        if ((!data.user || data.user.role !== 'admin') && routeRef.current.mode === 'admin') {
+        if (!canAccessAdminPortal(data.user) && routeRef.current.mode === 'admin') {
           navigateTo({ mode: 'user', tab: 'home' }, { replace: true });
         }
       } catch (err: any) {
+        // Never clear existing login session on transient restart/network errors during republish
         if (showSpinner) {
-          pushToast('error', err.message || 'Unable to connect to server.');
+          pushToast('error', err.message || 'Unable to connect to server. Retrying shortly...');
         }
       } finally {
         if (showSpinner) setLoading(false);
@@ -481,6 +494,21 @@ export function App() {
   useEffect(() => {
     refreshData(true, true);
   }, [refreshData]);
+
+  // Keep session seamlessly restored when returning to an existing tab after updates or sleep
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        api.refreshSession().then((res) => {
+          if (res?.user) {
+            setCurrentUser(res.user);
+          }
+        });
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
 
   useEffect(() => {
     const unsubscribe = realtimeClient.subscribe((packet: RealtimePacket) => {
@@ -656,7 +684,7 @@ export function App() {
         case 'memory:moderated': {
           const mem = packet.memory as EventMemory | undefined;
           if (!mem) break;
-          if (mem.isHidden && currentUserRef.current?.role !== 'admin') {
+          if (mem.isHidden && !canAccessAdminPortal(currentUserRef.current)) {
             setMemories((prev) => prev.filter((m) => m.id !== mem.id));
           } else {
             setMemories((prev) => {
@@ -722,15 +750,20 @@ export function App() {
         case 'user:updated': {
           const updated = packet.user as User | undefined;
           if (updated && currentUserRef.current?.id === updated.id) {
-            if (updated.status === 'suspended') {
+            if (updated.status === 'suspended' || updated.status === 'deactivated') {
               setSessionToken(null);
               setCurrentUser(null);
               navigateTo({ mode: 'user', tab: 'home' }, { replace: true });
               realtimeClient.refreshAuth();
-              pushToast('error', 'Your account has been suspended by an administrator.');
+              pushToast(
+                'error',
+                updated.status === 'deactivated'
+                  ? 'Your account has been deactivated by an administrator.'
+                  : 'Your account has been suspended by an administrator.'
+              );
             } else {
               setCurrentUser(updated);
-              if (updated.role !== 'admin' && routeRef.current.mode === 'admin') {
+              if (!canAccessAdminPortal(updated) && routeRef.current.mode === 'admin') {
                 navigateTo({ mode: 'user', tab: 'home' }, { replace: true });
               }
             }
@@ -964,7 +997,7 @@ export function App() {
     else if (tab === 'settings') loadSettingsView();
   };
 
-  const isAdminMode = route.mode === 'admin' && currentUser?.role === 'admin';
+  const isAdminMode = route.mode === 'admin' && canAccessAdminPortal(currentUser);
   const activeTab: UserTabId =
     route.mode === 'user' ? (route.tab as UserTabId) : 'home';
   const selectedEvent: EventItem | null =
@@ -1017,6 +1050,9 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-[100dvh] de-canvas flex flex-col relative">
+        <a href="#main-content" className="de-skip-link">
+          Skip to main content
+        </a>
         <AmbientBackdrop />
         <ToastStack toasts={toasts} onDismiss={dismissToast} />
 
@@ -1064,7 +1100,7 @@ export function App() {
             }}
             onToast={pushToast}
           />
-        ) : settings.maintenanceMode && currentUser.role !== 'admin' ? (
+        ) : settings.maintenanceMode && !canAccessAdminPortal(currentUser) ? (
           <div className="min-h-[100dvh] de-hero-mesh flex items-center justify-center p-6">
             <div className="max-w-md w-full rounded-3xl border de-surface p-8 text-center space-y-5 shadow-2xl">
               <div className="flex justify-center">
@@ -1141,7 +1177,7 @@ export function App() {
         ) : (
           <div className="min-h-[100dvh] flex flex-col md:flex-row de-ambient-stage">
             {/* Desktop Architectural Sidebar */}
-            <aside className="hidden md:flex md:w-64 xl:w-72 md:shrink-0 sticky top-0 h-[100dvh] border-r border-[var(--surface-border)] de-surface flex-col justify-between z-30">
+            <aside className="hidden md:flex md:w-64 xl:w-72 min-[2560px]:w-80 md:shrink-0 sticky top-0 h-[100dvh] border-r border-[var(--surface-border)] de-glass flex-col justify-between z-30">
               <div className="p-5 space-y-6 overflow-y-auto no-scrollbar">
                 <button
                   type="button"
@@ -1199,7 +1235,7 @@ export function App() {
                   })}
                 </nav>
 
-                {currentUser.role === 'admin' && (
+                {canAccessAdminPortal(currentUser) && (
                   <div className="pt-4 border-t border-[var(--surface-border)]">
                     <button
                       type="button"
@@ -1280,7 +1316,7 @@ export function App() {
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {currentUser.role === 'admin' && (
+                    {canAccessAdminPortal(currentUser) && (
                       <button
                         type="button"
                         onClick={() => navigateTo({ mode: 'admin', tab: 'overview' })}
@@ -1328,7 +1364,11 @@ export function App() {
               </header>
 
               {/* Main Content Area */}
-              <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-24 sm:py-8 md:pb-8">
+              <main
+                id="main-content"
+                tabIndex={-1}
+                className="flex-1 de-container-user px-4 sm:px-6 lg:px-8 xl:px-10 min-[2560px]:px-14 pt-5 pb-24 sm:py-8 md:pb-10 outline-none"
+              >
                 {canShowUserBackBar && (
                   <div className="hidden md:block mb-5">
                     <button
@@ -1368,7 +1408,7 @@ export function App() {
                           onSelectEvent={handleSelectEvent}
                           onNavigateTab={handleNavigateTab}
                           onOpenAdmin={
-                            currentUser.role === 'admin'
+                            canAccessAdminPortal(currentUser)
                               ? () => navigateTo({ mode: 'admin', tab: 'overview' })
                               : undefined
                           }
@@ -1520,7 +1560,7 @@ export function App() {
 
               {/* Clean Quiet Brand Footer */}
               <footer className="border-t border-[var(--surface-border)] pb-24 md:pb-6 pt-5 px-4 sm:px-6 lg:px-8">
-                <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+                <div className="de-container-user flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
                   <div className="flex items-center gap-2">
                     <span className="font-display font-bold text-[var(--text-primary)]">
                       {settings.platformName}
@@ -1540,9 +1580,9 @@ export function App() {
             {/* Mobile Docked Bottom Navigation */}
             <nav
               aria-label="Mobile navigation"
-              className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--surface-border)] de-glass pb-safe"
+              className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--surface-border)] de-dock pb-safe"
             >
-              <div className="grid grid-cols-5 h-[60px] px-1.5 items-center">
+              <div className="grid grid-cols-5 h-[62px] px-1.5 items-center">
                 {mobileBottomItems.map((item) => {
                   const Icon = item.icon;
                   const active = activeTab === item.id;

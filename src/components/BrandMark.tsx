@@ -36,15 +36,15 @@ export const BrandMark: React.FC<BrandMarkProps> = ({
       ) : (
         <div
           style={{ width: iconSize, height: iconSize }}
-          className="rounded-xl de-surface-subtle border flex items-center justify-center shrink-0 shadow-sm relative overflow-hidden"
+          className="rounded-xl de-surface-specular border flex items-center justify-center shrink-0 relative overflow-hidden"
         >
           <div
-            className="absolute inset-0 opacity-30 pointer-events-none"
-            style={{ background: 'radial-gradient(circle at 30% 25%, var(--accent-glow), transparent 70%)' }}
+            className="absolute inset-0 opacity-40 pointer-events-none"
+            style={{ background: 'radial-gradient(circle at 28% 22%, var(--accent-glow), transparent 68%)' }}
           />
           <svg
-            width={Math.round(iconSize * 0.64)}
-            height={Math.round(iconSize * 0.64)}
+            width={Math.round(iconSize * 0.62)}
+            height={Math.round(iconSize * 0.62)}
             viewBox="0 0 32 32"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
@@ -61,17 +61,17 @@ export const BrandMark: React.FC<BrandMarkProps> = ({
           </svg>
         </div>
       )}
-      <div className="leading-none">
+      <div className="leading-none min-w-0">
         <div
-          className={`font-display font-extrabold tracking-tight text-[var(--text-primary)] whitespace-nowrap ${
-            size === 'sm' ? 'text-base' : size === 'lg' ? 'text-2xl' : 'text-lg'
+          className={`font-display font-extrabold tracking-[-0.03em] text-[var(--text-primary)] whitespace-nowrap ${
+            size === 'sm' ? 'text-[15px]' : size === 'lg' ? 'text-2xl' : 'text-[17px]'
           }`}
         >
           {firstWord}{' '}
           {restWords && <span className="de-text-accent">{restWords}</span>}
         </div>
         {showSubtext && (
-          <div className="text-[10px] font-mono font-semibold uppercase tracking-[0.2em] text-[var(--text-muted)] mt-1 whitespace-nowrap">
+          <div className="text-[10px] font-mono font-semibold uppercase tracking-[0.22em] text-[var(--text-muted)] mt-1 whitespace-nowrap">
             TEAM DYNAMIC
           </div>
         )}

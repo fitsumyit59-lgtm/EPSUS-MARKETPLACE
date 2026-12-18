@@ -31,64 +31,44 @@ export function fileToDataUrl(file: File): Promise<string> {
   });
 }
 
+export type UploadFolder =
+  | 'posters'
+  | 'proofs'
+  | 'payment-qr'
+  | 'memories'
+  | 'avatars'
+  | 'videos'
+  | 'ads'
+  | 'sponsors'
+  | 'documents'
+  | 'audio';
+
+/**
+ * ORIGINAL-QUALITY GUARANTEE:
+ * Always preserves the exact untouched source file bytes, native resolution,
+ * color profile, bitrate, aspect ratio, and format with ZERO destructive compression.
+ */
 export async function prepareMediaForUpload(
   file: File,
-  folder: 'posters' | 'proofs' | 'payment-qr' | 'memories' | 'avatars'
+  _folder: UploadFolder
 ): Promise<string> {
-  const mime = (file.type || '').toLowerCase();
-  const isCompressibleImage =
-    mime === 'image/jpeg' || mime === 'image/jpg' || mime === 'image/png' || mime === 'image/webp';
+  return fileToDataUrl(file);
+}
 
-  // Skip compression for PDFs, GIFs, videos, or already tiny files (<120 KB)
-  if (!isCompressibleImage || file.size <= 120 * 1024) {
-    return fileToDataUrl(file);
-  }
+export function formatTransferSpeed(bytesPerSec?: number): string {
+  if (!bytesPerSec || !Number.isFinite(bytesPerSec) || bytesPerSec <= 0) return '';
+  const kbps = bytesPerSec / 1024;
+  if (kbps < 1024) return `${Math.max(1, Math.round(kbps))} KB/s`;
+  return `${(kbps / 1024).toFixed(1)} MB/s`;
+}
 
-  const maxDimension =
-    folder === 'avatars'
-      ? 512
-      : folder === 'payment-qr'
-        ? 900
-        : folder === 'posters'
-          ? 1440
-          : 1280;
-
-  try {
-    const rawDataUrl = await fileToDataUrl(file);
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Invalid image file.'));
-      el.src = rawDataUrl;
-    });
-
-    const srcW = img.naturalWidth || img.width;
-    const srcH = img.naturalHeight || img.height;
-    if (!srcW || !srcH) return rawDataUrl;
-
-    const scale = Math.min(1, maxDimension / Math.max(srcW, srcH));
-    const dstW = Math.max(1, Math.round(srcW * scale));
-    const dstH = Math.max(1, Math.round(srcH * scale));
-
-    const canvas = document.createElement('canvas');
-    canvas.width = dstW;
-    canvas.height = dstH;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return rawDataUrl;
-
-    ctx.drawImage(img, 0, 0, dstW, dstH);
-
-    // Keep PNG for QR codes if lossless crispness helps, otherwise encode WebP/JPEG for massive savings
-    const preferredType = folder === 'payment-qr' ? 'image/png' : 'image/webp';
-    let compressed = canvas.toDataURL(preferredType, 0.82);
-    if (!compressed.startsWith(`data:${preferredType}`)) {
-      compressed = canvas.toDataURL('image/jpeg', 0.84);
-    }
-
-    return compressed.length < rawDataUrl.length ? compressed : rawDataUrl;
-  } catch {
-    return fileToDataUrl(file);
-  }
+export function formatEtaSeconds(seconds?: number): string {
+  if (seconds === undefined || !Number.isFinite(seconds) || seconds < 0) return '';
+  if (seconds < 1) return '<1s left';
+  if (seconds < 60) return `~${Math.ceil(seconds)}s left`;
+  const mins = Math.floor(seconds / 60);
+  const rem = Math.ceil(seconds % 60);
+  return rem > 0 ? `~${mins}m ${rem}s left` : `~${mins}m left`;
 }
 
 export function formatMoney(amount: number, currency = 'ETB'): string {

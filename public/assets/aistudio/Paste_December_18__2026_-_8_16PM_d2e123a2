@@ -1,0 +1,1087 @@
+# DYNAMIC EVENTS — ULTIMATE MASTER PROMPT
+## International-Standard Platform Transformation, Engineering, Security, Administration & Permanent Infrastructure
+
+### MISSION
+
+Transform DYNAMIC EVENTS into a complete, globally competitive event technology platform.
+
+The objective is to develop a professional platform that can compete with established international event discovery, ticketing, entertainment, community, and advertising platforms.
+
+This is not a simple website redesign.
+
+It is a complete audit, engineering upgrade, feature expansion, security improvement, infrastructure improvement, and premium user experience transformation.
+
+The finished product must be:
+- Internationally competitive.
+- Professionally engineered.
+- Enterprise-ready.
+- Visually exceptional.
+- Fully functional.
+- Secure and privacy-conscious.
+- Fast and scalable.
+- Reliable for everyday use.
+- Easy to operate.
+- Ready for long-term business growth.
+
+**Most important principle: Preserve the existing production application, users, information, uploaded files, application source files, configurations, authentication sessions, and history. Improve the existing platform instead of destroying and rebuilding it.**
+
+---
+
+# 1. FIRST: COMPLETE PLATFORM AUDIT
+
+Before making changes, inspect the entire existing DYNAMIC EVENTS application.
+
+Do not assume the current implementation is complete or correct.
+
+Audit every layer:
+
+### Frontend
+- All pages and routes.
+- User dashboard.
+- Admin dashboard.
+- Navigation.
+- Components.
+- Forms.
+- Buttons and interactions.
+- Responsive layouts.
+- Themes.
+- Animations.
+- Media rendering.
+- Loading and error states.
+
+### Backend
+- APIs.
+- Authentication.
+- Authorization.
+- Business logic.
+- Database connections.
+- Data validation.
+- File uploads.
+- Payment workflows.
+- Ticket generation.
+- QR verification.
+- Notifications.
+- Background jobs.
+- Integrations.
+
+### Infrastructure
+- Database persistence.
+- File storage.
+- Application source files.
+- Authentication secrets.
+- Deployment configuration.
+- Backups.
+- Recovery systems.
+- Server performance.
+- Security configuration.
+- Monitoring.
+
+### Audit deliverables
+
+Create a detailed list of:
+1. Existing working features.
+2. Missing features.
+3. Broken features.
+4. Demo or simulated systems.
+5. Security vulnerabilities.
+6. Performance problems.
+7. Poor user experiences.
+8. Database and storage weaknesses.
+9. Deployment risks.
+10. Required improvements.
+
+Do not remove functional features without a clear reason.
+
+---
+
+# 2. INTERNATIONAL ENGINEERING STANDARDS
+
+Use recognized international engineering practices as implementation targets.
+
+Do not merely mention standards. Apply their relevant requirements and verify compliance through testing.
+
+### Security
+- OWASP Top 10.
+- OWASP Application Security Verification Standard (ASVS).
+- Secure authentication and authorization.
+- Role-based access control.
+- Input validation and output encoding.
+- Secure session management.
+- Protection against SQL injection.
+- Protection against cross-site scripting (XSS).
+- Protection against cross-site request forgery (CSRF).
+- Rate limiting.
+- Secure file uploads.
+- Protection against unauthorized access.
+- Secure API configuration.
+- Encryption in transit using HTTPS/TLS.
+- Secure management of secrets and credentials.
+
+### Accessibility
+Target WCAG 2.2 Level AA.
+
+Implement:
+- Keyboard navigation.
+- Screen-reader support.
+- Clear focus indicators.
+- Appropriate color contrast.
+- Accessible forms.
+- Accessible labels.
+- Proper heading structure.
+- Text alternatives for meaningful images.
+- Reduced-motion support.
+- Accessible dialogs and menus.
+- Usable layouts at different zoom levels.
+
+### Quality and reliability
+Use relevant principles from:
+- ISO/IEC 25010 software product quality.
+- ISO/IEC 27001 information security management.
+- ISO 22301 business continuity.
+- Secure software development lifecycle practices.
+
+These are alignment targets, not claims of certification.
+
+### Performance
+Use Google's Core Web Vitals as measurable performance targets:
+- Largest Contentful Paint (LCP): 2.5 seconds or less.
+- Interaction to Next Paint (INP): 200 milliseconds or less.
+- Cumulative Layout Shift (CLS): 0.1 or less.
+
+Measure real performance under realistic conditions. Do not claim these targets have been achieved without measurements.
+
+---
+
+# 3. COMPLETE USER PLATFORM
+
+Create a premium, intuitive experience for ordinary users.
+
+### User accounts
+- Registration.
+- Secure login.
+- Logout.
+- Password recovery.
+- Profile management.
+- Profile photos.
+- Account settings.
+- Session management.
+- Notification preferences.
+- Account security.
+- User activity history.
+
+### User dashboard
+- Personalized welcome.
+- Upcoming events.
+- Recommended events.
+- Purchased tickets.
+- Booking history.
+- Payment status.
+- Saved events.
+- Notifications.
+- Event Memories.
+- Account settings.
+- Personalized content.
+
+### Event discovery
+- Search events.
+- Browse categories.
+- Filter by date.
+- Filter by location.
+- Filter by price.
+- Filter by audience.
+- Featured events.
+- Trending events.
+- Recommended events.
+- Upcoming events.
+- Event detail pages.
+- Organizer information.
+
+### Event publishing
+Where users or authorized organizers can publish events, provide:
+- Event creation.
+- Event descriptions.
+- Categories.
+- Target audience.
+- Date and time.
+- Venue and location.
+- Ticket categories.
+- Pricing.
+- Capacity.
+- Promotional images.
+- Promotional videos.
+- Publication controls.
+- Approval workflows where required.
+
+---
+
+# 4. PROFESSIONAL TICKETING & BOOKING ENGINE
+
+Build a reliable ticketing system.
+
+### Ticket management
+- Multiple ticket categories.
+- Different prices.
+- Ticket quantities.
+- Sales limits.
+- Purchase limits.
+- Availability tracking.
+- Sales start and end dates.
+- Booking references.
+- Ticket cancellation.
+- Refund records.
+- Ticket history.
+
+### Group bookings
+- One booking reference for the complete order.
+- Multiple individual ticket entitlements.
+- Each ticket has a unique identity.
+- Individual check-in tracking.
+- Group booking summary.
+- Prevent duplicate admissions.
+- Support partial check-in where appropriate.
+
+### Premium digital tickets
+
+Include:
+- User profile photo.
+- Full name, prominently displayed.
+- Event name.
+- Ticket category.
+- Booking reference.
+- Quantity.
+- Event date and time.
+- Venue.
+- Unique QR code.
+- Ticket status.
+- Sponsor branding where applicable.
+
+Never display the user's email address on the ticket.
+
+Support high-resolution exports and print-ready ticket formats while keeping QR codes reliably scannable.
+
+---
+
+# 5. ADVANCED QR VERIFICATION & EVENT CHECK-IN
+
+Develop a professional QR verification system.
+
+### Ticket statuses
+- VALID.
+- USED.
+- CANCELLED.
+- PENDING.
+- INVALID.
+- PARTIALLY USED.
+
+### Verification interface
+
+Create a premium verification terminal with:
+
+**First priority:** A large, immediately understandable ticket status.
+
+Then show:
+- User photo.
+- Full name.
+- Event.
+- Booking reference.
+- Ticket category.
+- Total admissions.
+- Used admissions.
+- Remaining admissions.
+- Check-in timestamp.
+- Relevant booking information.
+
+### Check-in controls
+- Validate ticket server-side.
+- Check individual entitlements.
+- Check in one ticket.
+- Check in an entire group where authorized.
+- Prevent duplicate entry.
+- Record staff identity.
+- Record date and time.
+- Support cancellation and revocation.
+- Synchronize status in real time where connectivity permits.
+
+If the scanner loses connectivity, it must clearly indicate that verification is unavailable. Do not falsely display a successful validation.
+
+---
+
+# 6. PAYMENT & FINANCIAL SYSTEM
+
+Build a reliable payment management workflow.
+
+Support the configured payment methods, including:
+- Telebirr.
+- CBE Birr.
+- Commercial Bank of Ethiopia.
+- Bank of Abyssinia.
+- Other enabled methods.
+
+### Payment workflow
+1. User selects tickets.
+2. User receives payment instructions.
+3. User completes payment.
+4. User submits payment proof where manual verification is required.
+5. Admin reviews the submission.
+6. Admin approves or rejects it.
+7. The system updates the payment status.
+8. The ticket is issued only after the required payment verification.
+
+### Financial controls
+- Payment records.
+- Transaction references.
+- Reconciliation.
+- Refund management.
+- Revenue reports.
+- Outstanding payments.
+- Payment audit history.
+- Fraud and duplicate submission checks.
+
+Do not pretend manual payment verification is an automated bank integration.
+
+If card payments are introduced, use a reputable payment processor and follow applicable PCI DSS requirements. Avoid storing raw card numbers or security codes.
+
+---
+
+# 7. COMPLETE ADMIN CONTROL CENTER
+
+Transform the Admin Section into an enterprise-grade operations platform.
+
+Include:
+
+1. Executive Command Center.
+2. User Management.
+3. Event Management.
+4. Ticket Management.
+5. Booking Management.
+6. Payment Management.
+7. Financial Reporting.
+8. QR Check-in Operations.
+9. Sponsor Management.
+10. Advertising Center.
+11. Event Memories Moderation.
+12. Community Management.
+13. Notification Management.
+14. Media Library.
+15. Dashboard Customization.
+16. Theme Management.
+17. Analytics and Business Intelligence.
+18. Staff and Role Management.
+19. Security Center.
+20. Audit Logs.
+21. System Health.
+22. Storage Management.
+23. Backup and Recovery.
+24. Platform Configuration.
+
+### Admin functionality
+
+Every module must have appropriate:
+- Search.
+- Filters.
+- Sorting.
+- Pagination.
+- Detailed record views.
+- Create and edit operations.
+- Status controls.
+- Bulk operations.
+- Export tools.
+- Confirmation dialogs.
+- Activity history.
+- Real backend integration.
+- Permission enforcement.
+
+### Administrative roles
+
+Support:
+- Super Administrator.
+- Administrator.
+- Event Manager.
+- Finance Manager.
+- Ticketing Manager.
+- Check-in Staff.
+- Marketing Manager.
+- Content Moderator.
+- Analyst.
+
+Implement configurable role-based permissions.
+
+Never expose passwords, private credentials, or sensitive authentication secrets to administrators.
+
+---
+
+# 8. SPONSORSHIP & ADVERTISING ECOSYSTEM
+
+Create two distinct, professionally managed systems.
+
+### Sponsorship
+- Sponsor profiles.
+- Sponsor logos.
+- Sponsorship packages.
+- Event sponsorship.
+- Sponsor-branded tickets.
+- Sponsor placement.
+- Sponsor messages and offers.
+- Sponsor reporting.
+- Sponsorship history.
+
+### Advertising Center
+- Campaign creation.
+- Advertiser profiles.
+- Image advertisements.
+- Video advertisements.
+- Sponsored event cards.
+- Banner placements.
+- Campaign scheduling.
+- Campaign budgets where supported.
+- Impression tracking.
+- Click tracking.
+- CTR.
+- Video performance.
+- Advertiser reporting.
+- Campaign history.
+
+### Advertising integrity
+- Clearly label paid placements.
+- Do not disguise advertisements as organic content.
+- Do not place advertisements over payment or ticket QR information.
+- Do not create fake performance statistics.
+- Respect user privacy and applicable advertising rules.
+
+---
+
+# 9. EVENT MEMORIES & COMMUNITY
+
+Create a polished community environment around events.
+
+Include:
+- User profiles.
+- Event Memories.
+- Photo uploads.
+- Video uploads.
+- Captions.
+- Likes.
+- Comments.
+- Replies.
+- Sharing.
+- Event-specific content.
+- Content reporting.
+- Moderation.
+- Notifications.
+- Community guidelines.
+
+**Do not reintroduce the previously removed Story posting system.**
+
+Preserve historical Story records and media if they already exist, but keep the old feature archived and unavailable to users.
+
+Implement content reporting, moderation workflows, privacy controls, and secure media access.
+
+---
+
+# 10. PREMIUM MEDIA & VIDEO SYSTEM
+
+Build a professional media management system.
+
+### Admin media management
+- Upload.
+- Preview.
+- Replace.
+- Activate.
+- Deactivate.
+- Organize.
+- Archive.
+- Remove with appropriate safeguards.
+- Optimize.
+- Manage thumbnails.
+- Track storage usage.
+
+### Video support
+Support common video formats through validated uploads and transcoding where necessary.
+
+For event promotional videos:
+- Maximum duration strictly under five minutes.
+- Reject videos that are five minutes or longer.
+- Provide previews.
+- Generate thumbnails.
+- Optimize file sizes.
+- Preserve aspect ratios.
+- Provide reliable playback.
+
+### Dashboard background video
+- Admin-controlled.
+- Cinematic.
+- Edge-to-edge background layer.
+- No oversized embedded video card.
+- Muted autoplay where browser policies permit.
+- Looping playback.
+- Appropriate fallback image.
+- Mobile optimization.
+- No distracting native player controls.
+
+---
+
+# 11. COMPLETE PREMIUM DESIGN SYSTEM
+
+The entire platform must feel like a premium international product.
+
+Use design principles inspired by:
+- Apple.
+- Linear.
+- Stripe.
+- Vercel.
+- Framer.
+- Raycast.
+- Arc.
+- Notion.
+- Figma.
+- Superhuman.
+
+Do not copy their branding or interfaces. Create an original DYNAMIC EVENTS visual identity.
+
+### Design characteristics
+- Strong typography.
+- Consistent spacing.
+- Beautiful information hierarchy.
+- Premium dark and light themes.
+- Elegant cards.
+- Sophisticated navigation.
+- High-quality icons.
+- Refined data tables.
+- Beautiful forms.
+- Professional dashboards.
+- Responsive layouts.
+- Carefully designed empty states.
+- Smooth transitions.
+
+### Living interface
+Add tasteful ambient movement:
+- Animated gradients.
+- Floating light particles.
+- Subtle light orbs.
+- Cinematic backgrounds.
+- Depth and parallax.
+- Smooth page transitions.
+- Animated cards.
+- Micro-interactions.
+- Loading animations.
+- Notification transitions.
+- Ticket reveal animations.
+- QR scanning feedback.
+
+Apply the motion system consistently across the platform.
+
+Avoid excessive animation, flashing, visual noise, and performance-heavy effects.
+
+Respect reduced-motion settings.
+
+### Theme system
+Include:
+- DYNAMIC Original.
+- Midnight Black.
+- Neon Future.
+- Pure Minimal.
+- Luxury Gold.
+- Cyberpunk.
+- Aurora.
+
+Themes must actually change the entire interface and persist across refreshes, devices, and valid account sessions where synchronization is supported.
+
+---
+
+# 12. MARKETING, GROWTH & MONETIZATION
+
+Build a sustainable growth ecosystem.
+
+### Discovery and engagement
+- Personalized recommendations.
+- Trending events.
+- Featured events.
+- Event trailers.
+- Organizer profiles.
+- Shareable event pages.
+- Social sharing.
+- Group bookings.
+- Referral links.
+- Invitation codes.
+- Loyalty rewards.
+- Attendance recognition.
+- Early access where available.
+
+### Marketing automation
+- New event announcements.
+- Event reminders.
+- Early-bird notifications.
+- Abandoned checkout reminders where appropriate.
+- Post-event engagement.
+- Referral campaigns.
+- Re-engagement campaigns.
+
+Respect consent, notification preferences, and frequency limits.
+
+### Monetization
+Support business models such as:
+- Ticket service fees.
+- Ticket commissions.
+- VIP tickets.
+- Premium ticket categories.
+- Sponsored events.
+- Advertising campaigns.
+- Sponsorship packages.
+- Premium organizer tools.
+- Advanced analytics.
+- Partnerships.
+
+Only display monetization features that are actually implemented and connected to real operations.
+
+Avoid fake scarcity, fake social proof, deceptive interfaces, and manipulative engagement patterns.
+
+---
+
+# 13. PERMANENT APPLICATION MEMORY & ZERO-DATA-LOSS ARCHITECTURE
+
+<IMPORTANT>This requirement overrides ordinary deployment and update behavior.</IMPORTANT>
+
+DYNAMIC EVENTS is a permanent, everyday-use production application.
+
+It must retain its data and files across:
+- Republishing.
+- Redeployment.
+- Application updates.
+- Server restarts.
+- Bug fixes.
+- UI redesigns.
+- Feature additions.
+- Database migrations.
+- Version upgrades.
+- Rollbacks.
+
+### Permanently preserve
+
+**Users**
+- Accounts.
+- Profiles.
+- Preferences.
+- Valid sessions.
+- Account history.
+
+**User information**
+- Uploaded documents.
+- Profile pictures.
+- Personal settings.
+- User-generated content.
+
+**Business records**
+- Events.
+- Bookings.
+- Tickets.
+- QR codes.
+- Payments.
+- Transactions.
+- Sponsors.
+- Advertising campaigns.
+- Analytics history.
+
+**Community**
+- Event Memories.
+- Photos.
+- Videos.
+- Comments.
+- Likes.
+- Replies.
+- Notifications.
+
+**Application**
+- Frontend source code.
+- Backend source code.
+- Components.
+- Pages.
+- Assets.
+- Configuration.
+- Database schemas.
+- Integrations.
+- Business logic.
+- Admin settings.
+- Theme configurations.
+- Existing functionality.
+
+### Required architecture
+
+Keep the following independent of deployment artifacts:
+
+1. Application source and version control.
+2. Persistent production database.
+3. Persistent object/file storage.
+4. Authentication and session storage.
+5. Application configuration and secrets.
+6. Backups and recovery systems.
+
+Never use temporary deployment folders as permanent file storage.
+
+Never initialize an empty production database during republishing.
+
+Never automatically reset production records.
+
+Never overwrite uploaded files during normal updates.
+
+### Session continuity
+
+Normal republishing must not automatically log users out.
+
+Preserve:
+- Authentication sessions.
+- Refresh-token records.
+- Stable authentication secrets.
+- Session restoration.
+- Valid login state after refresh and server restart.
+
+Invalidate sessions only for legitimate security reasons or explicit user/admin actions.
+
+### Backup and recovery
+
+Implement:
+- Automated backups.
+- Database backups.
+- Uploaded file backups.
+- Backup verification.
+- Retention policies.
+- Recovery testing.
+- Deployment rollback.
+- Database migration rollback where safe.
+- Disaster recovery procedures.
+
+Define realistic recovery objectives:
+- Recovery Point Objective (RPO).
+- Recovery Time Objective (RTO).
+
+Set measurable targets based on actual infrastructure and business needs.
+
+Never claim a backup is reliable until restoration has been tested.
+
+### Destructive operation lock
+
+If an operation might delete, overwrite, reset, or corrupt production data:
+
+1. Stop the operation.
+2. Explain the risk.
+3. Verify a recoverable backup.
+4. Request explicit authorization.
+5. Proceed only after approval.
+
+**FINAL DATA RULE: UPDATE THE APPLICATION, NEVER RESET ITS MEMORY.**
+
+---
+
+# 14. INTERNATIONAL PRIVACY & DATA PROTECTION
+
+Build privacy into the architecture.
+
+Implement:
+- Data minimization.
+- Clear privacy notices.
+- Appropriate consent management.
+- Secure account access.
+- User data access and correction workflows.
+- Account deletion request workflows.
+- Data retention policies.
+- Secure deletion where legally required.
+- Data export where applicable.
+- Access logging.
+- Protection of sensitive personal information.
+- Appropriate third-party data sharing controls.
+
+Consider applicable Ethiopian laws and regulations, along with relevant international privacy requirements such as GDPR where its territorial scope applies.
+
+Do not claim GDPR compliance merely because privacy settings exist.
+
+Document what data is collected, why it is collected, where it is stored, who can access it, and how long it is retained.
+
+---
+
+# 15. INTERNATIONALIZATION & GLOBAL READINESS
+
+Prepare the platform for users, events, and organizers in different countries.
+
+Include:
+- Multi-language architecture.
+- Translation-ready interface.
+- Locale-aware date and time display.
+- Timezone-aware event scheduling.
+- International phone number support.
+- Configurable currencies.
+- Currency formatting.
+- Country-aware address handling.
+- Region-specific payment methods.
+- International number formatting.
+- Accessible text and layouts for longer translations.
+
+Do not assume every user uses the same currency, date format, or timezone.
+
+Keep Ethiopian payment methods and local business requirements fully supported.
+
+---
+
+# 16. PERFORMANCE & SCALABILITY
+
+Optimize the platform for everyday use and future growth.
+
+Implement:
+- Efficient database queries.
+- Appropriate indexing.
+- Pagination.
+- Caching.
+- Image optimization.
+- Responsive image delivery.
+- Lazy loading.
+- Video optimization.
+- Background processing.
+- API optimization.
+- Request throttling.
+- Connection management.
+- Efficient real-time updates.
+- Monitoring.
+
+Design for increasing numbers of:
+- Users.
+- Events.
+- Tickets.
+- Bookings.
+- Transactions.
+- Advertisements.
+- Media files.
+- Simultaneous visitors.
+
+Do not introduce expensive infrastructure without a clear operational reason.
+
+Measure performance under realistic workloads.
+
+---
+
+# 17. REAL-TIME SYSTEMS
+
+Where appropriate, implement real backend synchronization for:
+
+- User registrations.
+- Event updates.
+- Ticket availability.
+- Ticket purchases.
+- Payment submissions.
+- Payment verification.
+- QR check-ins.
+- Cancellations.
+- Notifications.
+- Community interactions.
+- Advertising performance.
+- Admin activity.
+- System alerts.
+
+Use suitable technologies such as WebSockets, server-sent events, or controlled polling.
+
+Implement reconnect behavior, duplicate-event protection, and graceful failure handling.
+
+Never represent simulated updates as real-time functionality.
+
+---
+
+# 18. RELIABILITY, MONITORING & DISASTER RECOVERY
+
+Build a professional operational foundation.
+
+Include:
+- Application error monitoring.
+- Backend error logging.
+- API monitoring.
+- Database health monitoring.
+- Storage monitoring.
+- Background job monitoring.
+- Deployment monitoring.
+- Failed transaction alerts.
+- Authentication failure monitoring.
+- Performance monitoring.
+- Backup monitoring.
+
+Implement:
+- Health checks.
+- Graceful error handling.
+- Retry policies where safe.
+- Idempotent payment and ticket operations.
+- Recovery procedures.
+- Rollback plans.
+- Incident records.
+
+Critical operations must not silently fail.
+
+Users must receive understandable feedback when an operation fails.
+
+---
+
+# 19. TESTING & QUALITY ASSURANCE
+
+Perform complete end-to-end testing.
+
+### Functional testing
+- Registration.
+- Login.
+- Password recovery.
+- Profile updates.
+- Event discovery.
+- Event creation.
+- Ticket purchases.
+- Group bookings.
+- Payment verification.
+- Ticket cancellation.
+- QR scanning.
+- Check-in.
+- Sponsor management.
+- Advertising.
+- Event Memories.
+- Notifications.
+- Admin operations.
+- Theme customization.
+- Media uploads.
+
+### Security testing
+- Authentication.
+- Authorization.
+- Role permissions.
+- Session security.
+- API security.
+- Input validation.
+- File upload security.
+- Rate limiting.
+- Data exposure.
+- Sensitive actions.
+
+### Reliability testing
+- Page refresh.
+- Server restart.
+- Republish.
+- Redeployment.
+- Database migration.
+- Network interruption.
+- File upload interruption.
+- Session restoration.
+- Recovery from backup.
+
+### Compatibility testing
+- Desktop.
+- Mobile.
+- Tablet.
+- Major modern browsers.
+- Different screen sizes.
+- Keyboard navigation.
+- Screen readers.
+
+### Regression testing
+Every new update must be checked against existing functionality.
+
+Never declare a feature complete just because its page looks correct.
+
+---
+
+# 20. FINAL IMPLEMENTATION ROADMAP
+
+Execute in this order.
+
+**PHASE 1 — AUDIT & INVENTORY**
+Inspect the complete existing system and document its architecture, functionality, weaknesses, and risks.
+
+**PHASE 2 — DATA PROTECTION**
+Secure the production database, uploaded files, authentication secrets, application source, and verified backups.
+
+**PHASE 3 — CORE ENGINEERING**
+Fix backend, authentication, database, APIs, storage, and session persistence.
+
+**PHASE 4 — PLATFORM FEATURES**
+Complete user accounts, events, ticketing, payments, QR check-in, sponsorship, advertising, and community systems.
+
+**PHASE 5 — ADMIN CONTROL CENTER**
+Build complete administrative operations, permissions, reporting, moderation, and monitoring.
+
+**PHASE 6 — PREMIUM DESIGN**
+Transform every user-facing and admin-facing screen.
+
+**PHASE 7 — SECURITY & ACCESSIBILITY**
+Apply relevant international security and accessibility requirements.
+
+**PHASE 8 — PERFORMANCE & SCALABILITY**
+Optimize infrastructure and user experience.
+
+**PHASE 9 — TESTING**
+Run comprehensive functional, security, accessibility, performance, and recovery tests.
+
+**PHASE 10 — SAFE DEPLOYMENT**
+Deploy without deleting existing production data, files, source, settings, or valid user sessions.
+
+---
+
+# 21. FINAL ACCEPTANCE CRITERIA
+
+The transformation is not complete until all of the following are verified.
+
+- [ ] Complete platform audit performed.
+- [ ] All critical existing bugs fixed.
+- [ ] No fake or misleading production features.
+- [ ] User accounts preserved.
+- [ ] Uploaded files preserved.
+- [ ] Application source files preserved.
+- [ ] Database persistence verified.
+- [ ] Authentication continuity verified.
+- [ ] User sessions preserved through normal republishing.
+- [ ] Event and ticketing workflows work.
+- [ ] Payment workflows work.
+- [ ] QR verification works.
+- [ ] Group bookings work.
+- [ ] Admin system is comprehensive.
+- [ ] Permissions are enforced.
+- [ ] Sponsors and advertisements work.
+- [ ] Event Memories work.
+- [ ] Theme customization works.
+- [ ] Media management works.
+- [ ] Security testing completed.
+- [ ] Accessibility testing completed.
+- [ ] Performance measured.
+- [ ] Backup restoration tested.
+- [ ] Deployment rollback tested.
+- [ ] Responsive testing completed.
+- [ ] No critical or high-severity unresolved defects.
+
+Provide a final technical report containing:
+1. What was inspected.
+2. What was missing.
+3. What was implemented.
+4. What was fixed.
+5. Security improvements.
+6. Performance results.
+7. Accessibility results.
+8. Data preservation test results.
+9. Backup and recovery test results.
+10. Remaining limitations.
+11. Deployment readiness.
+
+Clearly distinguish verified results from planned work and unverified claims.
+
+---
+
+# ULTIMATE DIRECTIVE
+
+Build DYNAMIC EVENTS as a serious, permanent, premium international event technology platform.
+
+Do not deliver a superficial redesign.
+
+Do not create fake features.
+
+Do not replace working systems with placeholders.
+
+Do not destroy existing production data.
+
+Do not compromise security for convenience.
+
+Do not sacrifice performance for visual effects.
+
+Do not claim international compliance without evidence.
+
+Inspect deeply, engineer properly, implement completely, test rigorously, and deploy safely.
+
+**DYNAMIC EVENTS must be designed to operate reliably every day, serve real users, handle real transactions, protect real memories, support real business operations, and scale into a globally competitive platform.**
+
+**BUILD FOR PERMANENCE. ENGINEER FOR SCALE. DESIGN FOR EXCELLENCE. OPERATE TO INTERNATIONAL STANDARDS.**

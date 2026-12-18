@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 
 export const EASE_SMOOTH: [number, number, number, number] = [0.16, 1, 0.3, 1];
 export const SPRING_SNAPPY = { type: 'spring' as const, stiffness: 420, damping: 32 };
+export const SPRING_GENTLE = { type: 'spring' as const, stiffness: 280, damping: 28 };
 
 const AMBIENT_MOTES = [
   { id: 'm1', left: '14%', top: '22%', size: 3, duration: '15s', delay: '0s', mobile: true },
@@ -139,7 +140,7 @@ export const PageStage: React.FC<{
     initial={{ opacity: 0, y: 10 }}
     animate={{ opacity: 1, y: 0 }}
     exit={{ opacity: 0, y: -6 }}
-    transition={{ duration: 0.22, ease: EASE_SMOOTH }}
+    transition={{ duration: 0.24, ease: EASE_SMOOTH }}
     className={className}
   >
     {children}
@@ -154,12 +155,34 @@ export const StaggerSection: React.FC<{
   <motion.section
     initial={{ opacity: 0, y: 12 }}
     animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.28, delay, ease: EASE_SMOOTH }}
+    transition={{ duration: 0.3, delay, ease: EASE_SMOOTH }}
     className={className}
   >
     {children}
   </motion.section>
 );
+
+export const RevealBlock: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+  delay?: number;
+}> = ({ children, className = '', delay = 0 }) => {
+  const prefersReducedMotion = useReducedMotion();
+  if (prefersReducedMotion) {
+    return <div className={className}>{children}</div>;
+  }
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.34, delay, ease: EASE_SMOOTH }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+};
 
 export const StaggerCard: React.FC<{
   index?: number;
@@ -171,8 +194,8 @@ export const StaggerCard: React.FC<{
     initial={{ opacity: 0, y: 10 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{
-      duration: 0.24,
-      delay: Math.min(index, 5) * 0.035,
+      duration: 0.26,
+      delay: Math.min(index, 6) * 0.035,
       ease: EASE_SMOOTH,
     }}
     className={className}
@@ -181,3 +204,44 @@ export const StaggerCard: React.FC<{
     {children}
   </motion.div>
 );
+
+/**
+ * Interactive cursor-tracking optical spotlight surface.
+ * Uses CSS custom properties for zero-re-render GPU hover lighting on pointer devices.
+ * Automatically disables when reduced-motion is preferred or on touch screens.
+ */
+export const SpotlightCard: React.FC<{
+  className?: string;
+  onClick?: () => void;
+  role?: string;
+  tabIndex?: number;
+  children: React.ReactNode;
+}> = ({ className = '', onClick, role, tabIndex, children }) => {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const prefersReducedMotion = useReducedMotion();
+
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (prefersReducedMotion) return;
+      const el = cardRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      el.style.setProperty('--spot-x', `${e.clientX - rect.left}px`);
+      el.style.setProperty('--spot-y', `${e.clientY - rect.top}px`);
+    },
+    [prefersReducedMotion]
+  );
+
+  return (
+    <div
+      ref={cardRef}
+      role={role}
+      tabIndex={tabIndex}
+      onClick={onClick}
+      onMouseMove={handleMouseMove}
+      className={`de-spotlight-card ${className}`}
+    >
+      {children}
+    </div>
+  );
+};

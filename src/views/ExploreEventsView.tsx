@@ -42,6 +42,7 @@ import { LiveCountdown } from '../components/LiveCountdown';
 import { AdSlot } from '../components/AdSlot';
 import { UploadProgressBar, UploadProgressState } from '../components/UploadProgressBar';
 import { useOverlayDismiss } from '../lib/navigation';
+import { SpotlightCard } from '../components/MotionPrimitives';
 
 interface ExploreEventsViewProps {
   user: User;
@@ -427,17 +428,18 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
         <div className="grid lg:grid-cols-12 gap-8 items-start">
           {/* Left Event Showcase */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="relative aspect-[16/10] rounded-3xl overflow-hidden border border-[var(--surface-border)] bg-black shadow-xl">
+            <div className="relative aspect-[16/10] rounded-3xl overflow-hidden border border-[var(--surface-border)] bg-black shadow-2xl group">
               <img
                 src={resolveMediaUrl(selectedEvent.posterUrl)}
                 alt={selectedEvent.title}
                 decoding="async"
                 fetchPriority="high"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+              <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent pointer-events-none" />
               <div className="absolute bottom-4 left-5 right-5 flex flex-wrap items-end justify-between gap-2 text-white">
-                <div className="text-xs font-mono uppercase tracking-[0.2em] text-white/85">
+                <div className="text-xs font-mono uppercase tracking-[0.2em] text-white/90">
                   {selectedEvent.category} · {selectedEvent.city}
                 </div>
                 {selectedEvent.targetAudience && (
@@ -986,7 +988,7 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
         {/* Unsaved Draft Confirmation Modal */}
         {confirmDiscardOpen && (
           <div
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+            className="fixed inset-0 z-50 de-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4"
             onClick={() => setConfirmDiscardOpen(false)}
           >
             <div
@@ -1137,15 +1139,15 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
         </div>
       ) : (
         <>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="de-grid-4k">
             {filteredEvents.slice(0, visibleCount).map((evt, idx) => {
               const left = Math.max(0, evt.totalTickets - evt.soldTickets - (evt.pendingTickets || 0));
               const isSaved = savedSet.has(evt.id);
               return (
                 <React.Fragment key={evt.id}>
-                <article
+                <SpotlightCard
                   onClick={() => onSelectEvent(evt)}
-                  className="group cursor-pointer rounded-3xl overflow-hidden border de-surface de-card-lift flex flex-col"
+                  className="group cursor-pointer rounded-3xl border de-surface-specular de-card-lift flex flex-col"
                 >
                   <div className="aspect-[4/3] overflow-hidden bg-black relative">
                     <img
@@ -1248,7 +1250,7 @@ export const ExploreEventsView: React.FC<ExploreEventsViewProps> = ({
                       </span>
                     </div>
                   </div>
-                </article>
+                </SpotlightCard>
                 {idx === 2 && hasBetweenAd && (
                   <div className="sm:col-span-2 lg:col-span-3">
                     <AdSlot

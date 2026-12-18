@@ -132,6 +132,8 @@ export async function renderTicket4KCanvas(
   canvas.height = TICKET_4K_HEIGHT;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context unavailable.');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     await document.fonts.ready.catch(() => {});
@@ -590,7 +592,10 @@ export async function renderTicket4KCanvas(
   ctx.beginPath();
   ctx.roundRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 52);
   ctx.fill();
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
   ctx.drawImage(qrCanvas, qrBoxX + 30, qrBoxY + 30, 820, 820);
+  ctx.restore();
 
   ctx.fillStyle = '#E4E4E7';
   ctx.font = '700 38px "JetBrains Mono", monospace';
@@ -658,17 +663,19 @@ export async function downloadTicketPdf4K(
   fallbackAvatar?: string
 ): Promise<void> {
   const canvas = await renderTicket4KCanvas(tkt, settings, fallbackAvatar);
-  const imgData = canvas.toDataURL('image/png');
+  const imgData = canvas.toDataURL('image/png', 1.0);
 
+  // Print-ready 16:9 high-DPI layout (13.333 x 7.5 in at 288 DPI effective resolution from 3840x2160)
   const pdf = new jsPDF({
     orientation: 'landscape',
     unit: 'pt',
     format: [960, 540],
     compress: true,
+    precision: 16,
   });
 
-  pdf.addImage(imgData, 'PNG', 0, 0, 960, 540, undefined, 'FAST');
-  pdf.save(`${tkt.ticketCode}-pass.pdf`);
+  pdf.addImage(imgData, 'PNG', 0, 0, 960, 540, undefined, 'SLOW');
+  pdf.save(`${tkt.ticketCode}-4k-print-pass.pdf`);
 }
 
 export async function shareTicketPass(tkt: DigitalTicket): Promise<'shared' | 'copied'> {

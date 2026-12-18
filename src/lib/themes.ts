@@ -517,14 +517,33 @@ export function applyThemeToDocument(
 
   const elevatedRgb = hexToRgb(palette.elevated);
   const glassSurface = `rgba(${elevatedRgb.r}, ${elevatedRgb.g}, ${elevatedRgb.b}, ${
-    colorMode === 'dark' ? '0.82' : '0.88'
+    colorMode === 'dark' ? '0.78' : '0.86'
   })`;
+  const primaryRgb = hexToRgb(palette.textPrimary);
+  const gridLine = `rgba(${primaryRgb.r}, ${primaryRgb.g}, ${primaryRgb.b}, ${
+    colorMode === 'dark' ? '0.042' : '0.045'
+  })`;
+  const surfaceHighlight =
+    colorMode === 'dark' ? 'rgba(255, 255, 255, 0.068)' : 'rgba(255, 255, 255, 0.94)';
+  const shadowCard =
+    colorMode === 'dark'
+      ? '0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 14px 36px -22px rgba(0, 0, 0, 0.78)'
+      : '0 1px 2px rgba(17, 17, 20, 0.04), 0 10px 28px -18px rgba(17, 17, 20, 0.14)';
+  const shadowElevated =
+    colorMode === 'dark'
+      ? '0 28px 72px -18px rgba(0, 0, 0, 0.76), 0 0 0 1px rgba(255, 255, 255, 0.06)'
+      : '0 24px 64px -18px rgba(17, 17, 20, 0.22), 0 2px 8px rgba(17, 17, 20, 0.06)';
+  const accentRing = `rgba(${r}, ${g}, ${b}, ${colorMode === 'dark' ? '0.42' : '0.32'})`;
 
   root.style.setProperty('--surface-canvas', palette.canvas);
   root.style.setProperty('--surface-elevated', palette.elevated);
   root.style.setProperty('--surface-subtle', palette.subtle);
   root.style.setProperty('--surface-glass', glassSurface);
   root.style.setProperty('--surface-border', palette.border);
+  root.style.setProperty('--surface-highlight', surfaceHighlight);
+  root.style.setProperty('--grid-line', gridLine);
+  root.style.setProperty('--shadow-card', shadowCard);
+  root.style.setProperty('--shadow-elevated', shadowElevated);
   root.style.setProperty('--text-primary', palette.textPrimary);
   root.style.setProperty('--text-secondary', palette.textSecondary);
   root.style.setProperty('--text-muted', palette.textMuted);
@@ -533,7 +552,11 @@ export function applyThemeToDocument(
   root.style.setProperty('--accent-foreground', accentForeground);
   root.style.setProperty('--accent-soft', accentSoft);
   root.style.setProperty('--accent-glow', accentGlow);
+  root.style.setProperty('--accent-ring', accentRing);
   root.style.setProperty('--accent-secondary', palette.secondaryAccent);
+  root.style.setProperty('--chart-1', accent);
+  root.style.setProperty('--chart-2', palette.secondaryAccent);
+  root.style.setProperty('--chart-3', colorMode === 'dark' ? '#38BDF8' : '#0284C7');
 
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {

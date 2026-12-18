@@ -265,7 +265,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {showDetails && (
         <form
           onSubmit={handleSaveProfile}
-          className="rounded-3xl border de-surface p-4 sm:p-6 space-y-5"
+          className="rounded-3xl border de-surface de-surface-specular p-4 sm:p-6 space-y-5"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--surface-border)]">
             <div className="flex items-center gap-3.5">
@@ -416,7 +416,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {showPassword && (
         <form
           onSubmit={handlePasswordChange}
-          className="rounded-3xl border de-surface p-4 sm:p-6 space-y-4"
+          className="rounded-3xl border de-surface de-surface-specular p-4 sm:p-6 space-y-4"
         >
           <div className="flex items-center gap-2">
             <KeyRound className="w-4 h-4 de-text-accent" />

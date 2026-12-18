@@ -26,6 +26,15 @@ import {
   syncPersistentMediaStore,
   verifyBackupSnapshotFile,
 } from './src/server/backbone.ts';
+import {
+  ADMIN_ROLE_DEFINITIONS,
+  AdminPermission,
+  AdminRoleId,
+  canAccessAdminPortal,
+  getAdminRoleLabel,
+  hasAdminPermission,
+  resolveEffectivePermissions,
+} from './src/lib/adminPermissions.ts';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -121,9 +130,15 @@ interface StoredUser {
   passwordHash: string;
   salt: string;
   role: 'user' | 'admin';
-  status: 'active' | 'suspended';
+  adminRole?: AdminRoleId | null;
+  customRoleGroupId?: string | null;
+  customPermissions?: AdminPermission[];
+  status: 'active' | 'suspended' | 'deactivated' | 'restricted';
   emailVerified: boolean;
   phoneVerified: boolean;
+  isVerified?: boolean;
+  accountNotes?: string;
+  twoFactorEnabled?: boolean;
   verificationCodeHash?: string | null;
   verificationExpiresAt?: string | null;
   resetCodeHash?: string | null;
@@ -150,6 +165,7 @@ interface StoredUser {
   createdAt: string;
   lastActiveAt: string;
   passwordLastUpdatedAt?: string;
+  sessionVersion?: number;
 }
 
 const ALLOWED_THEME_PRESETS = new Set([
@@ -192,9 +208,21 @@ function sanitizeEventMediaUrl(val: unknown): string {
 }
 
 interface StoredSession {
+  sessionId?: string;
   tokenHash: string;
+  refreshTokenHash?: string;
+  previousTokenHash?: string;
+  previousRefreshTokenHash?: string;
+  previousTokenGraceUntil?: string;
   userId: string;
   createdAt: string;
+  expiresAt: string;
+  lastRefreshedAt?: string;
+  userAgent?: string;
+}
+
+interface RevokedSessionEntry {
+  sid: string;
   expiresAt: string;
 }
 
@@ -204,6 +232,8 @@ interface DatabaseSchema {
   migrationHistory?: MigrationRecord[];
   mediaAssets?: MediaAssetRecord[];
   ticketSecret: string;
+  sessionSecret?: string;
+  revokedSessionIds?: RevokedSessionEntry[];
   users: StoredUser[];
   sessions: StoredSession[];
   events: any[];
@@ -213,6 +243,7 @@ interface DatabaseSchema {
   paymentMethods: any[];
   orders: any[];
   tickets: any[];
+  refunds?: any[];
   memories: any[];
   memoryComments: any[];
   eventStories?: any[];
@@ -221,8 +252,16 @@ interface DatabaseSchema {
   adEvents?: any[];
   adReports?: any[];
   campaigns?: any[];
+  notificationTemplates?: any[];
+  scheduledNotifications?: any[];
   notifications: any[];
   announcements: any[];
+  customRoleGroups?: any[];
+  securityAlerts?: any[];
+  loginAttempts?: any[];
+  serverErrors?: any[];
+  archivedMediaUrls?: string[];
+  settingsRevisions?: any[];
   platformSettings: {
     platformName: string;
     tagline: string;
@@ -233,6 +272,17 @@ interface DatabaseSchema {
     requireVerificationToBuy: boolean;
     maintenanceMode: boolean;
     maxTicketsPerOrder: number;
+    defaultServiceFeePercent?: number;
+    refundPolicyNote?: string;
+    eventApprovalRequired?: boolean;
+    sessionTimeoutHours?: number;
+    requireStrongAdminPasswords?: boolean;
+    dataRetentionDays?: number;
+    communityModerationRules?: string[];
+    privacyPolicyText?: string;
+    termsOfServiceText?: string;
+    typographyScale?: 'compact' | 'balanced' | 'editorial';
+    headingFontStyle?: 'display' | 'clean' | 'mono';
     defaultThemePreset?: string;
     defaultColorMode?: 'dark' | 'light';
     enabledThemes?: string[];
@@ -326,7 +376,31 @@ function awardLoyaltyPoints(userId: string, delta: number, badgeId?: string) {
   }
 }
 
+function getCustomGroupPermissionsForUser(user: StoredUser): string[] {
+  if (!user.customRoleGroupId) return [];
+  const grp = (db?.customRoleGroups || []).find((g: any) => g.id === user.customRoleGroupId);
+  return Array.isArray(grp?.permissions) ? grp.permissions : [];
+}
+
+function getEffectiveUserPermissions(user: StoredUser | null | undefined): AdminPermission[] {
+  if (!user) return [];
+  return resolveEffectivePermissions(user, getCustomGroupPermissionsForUser(user));
+}
+
+function userHasPermission(
+  user: StoredUser | null | undefined,
+  required: AdminPermission | AdminPermission[]
+): boolean {
+  const effective = getEffectiveUserPermissions(user);
+  if (effective.length === 0) return false;
+  if (effective.includes('*')) return true;
+  if (Array.isArray(required)) return required.some((perm) => effective.includes(perm));
+  return effective.includes(required);
+}
+
 function cleanUser(user: StoredUser) {
+  const customGroupPerms = getCustomGroupPermissionsForUser(user);
+  const resolvedPermissions = resolveEffectivePermissions(user, customGroupPerms);
   return {
     id: user.id,
     fullName: user.fullName,
@@ -334,9 +408,16 @@ function cleanUser(user: StoredUser) {
     email: user.email,
     phone: user.phone,
     role: user.role,
+    adminRole: user.adminRole || (user.role === 'admin' ? 'super_admin' : null),
+    customRoleGroupId: user.customRoleGroupId || null,
+    customPermissions: Array.isArray(user.customPermissions) ? user.customPermissions : [],
+    resolvedPermissions,
     status: user.status,
     emailVerified: user.emailVerified,
     phoneVerified: user.phoneVerified,
+    isVerified: Boolean(user.isVerified ?? user.emailVerified),
+    accountNotes: user.accountNotes || '',
+    twoFactorEnabled: Boolean(user.twoFactorEnabled),
     avatar: user.avatar,
     bio: user.bio,
     city: user.city,
@@ -426,9 +507,11 @@ function createInitialDb(): DatabaseSchema {
     passwordHash: adminCreds.passwordHash,
     salt: adminCreds.salt,
     role: 'admin',
+    adminRole: 'super_admin',
     status: 'active',
     emailVerified: true,
     phoneVerified: true,
+    isVerified: true,
     avatar: '',
     bio: 'Platform Administrator · DYNAMIC EVENTS',
     city: 'Addis Ababa',
@@ -711,6 +794,8 @@ function createInitialDb(): DatabaseSchema {
     ],
     mediaAssets: [],
     ticketSecret: crypto.randomBytes(32).toString('hex'),
+    sessionSecret: crypto.randomBytes(32).toString('hex'),
+    revokedSessionIds: [],
     users: [adminUser],
     sessions: [],
     events,
@@ -740,6 +825,38 @@ function createInitialDb(): DatabaseSchema {
     adEvents: [],
     adReports: [],
     campaigns: [],
+    refunds: [],
+    notificationTemplates: [
+      {
+        id: 'tpl-event-launch',
+        name: 'New Flagship Event Launch',
+        category: 'event',
+        subject: 'New Drop: {{event}} Tickets Are Live',
+        message: 'Reserve your verified digital pass early before first-tier seats sell out.',
+        targetSegment: 'all',
+        createdBy: adminUser.id,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+      {
+        id: 'tpl-gate-reminder',
+        name: 'Gate Check-in Reminder',
+        category: 'ticket',
+        subject: 'Doors Open Tonight — Have Your QR Pass Ready',
+        message: 'Present your DYNAMIC EVENTS QR pass at the main entrance for instant gate check-in.',
+        targetSegment: 'ticket-holders',
+        createdBy: adminUser.id,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+    ],
+    scheduledNotifications: [],
+    customRoleGroups: [],
+    securityAlerts: [],
+    loginAttempts: [],
+    serverErrors: [],
+    archivedMediaUrls: [],
+    settingsRevisions: [],
     notifications: [],
     announcements,
     platformSettings: {
@@ -752,6 +869,21 @@ function createInitialDb(): DatabaseSchema {
       requireVerificationToBuy: false,
       maintenanceMode: false,
       maxTicketsPerOrder: 10,
+      defaultServiceFeePercent: 0,
+      refundPolicyNote: 'Tickets are refundable if an event is cancelled or rescheduled by the organizer.',
+      eventApprovalRequired: false,
+      sessionTimeoutHours: 720,
+      requireStrongAdminPasswords: true,
+      dataRetentionDays: 365,
+      communityModerationRules: [
+        'Keep Event Memories respectful and directly related to DYNAMIC EVENTS experiences.',
+        'Do not post spam, unauthorized commercial promotions, or misleading content.',
+        'Respect attendee privacy before posting close-up photos or videos.',
+      ],
+      privacyPolicyText: 'Member account details, payment receipts, and digital passes are strictly protected and used exclusively for verified event ticketing and admission.',
+      termsOfServiceText: 'All tickets issued through DYNAMIC EVENTS are validated cryptographically at venue gates. Reselling tampered passes is strictly prohibited.',
+      typographyScale: 'balanced',
+      headingFontStyle: 'display',
       defaultThemePreset: 'dynamic-original',
       defaultColorMode: 'dark',
       enabledThemes: Array.from(ALLOWED_THEME_PRESETS),
@@ -781,10 +913,12 @@ function createInitialDb(): DatabaseSchema {
         id: 'log-init',
         actorId: adminUser.id,
         actorName: adminUser.fullName,
+        actorRole: 'Super Administrator',
         action: 'PLATFORM_INITIALIZED',
         entityType: 'system',
         entityId: 'dynamic-events',
         details: 'Initialized DYNAMIC EVENTS marketplace catalog and manual payment methods.',
+        outcome: 'success',
         createdAt: nowIso,
       },
     ],
@@ -1018,7 +1152,51 @@ function hydrateDatabaseSchedules() {
     db.campaigns = [];
     changed = true;
   }
+  if (!Array.isArray(db.refunds)) {
+    db.refunds = [];
+    changed = true;
+  }
+  if (!Array.isArray(db.customRoleGroups)) {
+    db.customRoleGroups = [];
+    changed = true;
+  }
+  if (!Array.isArray(db.securityAlerts)) {
+    db.securityAlerts = [];
+    changed = true;
+  }
+  if (!Array.isArray(db.loginAttempts)) {
+    db.loginAttempts = [];
+    changed = true;
+  }
+  if (!Array.isArray(db.notificationTemplates)) {
+    db.notificationTemplates = [];
+    changed = true;
+  }
+  if (!Array.isArray(db.scheduledNotifications)) {
+    db.scheduledNotifications = [];
+    changed = true;
+  }
+  if (!Array.isArray(db.serverErrors)) {
+    db.serverErrors = [];
+    changed = true;
+  }
+  if (!Array.isArray(db.archivedMediaUrls)) {
+    db.archivedMediaUrls = [];
+    changed = true;
+  }
+  if (!Array.isArray(db.settingsRevisions)) {
+    db.settingsRevisions = [];
+    changed = true;
+  }
   for (const u of db.users || []) {
+    if (u.role === 'admin' && !u.adminRole) {
+      u.adminRole = 'super_admin';
+      changed = true;
+    }
+    if (u.isVerified === undefined) {
+      u.isVerified = Boolean(u.emailVerified);
+      changed = true;
+    }
     if (!u.referralCode) {
       u.referralCode = generateReferralCode(u.username);
       changed = true;
@@ -1064,6 +1242,14 @@ function hydrateDatabaseSchedules() {
     db.platformSettings.dashboardCopy = {};
     changed = true;
   }
+  if (!db.platformSettings.typographyScale) {
+    db.platformSettings.typographyScale = 'balanced';
+    changed = true;
+  }
+  if (!db.platformSettings.headingFontStyle) {
+    db.platformSettings.headingFontStyle = 'display';
+    changed = true;
+  }
   if (!db.platformSettings.dashboardVideoConfig || typeof db.platformSettings.dashboardVideoConfig !== 'object') {
     db.platformSettings.dashboardVideoConfig = {
       heightPreset: 'standard',
@@ -1091,6 +1277,8 @@ interface DbIndexes {
   usersByEmail: Map<string, StoredUser>;
   usersByUsername: Map<string, StoredUser>;
   sessionsByHash: Map<string, StoredSession>;
+  sessionsById: Map<string, StoredSession>;
+  revokedSessionIds: Set<string>;
   eventsById: Map<string, any>;
   ordersById: Map<string, any>;
   ticketsById: Map<string, any>;
@@ -1103,6 +1291,8 @@ const idx: DbIndexes = {
   usersByEmail: new Map(),
   usersByUsername: new Map(),
   sessionsByHash: new Map(),
+  sessionsById: new Map(),
+  revokedSessionIds: new Set(),
   eventsById: new Map(),
   ordersById: new Map(),
   ticketsById: new Map(),
@@ -1115,6 +1305,8 @@ function rebuildIndexes() {
   idx.usersByEmail.clear();
   idx.usersByUsername.clear();
   idx.sessionsByHash.clear();
+  idx.sessionsById.clear();
+  idx.revokedSessionIds.clear();
   idx.eventsById.clear();
   idx.ordersById.clear();
   idx.ticketsById.clear();
@@ -1126,8 +1318,32 @@ function rebuildIndexes() {
     idx.usersByEmail.set(u.email.toLowerCase(), u);
     idx.usersByUsername.set(u.username.toLowerCase(), u);
   }
+  const nowMs = Date.now();
   for (const s of db.sessions || []) {
+    if (!s.sessionId && typeof s.tokenHash === 'string' && s.tokenHash.length >= 16) {
+      s.sessionId = sha256(s.tokenHash).slice(0, 24);
+    }
     idx.sessionsByHash.set(s.tokenHash, s);
+    if (s.refreshTokenHash) idx.sessionsByHash.set(s.refreshTokenHash, s);
+    if (s.previousTokenGraceUntil && Date.parse(s.previousTokenGraceUntil) > nowMs) {
+      if (s.previousTokenHash) idx.sessionsByHash.set(s.previousTokenHash, s);
+      if (s.previousRefreshTokenHash) idx.sessionsByHash.set(s.previousRefreshTokenHash, s);
+    } else if (s.previousTokenHash || s.previousRefreshTokenHash || s.previousTokenGraceUntil) {
+      delete s.previousTokenHash;
+      delete s.previousRefreshTokenHash;
+      delete s.previousTokenGraceUntil;
+    }
+    if (s.sessionId) idx.sessionsById.set(s.sessionId, s);
+  }
+  if (Array.isArray(db.revokedSessionIds)) {
+    db.revokedSessionIds = db.revokedSessionIds.filter(
+      (entry) => entry && entry.sid && Date.parse(entry.expiresAt) > nowMs
+    );
+    for (const entry of db.revokedSessionIds) {
+      idx.revokedSessionIds.add(entry.sid);
+    }
+  } else {
+    db.revokedSessionIds = [];
   }
   for (const e of db.events || []) {
     idx.eventsById.set(e.id, e);
@@ -1203,6 +1419,8 @@ interface RealtimeClient {
   id: string;
   userId: string | null;
   role: 'user' | 'admin' | 'guest';
+  canAdminPortal: boolean;
+  permissions: AdminPermission[];
   isAlive: boolean;
   send: (serialized: string) => void;
   close: () => void;
@@ -1231,7 +1449,17 @@ function broadcastToUser(userId: string, packet: { type: string; [key: string]: 
 }
 
 function broadcastToAdmins(packet: { type: string; [key: string]: any }) {
-  broadcastPacket(packet, (c) => c.role === 'admin');
+  broadcastPacket(packet, (c) => c.canAdminPortal);
+}
+
+function broadcastToPermittedAdmins(required: AdminPermission | AdminPermission[], packet: { type: string; [key: string]: any }) {
+  broadcastPacket(packet, (c) => {
+    if (!c.canAdminPortal) return false;
+    if (c.permissions.includes('*')) return true;
+    return Array.isArray(required)
+      ? required.some((p) => c.permissions.includes(p))
+      : c.permissions.includes(required);
+  });
 }
 
 function broadcastEventChange(action: 'created' | 'updated' | 'deleted', eventObj: any) {
@@ -1246,24 +1474,27 @@ function broadcastEventChange(action: 'created' | 'updated' | 'deleted', eventOb
   if (isPublic) {
     broadcastPacket(
       { type: action === 'created' ? 'event:created' : 'event:updated', event: eventObj },
-      (c) => c.role !== 'admin'
+      (c) => !c.canAdminPortal
     );
   } else if (action === 'updated') {
     broadcastPacket(
       { type: 'event:deleted', eventId: eventObj.id },
-      (c) => c.role !== 'admin'
+      (c) => !c.canAdminPortal
     );
   }
 }
 
 let overviewBroadcastTimer: NodeJS.Timeout | null = null;
 function scheduleAdminOverviewBroadcast() {
-  const hasAdmin = Array.from(realtimeClients).some((c) => c.role === 'admin');
+  const hasAdmin = Array.from(realtimeClients).some((c) => c.canAdminPortal);
   if (!hasAdmin) return;
   if (overviewBroadcastTimer) return;
   overviewBroadcastTimer = setTimeout(() => {
     overviewBroadcastTimer = null;
-    broadcastToAdmins({ type: 'admin:overview', overview: buildAdminOverviewData() });
+    broadcastToPermittedAdmins(['overview.view', 'analytics.view'], {
+      type: 'admin:overview',
+      overview: buildAdminOverviewData(),
+    });
   }, 50);
 }
 
@@ -1328,7 +1559,9 @@ function loadDatabase() {
   rebuildIndexes();
   syncPersistentMediaStore(STORAGE_PATHS);
 
-  if (loaded.source !== 'primary' || migrationResult.migrated) {
+  const secretInitialized = ensureSessionSigningKeyPersisted();
+
+  if (loaded.source !== 'primary' || migrationResult.migrated || secretInitialized) {
     flushDatabaseSyncNow();
   }
 
@@ -1339,18 +1572,90 @@ function loadDatabase() {
   }
 }
 
-function logActivity(actorId: string, actorName: string, action: string, entityType: string, entityId: string, details: string) {
-  db.activityLogs.unshift({
+function logActivity(
+  actorId: string,
+  actorName: string,
+  action: string,
+  entityType: string,
+  entityId: string,
+  details: string,
+  extras?: {
+    actorRole?: string;
+    outcome?: 'success' | 'failed';
+    previousValues?: Record<string, any> | null;
+    updatedValues?: Record<string, any> | null;
+  }
+) {
+  const actorUser = idx.usersById.get(actorId);
+  const entry = {
     id: 'log-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
     actorId,
     actorName,
+    actorRole: extras?.actorRole || (actorUser ? getAdminRoleLabel(actorUser) : actorId === 'system' ? 'System' : 'Member'),
     action,
     entityType,
     entityId,
     details,
+    outcome: extras?.outcome || 'success',
+    previousValues: extras?.previousValues ?? null,
+    updatedValues: extras?.updatedValues ?? null,
+    createdAt: new Date().toISOString(),
+  };
+  db.activityLogs.unshift(entry);
+  if (db.activityLogs.length > 1000) {
+    db.activityLogs = db.activityLogs.slice(0, 1000);
+  }
+  broadcastToPermittedAdmins(['security.view', 'overview.view'], { type: 'admin:audit', entry });
+}
+
+function recordSecurityAlert(
+  severity: 'info' | 'warning' | 'critical',
+  type: 'failed_login' | 'suspended_attempt' | 'role_change' | 'session_revoked' | 'restore_event' | 'security_policy',
+  title: string,
+  details: string,
+  opts?: { targetUserId?: string; actorName?: string }
+) {
+  if (!Array.isArray(db.securityAlerts)) db.securityAlerts = [];
+  const alert = {
+    id: 'sec-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    severity,
+    type,
+    title,
+    details,
+    targetUserId: opts?.targetUserId,
+    actorName: opts?.actorName,
+    createdAt: new Date().toISOString(),
+  };
+  db.securityAlerts.unshift(alert);
+  if (db.securityAlerts.length > 250) db.securityAlerts = db.securityAlerts.slice(0, 250);
+  broadcastToPermittedAdmins(['security.view'], { type: 'security:alert', alert });
+  return alert;
+}
+
+function recordLoginAttempt(identifier: string, success: boolean, opts?: { userId?: string; reason?: string }) {
+  if (!Array.isArray(db.loginAttempts)) db.loginAttempts = [];
+  db.loginAttempts.unshift({
+    id: 'att-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    identifier: String(identifier || '').slice(0, 120),
+    userId: opts?.userId,
+    success,
+    reason: opts?.reason,
     createdAt: new Date().toISOString(),
   });
+  if (db.loginAttempts.length > 300) db.loginAttempts = db.loginAttempts.slice(0, 300);
+}
 
+function recordServerError(route: string, method: string, statusCode: number, message: string) {
+  if (!Array.isArray(db.serverErrors)) db.serverErrors = [];
+  db.serverErrors.unshift({
+    id: 'err-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    route: String(route || '/').slice(0, 200),
+    method: String(method || 'GET').slice(0, 12),
+    statusCode: Number(statusCode || 500),
+    message: String(message || 'Internal Server Error').slice(0, 260),
+    createdAt: new Date().toISOString(),
+  });
+  if (db.serverErrors.length > 100) db.serverErrors = db.serverErrors.slice(0, 100);
 }
 
 function createUserNotification(
@@ -1389,6 +1694,89 @@ function notifyAllActiveUsers(
   }
 }
 
+function resolveUsersForSegment(segment: string): StoredUser[] {
+  const weekAgoMs = Date.now() - 7 * 86400000;
+  const ticketHolderIds = new Set(db.tickets.filter((t) => t.status !== 'cancelled').map((t) => t.userId));
+  return db.users.filter((u) => {
+    if (u.status !== 'active') return false;
+    if (segment === 'all') return true;
+    if (segment === 'ticket-holders') return ticketHolderIds.has(u.id);
+    if (segment === 'high-loyalty') return Number(u.loyaltyPoints || 0) >= 150;
+    if (segment === 'inactive') {
+      const lastMs = Date.parse(u.lastActiveAt || u.createdAt || '');
+      return !isNaN(lastMs) && lastMs < weekAgoMs;
+    }
+    if (segment === 'interests') {
+      return (u.interests || []).length > 0;
+    }
+    return true;
+  });
+}
+
+function syncScheduledNotifications() {
+  if (!Array.isArray(db.scheduledNotifications) || db.scheduledNotifications.length === 0) return;
+  const now = Date.now();
+  let changed = false;
+  for (const sched of db.scheduledNotifications) {
+    if (sched.status === 'scheduled' && sched.scheduledFor) {
+      const target = Date.parse(sched.scheduledFor);
+      if (!isNaN(target) && now >= target) {
+        const recipients = resolveUsersForSegment(sched.targetSegment || 'all');
+        const nowIso = new Date().toISOString();
+        if (sched.type === 'announcement') {
+          const announcement = {
+            id: 'ann-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+            title: sched.title,
+            message: sched.message,
+            priority: sched.priority || 'normal',
+            targetAudience: 'all' as const,
+            targetUserIds: [] as string[],
+            publishedBy: sched.createdBy,
+            publishedByName: sched.createdByName,
+            createdAt: nowIso,
+          };
+          db.announcements.unshift(announcement);
+          for (const r of recipients) {
+            createUserNotification(r.id, `Announcement: ${announcement.title}`, announcement.message, 'announcement', announcement.id);
+          }
+          broadcastPacket({ type: 'announcement:created', announcement });
+        } else {
+          const promoEvt = sched.promoEventId ? idx.eventsById.get(sched.promoEventId) : undefined;
+          const campaign = {
+            id: 'cmp-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+            title: sched.title,
+            type: 'reminder' as const,
+            targetSegment: sched.targetSegment || 'all',
+            targetInterests: [],
+            subject: sched.subject || sched.title,
+            message: sched.message,
+            promoEventId: promoEvt?.id,
+            promoEventTitle: promoEvt?.title,
+            sentCount: recipients.length,
+            status: 'sent' as const,
+            createdBy: sched.createdBy,
+            createdByName: sched.createdByName,
+            createdAt: nowIso,
+          };
+          if (!Array.isArray(db.campaigns)) db.campaigns = [];
+          db.campaigns.unshift(campaign);
+          for (const r of recipients) {
+            createUserNotification(r.id, campaign.subject, campaign.message, promoEvt ? 'event' : 'announcement', promoEvt?.id || campaign.id);
+          }
+        }
+        sched.status = 'sent';
+        sched.sentCount = recipients.length;
+        sched.sentAt = nowIso;
+        logActivity('system', 'Scheduler', 'SCHEDULED_NOTIFICATION_SENT', 'notification', sched.id, `Delivered scheduled ${sched.type} "${sched.title}" to ${recipients.length} member(s).`);
+        changed = true;
+      }
+    }
+  }
+  if (changed) {
+    saveDatabaseSync();
+  }
+}
+
 function syncScheduledEvents() {
   const now = Date.now();
   let changed = false;
@@ -1414,22 +1802,46 @@ function syncScheduledEvents() {
     saveDatabaseSync();
     scheduleAdminOverviewBroadcast();
   }
+  syncScheduledNotifications();
 }
 
 // ---------------------------------------------------------------------------
-// Session & Auth Helpers
+// Persistent Signed Session & Refresh Token Helpers
 // ---------------------------------------------------------------------------
 const SESSION_COOKIE_NAME = 'dynamic_session';
+const REFRESH_COOKIE_NAME = 'dynamic_refresh';
+const SIGNED_TOKEN_PREFIX = 'de2';
+const DEFAULT_SESSION_TIMEOUT_HOURS = 720; // 30 days
+
+interface SignedSessionPayload {
+  v: 2;
+  sid: string;
+  uid: string;
+  sv: number;
+  kind: 'access' | 'refresh';
+  iat: number;
+  exp: number;
+}
+
+interface AuthSessionResult {
+  user: StoredUser;
+  tokenHash: string;
+  sessionId: string;
+  expiresAt: string;
+  isLegacy?: boolean;
+  viaRefresh?: boolean;
+  needsRotation?: boolean;
+}
 
 function parseCookies(req: express.Request): Record<string, string> {
   const header = req.headers.cookie;
   const result: Record<string, string> = {};
   if (!header) return result;
   for (const part of header.split(';')) {
-    const idx = part.indexOf('=');
-    if (idx > 0) {
-      const k = part.slice(0, idx).trim();
-      const v = part.slice(idx + 1).trim();
+    const eqIdx = part.indexOf('=');
+    if (eqIdx > 0) {
+      const k = part.slice(0, eqIdx).trim();
+      const v = part.slice(eqIdx + 1).trim();
       try {
         result[k] = decodeURIComponent(v);
       } catch {
@@ -1445,54 +1857,373 @@ function isHttpsRequest(req: express.Request): boolean {
   return req.secure || xfProto.includes('https');
 }
 
-function setSessionCookie(req: express.Request, res: express.Response, rawToken: string) {
-  const maxAge = 7 * 24 * 60 * 60;
-  if (isHttpsRequest(req)) {
-    res.setHeader(
-      'Set-Cookie',
-      `${SESSION_COOKIE_NAME}=${encodeURIComponent(rawToken)}; Path=/; HttpOnly; SameSite=None; Secure; Partitioned; Max-Age=${maxAge}`
-    );
-  } else {
-    res.setHeader(
-      'Set-Cookie',
-      `${SESSION_COOKIE_NAME}=${encodeURIComponent(rawToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`
-    );
+function getSessionTimeoutHours(): number {
+  const configured = Number(db?.platformSettings?.sessionTimeoutHours);
+  if (Number.isFinite(configured) && configured >= 1) {
+    return Math.min(2160, Math.max(1, configured)); // 1 hour to 90 days
   }
+  return DEFAULT_SESSION_TIMEOUT_HOURS;
+}
+
+function getSessionPolicyMs(): number {
+  return getSessionTimeoutHours() * 60 * 60 * 1000;
+}
+
+const SESSION_SECRET_FILE = path.join(DATA_DIR, '.session_secret');
+const SESSION_ROTATION_GRACE_MS = 5 * 60 * 1000;
+
+function readPersistentSessionSecretFile(): string | null {
+  try {
+    if (!fs.existsSync(SESSION_SECRET_FILE)) return null;
+    const val = fs.readFileSync(SESSION_SECRET_FILE, 'utf-8').trim();
+    return val.length >= 32 ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+function writePersistentSessionSecretFileOnce(secret: string): boolean {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(SESSION_SECRET_FILE, secret, { encoding: 'utf-8', mode: 0o600, flag: 'wx' });
+    return true;
+  } catch {
+    // File already exists or cannot be created; never overwrite an existing key file
+    return false;
+  }
+}
+
+function ensureSessionSigningKeyPersisted(): boolean {
+  let dbModified = false;
+  const fileSecret = readPersistentSessionSecretFile();
+  const dbSecret =
+    typeof db?.sessionSecret === 'string' && db.sessionSecret.length >= 32 ? db.sessionSecret : null;
+
+  if (!fileSecret && dbSecret) {
+    // Preserve existing DB secret on disk so zero active tokens are invalidated on upgrade
+    writePersistentSessionSecretFileOnce(dbSecret);
+  } else if (fileSecret && !dbSecret) {
+    db.sessionSecret = fileSecret;
+    dbModified = true;
+  } else if (!fileSecret && !dbSecret) {
+    const generated = crypto.randomBytes(32).toString('hex');
+    writePersistentSessionSecretFileOnce(generated);
+    db.sessionSecret = readPersistentSessionSecretFile() || generated;
+    dbModified = true;
+  }
+  return dbModified;
+}
+
+function deriveSigningKey(label: string, secret: string): Buffer {
+  return crypto.createHash('sha256').update(`${label}:${secret}`).digest();
+}
+
+function getSessionSigningKey(): Buffer {
+  const envSecret = String(process.env.SESSION_SECRET || '').trim();
+  if (envSecret.length >= 16) {
+    return deriveSigningKey('dynamic-events-session', envSecret);
+  }
+  const initialized = ensureSessionSigningKeyPersisted();
+  if (initialized) {
+    flushDatabaseSyncNow();
+  }
+  const dbSecret =
+    typeof db?.sessionSecret === 'string' && db.sessionSecret.length >= 32 ? db.sessionSecret : null;
+  const fileSecret = readPersistentSessionSecretFile();
+  const activeSecret = dbSecret || fileSecret || crypto.randomBytes(32).toString('hex');
+  return deriveSigningKey('dynamic-events-db-session', activeSecret);
+}
+
+function getSessionSigningKeys(): Buffer[] {
+  const keys: Buffer[] = [];
+  const seenHex = new Set<string>();
+  const addKey = (buf: Buffer) => {
+    const hex = buf.toString('hex');
+    if (!seenHex.has(hex)) {
+      seenHex.add(hex);
+      keys.push(buf);
+    }
+  };
+  const envSecret = String(process.env.SESSION_SECRET || '').trim();
+  if (envSecret.length >= 16) {
+    addKey(deriveSigningKey('dynamic-events-session', envSecret));
+  }
+  const dbSecret =
+    typeof db?.sessionSecret === 'string' && db.sessionSecret.length >= 32 ? db.sessionSecret : null;
+  if (dbSecret) {
+    addKey(deriveSigningKey('dynamic-events-db-session', dbSecret));
+  }
+  const fileSecret = readPersistentSessionSecretFile();
+  if (fileSecret) {
+    addKey(deriveSigningKey('dynamic-events-db-session', fileSecret));
+  }
+  if (keys.length === 0) {
+    addKey(getSessionSigningKey());
+  }
+  return keys;
+}
+
+function signSessionToken(payload: SignedSessionPayload): string {
+  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getSessionSigningKey())
+    .update(`${SIGNED_TOKEN_PREFIX}.${body}`)
+    .digest('base64url');
+  return `${SIGNED_TOKEN_PREFIX}.${body}.${sig}`;
+}
+
+function verifySignedSessionToken(
+  rawToken: string,
+  expectedKind?: 'access' | 'refresh'
+): SignedSessionPayload | null {
+  if (!rawToken || !rawToken.startsWith(`${SIGNED_TOKEN_PREFIX}.`)) return null;
+  const parts = rawToken.split('.');
+  if (parts.length !== 3) return null;
+  const [, body, sig] = parts;
+  if (!body || !sig) return null;
+  try {
+    const providedSig = Buffer.from(sig, 'base64url');
+    const signedContent = `${SIGNED_TOKEN_PREFIX}.${body}`;
+    const candidateKeys = getSessionSigningKeys();
+    const matched = candidateKeys.some((key) => {
+      const expectedSig = crypto.createHmac('sha256', key).update(signedContent).digest();
+      return expectedSig.length === providedSig.length && crypto.timingSafeEqual(expectedSig, providedSig);
+    });
+    if (!matched) return null;
+    const parsed = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as SignedSessionPayload;
+    if (
+      !parsed ||
+      parsed.v !== 2 ||
+      typeof parsed.sid !== 'string' ||
+      !parsed.sid ||
+      typeof parsed.uid !== 'string' ||
+      !parsed.uid ||
+      typeof parsed.sv !== 'number' ||
+      (parsed.kind !== 'access' && parsed.kind !== 'refresh') ||
+      typeof parsed.exp !== 'number'
+    ) {
+      return null;
+    }
+    if (expectedKind && parsed.kind !== expectedKind) return null;
+    if (parsed.exp <= Date.now()) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function buildCookieString(
+  req: express.Request,
+  name: string,
+  value: string,
+  maxAgeSec: number
+): string {
+  const encoded = encodeURIComponent(value);
+  if (isHttpsRequest(req)) {
+    return `${name}=${encoded}; Path=/; HttpOnly; SameSite=None; Secure; Partitioned; Max-Age=${maxAgeSec}`;
+  }
+  return `${name}=${encoded}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}`;
+}
+
+function setSessionCookie(
+  req: express.Request,
+  res: express.Response,
+  accessToken: string,
+  refreshToken?: string,
+  ttlMs?: number
+) {
+  const maxAgeSec = Math.max(60, Math.floor((ttlMs ?? getSessionPolicyMs()) / 1000));
+  const cookies = [buildCookieString(req, SESSION_COOKIE_NAME, accessToken, maxAgeSec)];
+  if (refreshToken) {
+    cookies.push(buildCookieString(req, REFRESH_COOKIE_NAME, refreshToken, maxAgeSec));
+  }
+  res.setHeader('Set-Cookie', cookies);
 }
 
 function clearSessionCookie(req: express.Request, res: express.Response) {
-  if (isHttpsRequest(req)) {
-    res.setHeader(
-      'Set-Cookie',
-      `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=None; Secure; Partitioned; Max-Age=0`
-    );
-  } else {
-    res.setHeader('Set-Cookie', `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+  res.setHeader('Set-Cookie', [
+    buildCookieString(req, SESSION_COOKIE_NAME, '', 0),
+    buildCookieString(req, REFRESH_COOKIE_NAME, '', 0),
+  ]);
+}
+
+function pruneExpiredSessionsAndRevocations() {
+  const now = Date.now();
+  const expiredHashes: string[] = [];
+  const expiredSids: string[] = [];
+  for (const s of db.sessions) {
+    if (Date.parse(s.expiresAt) <= now) {
+      expiredHashes.push(s.tokenHash);
+      if (s.refreshTokenHash) expiredHashes.push(s.refreshTokenHash);
+      if (s.previousTokenHash) expiredHashes.push(s.previousTokenHash);
+      if (s.previousRefreshTokenHash) expiredHashes.push(s.previousRefreshTokenHash);
+      if (s.sessionId) expiredSids.push(s.sessionId);
+    } else if (s.previousTokenGraceUntil && Date.parse(s.previousTokenGraceUntil) <= now) {
+      if (s.previousTokenHash) idx.sessionsByHash.delete(s.previousTokenHash);
+      if (s.previousRefreshTokenHash) idx.sessionsByHash.delete(s.previousRefreshTokenHash);
+      delete s.previousTokenHash;
+      delete s.previousRefreshTokenHash;
+      delete s.previousTokenGraceUntil;
+    }
+  }
+  if (expiredHashes.length > 0) {
+    const expiredSet = new Set(expiredHashes);
+    db.sessions = db.sessions.filter((s) => !expiredSet.has(s.tokenHash));
+    for (const h of expiredHashes) idx.sessionsByHash.delete(h);
+    for (const sid of expiredSids) idx.sessionsById.delete(sid);
+  }
+  if (Array.isArray(db.revokedSessionIds) && db.revokedSessionIds.length > 0) {
+    const kept: RevokedSessionEntry[] = [];
+    for (const entry of db.revokedSessionIds) {
+      if (entry && entry.sid && Date.parse(entry.expiresAt) > now) {
+        kept.push(entry);
+      } else if (entry?.sid) {
+        idx.revokedSessionIds.delete(entry.sid);
+      }
+    }
+    db.revokedSessionIds = kept;
   }
 }
 
-function createSession(userId: string): string {
-  const rawToken = crypto.randomBytes(32).toString('hex');
-  const tokenHash = sha256(rawToken);
-  const now = Date.now();
-  const expired: string[] = [];
+function recordRevokedSessionId(sid: string | undefined, expiresAtIso?: string) {
+  if (!sid) return;
+  if (!Array.isArray(db.revokedSessionIds)) db.revokedSessionIds = [];
+  const fallbackExp = new Date(Date.now() + getSessionPolicyMs()).toISOString();
+  const exp = expiresAtIso && Date.parse(expiresAtIso) > Date.now() ? expiresAtIso : fallbackExp;
+  if (!idx.revokedSessionIds.has(sid)) {
+    db.revokedSessionIds.push({ sid, expiresAt: exp });
+    idx.revokedSessionIds.add(sid);
+  }
+}
+
+function revokeAllUserSessions(
+  userId: string,
+  options?: { keepSessionId?: string; keepTokenHash?: string; bumpVersion?: boolean }
+) {
+  const user = idx.usersById.get(userId);
+  const bumpVersion = options?.bumpVersion !== false && !options?.keepSessionId && !options?.keepTokenHash;
+  if (user && bumpVersion) {
+    user.sessionVersion = (Number(user.sessionVersion) || 1) + 1;
+  }
+  const kept: StoredSession[] = [];
   for (const s of db.sessions) {
-    if (Date.parse(s.expiresAt) <= now) expired.push(s.tokenHash);
+    if (s.userId !== userId) {
+      kept.push(s);
+      continue;
+    }
+    const isKept =
+      Boolean(options?.keepSessionId && s.sessionId === options.keepSessionId) ||
+      Boolean(options?.keepTokenHash && s.tokenHash === options.keepTokenHash);
+    if (isKept) {
+      kept.push(s);
+    } else {
+      idx.sessionsByHash.delete(s.tokenHash);
+      if (s.refreshTokenHash) idx.sessionsByHash.delete(s.refreshTokenHash);
+      if (s.previousTokenHash) idx.sessionsByHash.delete(s.previousTokenHash);
+      if (s.previousRefreshTokenHash) idx.sessionsByHash.delete(s.previousRefreshTokenHash);
+      if (s.sessionId) {
+        idx.sessionsById.delete(s.sessionId);
+        recordRevokedSessionId(s.sessionId, s.expiresAt);
+      }
+    }
   }
-  if (expired.length > 0) {
-    const expiredSet = new Set(expired);
-    db.sessions = db.sessions.filter((s) => !expiredSet.has(s.tokenHash));
-    for (const h of expired) idx.sessionsByHash.delete(h);
+  db.sessions = kept;
+}
+
+function createSessionBundle(
+  userId: string,
+  opts?: { existingSessionId?: string; userAgent?: string; preserveLegacyHash?: string }
+): { token: string; refreshToken: string; sessionId: string; expiresAt: string; ttlMs: number } {
+  pruneExpiredSessionsAndRevocations();
+  const user = idx.usersById.get(userId);
+  const sessionVersion = Number(user?.sessionVersion) || 1;
+  const now = Date.now();
+  const ttlMs = getSessionPolicyMs();
+  const exp = now + ttlMs;
+  const expiresAt = new Date(exp).toISOString();
+  const sessionId = opts?.existingSessionId || `sid-${crypto.randomBytes(12).toString('hex')}`;
+
+  const accessToken = signSessionToken({
+    v: 2,
+    sid: sessionId,
+    uid: userId,
+    sv: sessionVersion,
+    kind: 'access',
+    iat: now,
+    exp,
+  });
+  const refreshToken = signSessionToken({
+    v: 2,
+    sid: sessionId,
+    uid: userId,
+    sv: sessionVersion,
+    kind: 'refresh',
+    iat: now,
+    exp,
+  });
+
+  const accessHash = sha256(accessToken);
+  const refreshHash = sha256(refreshToken);
+
+  const existing = idx.sessionsById.get(sessionId);
+  if (existing) {
+    const graceUntil = new Date(now + SESSION_ROTATION_GRACE_MS).toISOString();
+    // Retain previous rotated hashes for a short grace window so concurrent tabs/requests never drop auth
+    if (existing.previousTokenHash && existing.previousTokenHash !== existing.tokenHash && existing.previousTokenHash !== accessHash) {
+      idx.sessionsByHash.delete(existing.previousTokenHash);
+    }
+    if (
+      existing.previousRefreshTokenHash &&
+      existing.previousRefreshTokenHash !== existing.refreshTokenHash &&
+      existing.previousRefreshTokenHash !== refreshHash
+    ) {
+      idx.sessionsByHash.delete(existing.previousRefreshTokenHash);
+    }
+    if (!opts?.preserveLegacyHash && existing.tokenHash && existing.tokenHash !== accessHash) {
+      existing.previousTokenHash = existing.tokenHash;
+      existing.previousTokenGraceUntil = graceUntil;
+      idx.sessionsByHash.set(existing.tokenHash, existing);
+    }
+    if (existing.refreshTokenHash && existing.refreshTokenHash !== refreshHash) {
+      existing.previousRefreshTokenHash = existing.refreshTokenHash;
+      existing.previousTokenGraceUntil = graceUntil;
+      idx.sessionsByHash.set(existing.refreshTokenHash, existing);
+    }
+    // Preserve legacy hash mapping temporarily so concurrent tabs upgrade without dropping auth
+    if (!opts?.preserveLegacyHash) {
+      existing.tokenHash = accessHash;
+    }
+    existing.refreshTokenHash = refreshHash;
+    existing.expiresAt = expiresAt;
+    existing.lastRefreshedAt = new Date(now).toISOString();
+    if (opts?.userAgent) existing.userAgent = opts.userAgent.slice(0, 160);
+    idx.sessionsByHash.set(accessHash, existing);
+    idx.sessionsByHash.set(refreshHash, existing);
+    idx.sessionsById.set(sessionId, existing);
+  } else {
+    const session: StoredSession = {
+      sessionId,
+      tokenHash: accessHash,
+      refreshTokenHash: refreshHash,
+      userId,
+      createdAt: new Date(now).toISOString(),
+      lastRefreshedAt: new Date(now).toISOString(),
+      expiresAt,
+      userAgent: opts?.userAgent ? opts.userAgent.slice(0, 160) : undefined,
+    };
+    db.sessions.push(session);
+    idx.sessionsByHash.set(accessHash, session);
+    idx.sessionsByHash.set(refreshHash, session);
+    idx.sessionsById.set(sessionId, session);
   }
-  const session: StoredSession = {
-    tokenHash,
-    userId,
-    createdAt: new Date(now).toISOString(),
-    expiresAt: new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString(),
-  };
-  db.sessions.push(session);
-  idx.sessionsByHash.set(tokenHash, session);
-  return rawToken;
+
+  return { token: accessToken, refreshToken, sessionId, expiresAt, ttlMs };
+}
+
+function createSession(userId: string): string {
+  return createSessionBundle(userId).token;
 }
 
 function extractSessionToken(req: express.Request): string | null {
@@ -1506,24 +2237,103 @@ function extractSessionToken(req: express.Request): string | null {
   return null;
 }
 
-function getUserByRawToken(rawToken: string | null): { user: StoredUser; tokenHash: string } | null {
+function extractRefreshToken(req: express.Request): string | null {
+  const cookies = parseCookies(req);
+  if (cookies[REFRESH_COOKIE_NAME]) return cookies[REFRESH_COOKIE_NAME];
+  const bodyToken = req.body?.refreshToken;
+  if (typeof bodyToken === 'string' && bodyToken.trim()) return bodyToken.trim();
+  return null;
+}
+
+function getUserByRawToken(
+  rawToken: string | null,
+  expectedKind?: 'access' | 'refresh'
+): AuthSessionResult | null {
   if (!rawToken) return null;
+
+  // 1. Verify restart-safe signed v2 session/refresh token
+  if (rawToken.startsWith(`${SIGNED_TOKEN_PREFIX}.`)) {
+    const payload = verifySignedSessionToken(rawToken, expectedKind);
+    if (!payload) return null;
+    if (idx.revokedSessionIds.has(payload.sid)) return null;
+    const user = idx.usersById.get(payload.uid);
+    if (!user) return null;
+    const userSessionVersion = Number(user.sessionVersion) || 1;
+    if (payload.sv !== userSessionVersion) return null;
+
+    const tokenHash = sha256(rawToken);
+    let session = idx.sessionsById.get(payload.sid);
+    if (!session) {
+      // Auto-rehydrate session record if server restarted or rolled back after issuance
+      session = {
+        sessionId: payload.sid,
+        tokenHash: payload.kind === 'access' ? tokenHash : sha256(`${payload.sid}:hydrated`),
+        refreshTokenHash: payload.kind === 'refresh' ? tokenHash : undefined,
+        userId: user.id,
+        createdAt: new Date(payload.iat || Date.now()).toISOString(),
+        lastRefreshedAt: new Date().toISOString(),
+        expiresAt: new Date(payload.exp).toISOString(),
+      };
+      db.sessions.push(session);
+      idx.sessionsById.set(payload.sid, session);
+      idx.sessionsByHash.set(tokenHash, session);
+      saveDatabaseSync(false);
+    } else if (Date.parse(session.expiresAt) <= Date.now()) {
+      return null;
+    }
+
+    const remainingMs = payload.exp - Date.now();
+    const policyMs = getSessionPolicyMs();
+    const needsRotation = remainingMs < Math.min(policyMs * 0.5, 14 * 24 * 60 * 60 * 1000);
+    return {
+      user,
+      tokenHash,
+      sessionId: payload.sid,
+      expiresAt: new Date(payload.exp).toISOString(),
+      isLegacy: false,
+      needsRotation,
+    };
+  }
+
+  // 2. Full backward compatibility for pre-update legacy opaque tokens (zero forced logouts!)
+  if (expectedKind === 'refresh') return null;
   const tokenHash = sha256(rawToken);
   const session = idx.sessionsByHash.get(tokenHash);
   if (!session) return null;
+  if (session.sessionId && idx.revokedSessionIds.has(session.sessionId)) return null;
   if (Date.parse(session.expiresAt) <= Date.now()) {
     idx.sessionsByHash.delete(tokenHash);
+    if (session.sessionId) idx.sessionsById.delete(session.sessionId);
     db.sessions = db.sessions.filter((s) => s.tokenHash !== tokenHash);
-    saveDatabaseSync(false);
+    flushDatabaseSyncNow();
     return null;
   }
   const user = idx.usersById.get(session.userId);
   if (!user) return null;
-  return { user, tokenHash };
+  const sessionId = session.sessionId || sha256(tokenHash).slice(0, 24);
+  if (!session.sessionId) {
+    session.sessionId = sessionId;
+    idx.sessionsById.set(sessionId, session);
+  }
+  return {
+    user,
+    tokenHash,
+    sessionId,
+    expiresAt: session.expiresAt,
+    isLegacy: true,
+    needsRotation: true,
+  };
 }
 
-function getAuthenticatedUser(req: express.Request): { user: StoredUser; tokenHash: string } | null {
-  return getUserByRawToken(extractSessionToken(req));
+function getAuthenticatedUser(req: express.Request): AuthSessionResult | null {
+  const accessResult = getUserByRawToken(extractSessionToken(req), 'access');
+  if (accessResult) return accessResult;
+  // Fallback seamlessly to valid HttpOnly refresh cookie if access cookie/token is missing or expired
+  const refreshResult = getUserByRawToken(extractRefreshToken(req), 'refresh');
+  if (refreshResult) {
+    return { ...refreshResult, viaRefresh: true, needsRotation: true };
+  }
+  return null;
 }
 
 function requireAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
@@ -1531,21 +2341,40 @@ function requireAuth(req: express.Request, res: express.Response, next: express.
   if (!authResult) {
     return res.status(401).json({ error: 'Authentication required. Please sign in.' });
   }
-  if (authResult.user.status === 'suspended') {
-    return res.status(403).json({ error: 'Your account has been suspended. Contact platform support.' });
+  if (authResult.user.status === 'suspended' || authResult.user.status === 'deactivated') {
+    return res.status(403).json({
+      error: authResult.user.status === 'deactivated'
+        ? 'Your account has been deactivated. Contact platform support.'
+        : 'Your account has been suspended. Contact platform support.',
+    });
   }
   authResult.user.lastActiveAt = new Date().toISOString();
   (req as any).user = authResult.user;
   (req as any).sessionTokenHash = authResult.tokenHash;
+  (req as any).sessionId = authResult.sessionId;
   next();
 }
 
 function requireAdmin(req: express.Request, res: express.Response, next: express.NextFunction) {
   const user = (req as any).user as StoredUser | undefined;
-  if (!user || user.role !== 'admin') {
-    return res.status(403).json({ error: 'Administrator privileges required.' });
+  if (!user || !canAccessAdminPortal(user)) {
+    return res.status(403).json({ error: 'Authorized staff or administrator access required.' });
   }
   next();
+}
+
+function requirePermission(required: AdminPermission | AdminPermission[]) {
+  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const user = (req as any).user as StoredUser | undefined;
+    if (!user || !canAccessAdminPortal(user)) {
+      return res.status(403).json({ error: 'Administrator portal access required.' });
+    }
+    if (!userHasPermission(user, required)) {
+      const label = Array.isArray(required) ? required.join(' or ') : required;
+      return res.status(403).json({ error: `Permission denied: requires ${label}.` });
+    }
+    next();
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -1566,7 +2395,10 @@ app.get('/api/health', (_req, res) => {
 // SSE Real-Time Fallback Stream (supports Cookie & Authorization: Bearer header)
 app.get('/api/realtime/stream', (req, res) => {
   const authResult = getAuthenticatedUser(req);
-  const currentUser = authResult && authResult.user.status !== 'suspended' ? authResult.user : null;
+  const currentUser =
+    authResult && authResult.user.status !== 'suspended' && authResult.user.status !== 'deactivated'
+      ? authResult.user
+      : null;
 
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -1579,6 +2411,8 @@ app.get('/api/realtime/stream', (req, res) => {
     id: clientId,
     userId: currentUser?.id || null,
     role: currentUser?.role || 'guest',
+    canAdminPortal: canAccessAdminPortal(currentUser),
+    permissions: getEffectiveUserPermissions(currentUser),
     isAlive: true,
     send: (serialized: string) => {
       res.write(`data: ${serialized}\n\n`);
@@ -1623,8 +2457,28 @@ app.get('/api/realtime/stream', (req, res) => {
 app.get('/api/bootstrap', (req, res) => {
   syncScheduledEvents();
   const authResult = getAuthenticatedUser(req);
-  const currentUser = authResult && authResult.user.status !== 'suspended' ? authResult.user : null;
+  const currentUser =
+    authResult && authResult.user.status !== 'suspended' && authResult.user.status !== 'deactivated'
+      ? authResult.user
+      : null;
   const sinceVersion = Number(req.query.sinceVersion || 0);
+
+  let refreshedToken: string | undefined;
+  let sessionExpiresAt: string | undefined;
+  if (authResult && currentUser) {
+    sessionExpiresAt = authResult.expiresAt;
+    if (authResult.isLegacy || authResult.viaRefresh || authResult.needsRotation) {
+      const bundle = createSessionBundle(currentUser.id, {
+        existingSessionId: authResult.sessionId,
+        userAgent: String(req.headers['user-agent'] || ''),
+        preserveLegacyHash: authResult.isLegacy ? authResult.tokenHash : undefined,
+      });
+      setSessionCookie(req, res, bundle.token, bundle.refreshToken, bundle.ttlMs);
+      refreshedToken = bundle.token;
+      sessionExpiresAt = bundle.expiresAt;
+      flushDatabaseSyncNow();
+    }
+  }
 
   res.setHeader('Cache-Control', 'private, no-cache');
   if (sinceVersion > 0 && sinceVersion === dbStateVersion) {
@@ -1632,10 +2486,12 @@ app.get('/api/bootstrap', (req, res) => {
       upToDate: true,
       stateVersion: dbStateVersion,
       user: currentUser ? cleanUser(currentUser) : null,
+      ...(refreshedToken ? { token: refreshedToken } : {}),
+      ...(sessionExpiresAt ? { sessionExpiresAt } : {}),
     });
   }
 
-  const isAdmin = currentUser?.role === 'admin';
+  const isAdmin = canAccessAdminPortal(currentUser);
   const visibleEvents = db.events
     .filter((e) => (isAdmin ? true : e.status === 'published' || e.status === 'completed'))
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -1702,6 +2558,8 @@ app.get('/api/bootstrap', (req, res) => {
   res.json({
     stateVersion: dbStateVersion,
     user: cleanUser(currentUser),
+    ...(refreshedToken ? { token: refreshedToken } : {}),
+    ...(sessionExpiresAt ? { sessionExpiresAt } : {}),
     events: visibleEvents,
     categories: activeCategories,
     audiences: activeAudiences,
@@ -1726,8 +2584,8 @@ app.get('/api/auth/me', (req, res) => {
   if (!authResult) {
     return res.status(401).json({ error: 'Not authenticated' });
   }
-  if (authResult.user.status === 'suspended') {
-    return res.status(403).json({ error: 'Account suspended' });
+  if (authResult.user.status === 'suspended' || authResult.user.status === 'deactivated') {
+    return res.status(403).json({ error: authResult.user.status === 'deactivated' ? 'Account deactivated' : 'Account suspended' });
   }
   res.json({ user: cleanUser(authResult.user) });
 });
@@ -1837,15 +2695,18 @@ app.post('/api/auth/register', authRateLimiter, (req, res) => {
   );
   logActivity(newUser.id, newUser.fullName, 'USER_REGISTERED', 'user', newUser.id, `New member @${newUser.username} registered${referrer ? ` (referred by @${referrer.username})` : ''}.`);
 
-  const rawToken = createSession(newUser.id);
-  saveDatabaseSync();
-  setSessionCookie(req, res, rawToken);
+  const bundle = createSessionBundle(newUser.id, {
+    userAgent: String(req.headers['user-agent'] || ''),
+  });
+  flushDatabaseSyncNow();
+  setSessionCookie(req, res, bundle.token, bundle.refreshToken, bundle.ttlMs);
   broadcastToAdmins({ type: 'user:registered', user: cleanUser(newUser) });
   scheduleAdminOverviewBroadcast();
 
   res.status(201).json({
     user: cleanUser(newUser),
-    token: rawToken,
+    token: bundle.token,
+    sessionExpiresAt: bundle.expiresAt,
   });
 });
 
@@ -1861,19 +2722,34 @@ app.post('/api/auth/login', authRateLimiter, (req, res) => {
   const user = idx.usersByEmail.get(cleanId) || idx.usersByUsername.get(cleanId);
 
   if (!user || !verifyPassword(rawPassword, user)) {
+    recordLoginAttempt(cleanId, false, { userId: user?.id, reason: 'Invalid credentials' });
+    if (user && canAccessAdminPortal(user)) {
+      recordSecurityAlert('warning', 'failed_login', 'Failed Staff Login Attempt', `Failed password sign-in attempt on privileged account @${user.username}.`, { targetUserId: user.id });
+    }
+    saveDatabaseSync(false);
     return res.status(401).json({ error: 'Invalid credentials. Check your email/username and password.' });
   }
 
-  if (user.status === 'suspended') {
-    return res.status(403).json({ error: 'Your account has been suspended by an administrator.' });
+  if (user.status === 'suspended' || user.status === 'deactivated') {
+    recordLoginAttempt(cleanId, false, { userId: user.id, reason: `Account ${user.status}` });
+    recordSecurityAlert('warning', 'suspended_attempt', `Blocked ${user.status} Login`, `Blocked sign-in attempt for ${user.status} account @${user.username}.`, { targetUserId: user.id });
+    saveDatabaseSync(false);
+    return res.status(403).json({
+      error: user.status === 'deactivated'
+        ? 'Your account has been deactivated by an administrator.'
+        : 'Your account has been suspended by an administrator.',
+    });
   }
 
   user.lastActiveAt = new Date().toISOString();
-  const rawToken = createSession(user.id);
-  saveDatabaseSync(false);
-  setSessionCookie(req, res, rawToken);
+  recordLoginAttempt(cleanId, true, { userId: user.id });
+  const bundle = createSessionBundle(user.id, {
+    userAgent: String(req.headers['user-agent'] || ''),
+  });
+  flushDatabaseSyncNow();
+  setSessionCookie(req, res, bundle.token, bundle.refreshToken, bundle.ttlMs);
 
-  res.json({ user: cleanUser(user), token: rawToken });
+  res.json({ user: cleanUser(user), token: bundle.token, sessionExpiresAt: bundle.expiresAt });
 });
 
 app.post('/api/auth/google', async (req, res) => {
@@ -1906,9 +2782,11 @@ app.post('/api/auth/google', async (req, res) => {
         passwordHash,
         salt,
         role: cleanEmail === BOOTSTRAPPED_ADMIN_EMAIL ? 'admin' : 'user',
+        adminRole: cleanEmail === BOOTSTRAPPED_ADMIN_EMAIL ? 'super_admin' : null,
         status: 'active',
         emailVerified: true,
         phoneVerified: false,
+        isVerified: true,
         avatar: decoded.picture || '',
         bio: '',
         city: 'Addis Ababa',
@@ -1922,32 +2800,106 @@ app.post('/api/auth/google', async (req, res) => {
       broadcastToAdmins({ type: 'user:registered', user: cleanUser(user) });
       scheduleAdminOverviewBroadcast();
     } else {
-      if (user.status === 'suspended') {
-        return res.status(403).json({ error: 'Your account has been suspended by an administrator.' });
+      if (user.status === 'suspended' || user.status === 'deactivated') {
+        recordLoginAttempt(cleanEmail, false, { userId: user.id, reason: `Google login blocked (${user.status})` });
+        recordSecurityAlert('warning', 'suspended_attempt', `Blocked Google Login (${user.status})`, `Blocked Google sign-in attempt for @${user.username}.`, { targetUserId: user.id });
+        saveDatabaseSync(false);
+        return res.status(403).json({
+          error: user.status === 'deactivated'
+            ? 'Your account has been deactivated by an administrator.'
+            : 'Your account has been suspended by an administrator.',
+        });
       }
       user.emailVerified = true;
+      user.isVerified = true;
       user.lastActiveAt = nowIso;
       if (!user.avatar && decoded.picture) user.avatar = decoded.picture;
-      if (cleanEmail === BOOTSTRAPPED_ADMIN_EMAIL) user.role = 'admin';
+      if (cleanEmail === BOOTSTRAPPED_ADMIN_EMAIL) {
+        user.role = 'admin';
+        if (!user.adminRole) user.adminRole = 'super_admin';
+      }
     }
 
-    const rawToken = createSession(user.id);
-    saveDatabaseSync(false);
-    setSessionCookie(req, res, rawToken);
-    res.json({ user: cleanUser(user), token: rawToken });
+    recordLoginAttempt(cleanEmail, true, { userId: user.id });
+    const bundle = createSessionBundle(user.id, {
+      userAgent: String(req.headers['user-agent'] || ''),
+    });
+    flushDatabaseSyncNow();
+    setSessionCookie(req, res, bundle.token, bundle.refreshToken, bundle.ttlMs);
+    res.json({ user: cleanUser(user), token: bundle.token, sessionExpiresAt: bundle.expiresAt });
   } catch {
     res.status(401).json({ error: 'Unable to verify Google Sign-In token.' });
   }
 });
 
-app.post('/api/auth/logout', (req, res) => {
-  const rawToken = extractSessionToken(req);
-  if (rawToken) {
-    const hash = sha256(rawToken);
-    idx.sessionsByHash.delete(hash);
-    db.sessions = db.sessions.filter((s) => s.tokenHash !== hash);
-    saveDatabaseSync(false);
+app.post('/api/auth/refresh', (req, res) => {
+  const authResult = getAuthenticatedUser(req);
+  if (!authResult) {
+    return res.status(401).json({ error: 'Session expired or invalid. Please sign in.' });
   }
+  if (authResult.user.status === 'suspended' || authResult.user.status === 'deactivated') {
+    return res.status(403).json({
+      error:
+        authResult.user.status === 'deactivated'
+          ? 'Your account has been deactivated. Contact platform support.'
+          : 'Your account has been suspended. Contact platform support.',
+    });
+  }
+  authResult.user.lastActiveAt = new Date().toISOString();
+  const bundle = createSessionBundle(authResult.user.id, {
+    existingSessionId: authResult.sessionId,
+    userAgent: String(req.headers['user-agent'] || ''),
+    preserveLegacyHash: authResult.isLegacy ? authResult.tokenHash : undefined,
+  });
+  flushDatabaseSyncNow();
+  setSessionCookie(req, res, bundle.token, bundle.refreshToken, bundle.ttlMs);
+  res.json({
+    user: cleanUser(authResult.user),
+    token: bundle.token,
+    sessionExpiresAt: bundle.expiresAt,
+  });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  const accessToken = extractSessionToken(req);
+  const refreshToken = extractRefreshToken(req);
+  const authResult = getUserByRawToken(accessToken) || getUserByRawToken(refreshToken, 'refresh');
+  if (authResult) {
+    recordRevokedSessionId(authResult.sessionId, authResult.expiresAt);
+    const existing = idx.sessionsById.get(authResult.sessionId);
+    if (existing) {
+      idx.sessionsByHash.delete(existing.tokenHash);
+      if (existing.refreshTokenHash) idx.sessionsByHash.delete(existing.refreshTokenHash);
+      if (existing.previousTokenHash) idx.sessionsByHash.delete(existing.previousTokenHash);
+      if (existing.previousRefreshTokenHash) idx.sessionsByHash.delete(existing.previousRefreshTokenHash);
+      idx.sessionsById.delete(authResult.sessionId);
+    }
+    db.sessions = db.sessions.filter(
+      (s) => s.sessionId !== authResult.sessionId && s.tokenHash !== authResult.tokenHash
+    );
+  }
+  for (const raw of [accessToken, refreshToken]) {
+    if (!raw) continue;
+    const hash = sha256(raw);
+    const match = idx.sessionsByHash.get(hash);
+    if (match?.sessionId) {
+      recordRevokedSessionId(match.sessionId, match.expiresAt);
+      idx.sessionsByHash.delete(match.tokenHash);
+      if (match.refreshTokenHash) idx.sessionsByHash.delete(match.refreshTokenHash);
+      if (match.previousTokenHash) idx.sessionsByHash.delete(match.previousTokenHash);
+      if (match.previousRefreshTokenHash) idx.sessionsByHash.delete(match.previousRefreshTokenHash);
+      idx.sessionsById.delete(match.sessionId);
+    }
+    idx.sessionsByHash.delete(hash);
+    db.sessions = db.sessions.filter(
+      (s) =>
+        s.tokenHash !== hash &&
+        s.refreshTokenHash !== hash &&
+        s.previousTokenHash !== hash &&
+        s.previousRefreshTokenHash !== hash
+    );
+  }
+  flushDatabaseSyncNow();
   clearSessionCookie(req, res);
   res.json({ success: true });
 });
@@ -2037,7 +2989,7 @@ app.post('/api/auth/forgot-password', strictRecoveryLimiter, (req, res) => {
   db.passwordRecoveryRequests.unshift(reqRecord);
 
 
-  for (const admin of db.users.filter((u) => u.role === 'admin' && u.status === 'active')) {
+  for (const admin of db.users.filter((u) => canAccessAdminPortal(u) && u.status === 'active')) {
     createUserNotification(
       admin.id,
       `Password Reset Approval Needed`,
@@ -2161,13 +3113,10 @@ app.post('/api/auth/reset-password', strictRecoveryLimiter, (req, res) => {
   approvedRecord.approvalCode = undefined;
   approvedRecord.approvalCodeHash = null;
 
-  for (const s of db.sessions) {
-    if (s.userId === user.id) idx.sessionsByHash.delete(s.tokenHash);
-  }
-  db.sessions = db.sessions.filter((s) => s.userId !== user.id);
+  revokeAllUserSessions(user.id, { bumpVersion: true });
 
   logActivity(user.id, user.fullName, 'PASSWORD_RESET', 'user', user.id, 'Completed admin-approved password reset.');
-  saveDatabaseSync();
+  flushDatabaseSyncNow();
   broadcastToAdmins({ type: 'password_recovery:updated', request: cleanRecoveryRequest(approvedRecord) });
 
   res.json({ success: true, message: 'Password updated! You can now sign in with your new password.' });
@@ -2309,26 +3258,43 @@ app.put('/api/auth/password', requireAuth, (req, res) => {
   user.salt = salt;
   user.passwordHash = passwordHash;
   user.passwordLastUpdatedAt = new Date().toISOString();
-  const currentTokenHash = (req as any).sessionTokenHash as string | undefined;
-  db.sessions = db.sessions.filter(
-    (s) => s.userId !== user.id || (currentTokenHash && s.tokenHash === currentTokenHash)
-  );
+  const currentSessionId = (req as any).sessionId as string | undefined;
+  user.sessionVersion = (Number(user.sessionVersion) || 1) + 1;
+  revokeAllUserSessions(user.id, { keepSessionId: currentSessionId, bumpVersion: false });
+  // Re-issue signed tokens carrying the new sessionVersion so the user's current device stays signed in
+  const freshBundle = createSessionBundle(user.id, {
+    existingSessionId: currentSessionId,
+    userAgent: String(req.headers['user-agent'] || ''),
+  });
+  setSessionCookie(req, res, freshBundle.token, freshBundle.refreshToken, freshBundle.ttlMs);
   logActivity(user.id, user.fullName, 'PASSWORD_UPDATED', 'user', user.id, 'Updated account password.');
-  saveDatabaseSync();
-  res.json({ success: true });
+  flushDatabaseSyncNow();
+  res.json({ success: true, token: freshBundle.token, sessionExpiresAt: freshBundle.expiresAt });
 });
 
 // ---------------------------------------------------------------------------
 // Secure Upload Endpoints (Base64 + Large Binary Video Upload)
 // ---------------------------------------------------------------------------
 const UPLOADS_ROOT = STORAGE_PATHS.uploadsDir;
-const ALLOWED_FOLDERS = new Set(['posters', 'proofs', 'payment-qr', 'memories', 'avatars', 'videos', 'ads', 'sponsors']);
+const ALLOWED_FOLDERS = new Set([
+  'posters',
+  'proofs',
+  'payment-qr',
+  'memories',
+  'avatars',
+  'videos',
+  'ads',
+  'sponsors',
+  'documents',
+  'audio',
+]);
 const MIME_TO_EXT: Record<string, string> = {
   'image/jpeg': '.jpg',
   'image/jpg': '.jpg',
   'image/png': '.png',
   'image/webp': '.webp',
   'image/gif': '.gif',
+  'image/svg+xml': '.svg',
   'video/mp4': '.mp4',
   'video/webm': '.webm',
   'video/quicktime': '.mov',
@@ -2341,7 +3307,26 @@ const MIME_TO_EXT: Record<string, string> = {
   'video/3gpp': '.3gp',
   'video/3gpp2': '.3gp',
   'video/mpeg': '.mpeg',
+  'audio/mpeg': '.mp3',
+  'audio/mp3': '.mp3',
+  'audio/wav': '.wav',
+  'audio/x-wav': '.wav',
+  'audio/aac': '.aac',
+  'audio/mp4': '.m4a',
+  'audio/x-m4a': '.m4a',
+  'audio/flac': '.flac',
+  'audio/ogg': '.ogg',
   'application/pdf': '.pdf',
+  'application/msword': '.doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+  'application/vnd.ms-excel': '.xls',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+  'application/vnd.ms-powerpoint': '.ppt',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx',
+  'application/zip': '.zip',
+  'application/x-zip-compressed': '.zip',
+  'text/plain': '.txt',
+  'text/csv': '.csv',
 };
 const ALLOWED_BINARY_EXT = new Set([
   '.jpg',
@@ -2349,7 +3334,23 @@ const ALLOWED_BINARY_EXT = new Set([
   '.png',
   '.webp',
   '.gif',
+  '.svg',
   '.pdf',
+  '.doc',
+  '.docx',
+  '.xls',
+  '.xlsx',
+  '.ppt',
+  '.pptx',
+  '.zip',
+  '.txt',
+  '.csv',
+  '.mp3',
+  '.wav',
+  '.aac',
+  '.m4a',
+  '.flac',
+  '.ogg',
   '.mp4',
   '.webm',
   '.mov',
@@ -2360,6 +3361,83 @@ const ALLOWED_BINARY_EXT = new Set([
   '.3gp',
   '.mpeg',
 ]);
+
+function sanitizeDisplayFileName(rawName: string, fallbackExt: string): string {
+  const base = path.basename(String(rawName || '')).replace(/[\r\n\0"<>:|?*\\]+/g, '_').trim();
+  const clean = base.replace(/\s+/g, ' ').slice(0, 140);
+  if (!clean || clean === '.' || clean === '..') return `dynamic-events-file${fallbackExt}`;
+  return clean;
+}
+
+function isSafeSvgContent(buf: Buffer): boolean {
+  const sample = buf.toString('utf8').toLowerCase();
+  if (!sample.includes('<svg')) return false;
+  if (
+    /<script\b|<foreignobject\b|<iframe\b|<object\b|<embed\b|javascript:|vbscript:|\bon[a-z]+\s*=/.test(
+      sample
+    )
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function hasValidFileSignature(buf: Buffer, ext: string): boolean {
+  if (buf.length < 4) return false;
+  const h = buf.subarray(0, 16);
+  switch (ext) {
+    case '.png':
+      return h[0] === 0x89 && h[1] === 0x50 && h[2] === 0x4e && h[3] === 0x47;
+    case '.jpg':
+    case '.jpeg':
+      return h[0] === 0xff && h[1] === 0xd8 && h[2] === 0xff;
+    case '.gif':
+      return h.subarray(0, 3).toString('ascii') === 'GIF';
+    case '.webp':
+      return h.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP';
+    case '.pdf':
+      return h.subarray(0, 4).toString('ascii') === '%PDF';
+    case '.svg':
+      return isSafeSvgContent(buf);
+    case '.zip':
+    case '.docx':
+    case '.xlsx':
+    case '.pptx':
+      return h[0] === 0x50 && h[1] === 0x4b; // PK archive magic
+    case '.doc':
+    case '.xls':
+    case '.ppt':
+      return h[0] === 0xd0 && h[1] === 0xcf && h[2] === 0x11 && h[3] === 0xe0;
+    case '.flac':
+      return h.subarray(0, 4).toString('ascii') === 'fLaC';
+    case '.wav':
+      return h.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WAVE';
+    case '.ogg':
+    case '.ogv':
+      return h.subarray(0, 4).toString('ascii') === 'OggS';
+    case '.mp3':
+      return h.subarray(0, 3).toString('ascii') === 'ID3' || (h[0] === 0xff && (h[1] & 0xe0) === 0xe0);
+    case '.aac':
+      return h[0] === 0xff && (h[1] & 0xf0) === 0xf0;
+    case '.mp4':
+    case '.mov':
+    case '.m4v':
+    case '.m4a':
+    case '.3gp':
+      return buf.length >= 8 && (buf.subarray(4, 8).toString('ascii') === 'ftyp' || buf.subarray(4, 8).toString('ascii') === 'moov' || buf.subarray(4, 8).toString('ascii') === 'wide');
+    case '.webm':
+    case '.mkv':
+      return h[0] === 0x1a && h[1] === 0x45 && h[2] === 0xdf && h[3] === 0xa3;
+    case '.avi':
+      return h.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'AVI ';
+    case '.txt':
+    case '.csv':
+    case '.mpeg':
+      return true;
+    default:
+      return false;
+  }
+}
 
 app.get('/api/members/:id/public', requireAuth, (req, res) => {
   const member = idx.usersById.get(String(req.params.id || ''));
@@ -2405,7 +3483,11 @@ app.post('/api/uploads', requireAuth, (req, res) => {
   if (buffer.length > 16 * 1024 * 1024) {
     return res.status(413).json({ error: 'File exceeds the 16MB base64 upload limit.' });
   }
+  if (!hasValidFileSignature(buffer, ext)) {
+    return res.status(400).json({ error: 'File content does not match the declared format or failed safety verification.' });
+  }
 
+  const originalName = sanitizeDisplayFileName(String(req.body?.fileName || ''), ext);
   const folderDir = path.resolve(UPLOADS_ROOT, targetFolder);
   if (!folderDir.startsWith(UPLOADS_ROOT + path.sep)) {
     return res.status(400).json({ error: 'Invalid upload directory.' });
@@ -2419,17 +3501,23 @@ app.post('/api/uploads', requireAuth, (req, res) => {
   }
 
   fs.writeFileSync(destination, buffer);
-  const assetRecord = mirrorUploadedFile(STORAGE_PATHS, `${targetFolder}/${safeName}`, buffer);
+  const assetRecord = {
+    ...mirrorUploadedFile(STORAGE_PATHS, `${targetFolder}/${safeName}`, buffer),
+    originalName,
+    mimeType: mime,
+  };
   if (!Array.isArray(db.mediaAssets)) db.mediaAssets = [];
   db.mediaAssets.unshift(assetRecord);
 
   saveDatabaseSync(false);
 
+  res.setHeader('X-Content-SHA256', assetRecord.sha256);
   res.status(201).json({
     url: `/uploads/${targetFolder}/${safeName}`,
     mimeType: mime,
     size: buffer.length,
     sha256: assetRecord.sha256,
+    originalName,
   });
 });
 
@@ -2544,14 +3632,35 @@ app.post('/api/uploads/binary', requireAuth, (req, res) => {
         return;
       }
 
+      const headerSampleLen = Math.min(totalBytes, 8192);
+      const fd = fs.openSync(destination, 'r');
+      const headerBuf = Buffer.alloc(headerSampleLen);
+      try {
+        fs.readSync(fd, headerBuf, 0, headerSampleLen, 0);
+      } finally {
+        fs.closeSync(fd);
+      }
+      if (!hasValidFileSignature(headerBuf, ext)) {
+        cleanupTempFile();
+        if (!res.headersSent) {
+          res.status(400).json({ error: 'Uploaded file signature failed verification for the declared format.' });
+        }
+        return;
+      }
+
+      const originalName = sanitizeDisplayFileName(decodedName, ext);
       const sha256Hex = hash.digest('hex');
-      const assetRecord = mirrorUploadedFileFromDisk(
-        STORAGE_PATHS,
-        `${targetFolder}/${safeName}`,
-        destination,
-        totalBytes,
-        sha256Hex
-      );
+      const assetRecord = {
+        ...mirrorUploadedFileFromDisk(
+          STORAGE_PATHS,
+          `${targetFolder}/${safeName}`,
+          destination,
+          totalBytes,
+          sha256Hex
+        ),
+        originalName,
+        mimeType: rawMime || inferMimeFromUrl(`/uploads/${targetFolder}/${safeName}`),
+      };
       if (!Array.isArray(db.mediaAssets)) db.mediaAssets = [];
       db.mediaAssets.unshift(assetRecord);
       if (db.mediaAssets.length > 5000) {
@@ -2560,15 +3669,95 @@ app.post('/api/uploads/binary', requireAuth, (req, res) => {
       saveDatabaseSync(false);
 
       if (!res.headersSent) {
+        res.setHeader('X-Content-SHA256', assetRecord.sha256);
         res.status(201).json({
           url: `/uploads/${targetFolder}/${safeName}`,
-          mimeType: rawMime || 'video/mp4',
+          mimeType: assetRecord.mimeType,
           size: totalBytes,
           sha256: assetRecord.sha256,
+          originalName,
         });
       }
     });
   });
+});
+
+// Original-Quality Authenticated Download Route (Range-aware, SHA-256 verified, safe confinement)
+app.get('/api/media/download', (req, res) => {
+  const rawUrl = String(req.query.url || '').trim();
+  if (!rawUrl.startsWith('/uploads/')) {
+    return res.status(400).json({ error: 'Invalid media path.' });
+  }
+  const rel = rawUrl.slice('/uploads/'.length);
+  const segments = rel.split('/').filter(Boolean);
+  if (segments.length !== 2 || segments.some((s) => s.includes('..') || s.includes('\\'))) {
+    return res.status(400).json({ error: 'Invalid file reference.' });
+  }
+  const [folder, filename] = segments;
+  if (!ALLOWED_FOLDERS.has(folder)) {
+    return res.status(403).json({ error: 'Access to requested folder is not permitted.' });
+  }
+
+  // Enforce authentication & ownership checks on private payment proof downloads
+  if (folder === 'proofs') {
+    const authResult = getAuthenticatedUser(req);
+    if (!authResult || authResult.user.status === 'suspended' || authResult.user.status === 'deactivated') {
+      return res.status(401).json({ error: 'Authentication required to download payment proofs.' });
+    }
+    if (!userHasPermission(authResult.user, ['payments.view', 'payments.manage'])) {
+      const isOwner = db.orders.some(
+        (o) => o.userId === authResult.user.id && String(o.proofUrl || '').trim() === rawUrl
+      );
+      if (!isOwner) {
+        return res.status(403).json({ error: 'Access denied to another member payment proof.' });
+      }
+    }
+    res.setHeader('Cache-Control', 'private, no-store');
+  } else {
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+  }
+
+  const filePath = path.resolve(UPLOADS_ROOT, folder, filename);
+  if (!filePath.startsWith(UPLOADS_ROOT + path.sep) || !fs.existsSync(filePath)) {
+    return res.status(404).json({ error: 'Original file not found in persistent storage.' });
+  }
+
+  const stat = fs.statSync(filePath);
+  const ext = path.extname(filename).toLowerCase();
+  const assetMeta = (db.mediaAssets || []).find((a: any) => a.url === rawUrl) as any;
+  const downloadName = sanitizeDisplayFileName(
+    String(req.query.filename || assetMeta?.originalName || filename),
+    ext
+  );
+  const contentType = assetMeta?.mimeType || inferMimeFromUrl(rawUrl) || 'application/octet-stream';
+
+  res.setHeader('Content-Type', contentType);
+  res.setHeader('Content-Disposition', `attachment; filename="${downloadName.replace(/"/g, '')}"`);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Accept-Ranges', 'bytes');
+  if (assetMeta?.sha256) {
+    res.setHeader('X-Content-SHA256', assetMeta.sha256);
+    res.setHeader('Access-Control-Expose-Headers', 'X-Content-SHA256, Content-Length, Content-Disposition');
+  }
+
+  const range = req.headers.range;
+  if (range) {
+    const match = String(range).match(/^bytes=(\d*)-(\d*)$/);
+    if (match) {
+      const start = match[1] ? Number(match[1]) : 0;
+      const end = match[2] ? Math.min(stat.size - 1, Number(match[2])) : stat.size - 1;
+      if (start <= end && start < stat.size) {
+        res.status(206);
+        res.setHeader('Content-Range', `bytes ${start}-${end}/${stat.size}`);
+        res.setHeader('Content-Length', String(end - start + 1));
+        fs.createReadStream(filePath, { start, end }).pipe(res);
+        return;
+      }
+    }
+  }
+
+  res.setHeader('Content-Length', String(stat.size));
+  fs.createReadStream(filePath).pipe(res);
 });
 
 // ---------------------------------------------------------------------------
@@ -2585,7 +3774,10 @@ app.post('/api/orders', requireAuth, async (req, res) => {
 
   syncScheduledEvents();
 
-  if (db.platformSettings.maintenanceMode && user.role !== 'admin') {
+  if (user.status === 'restricted') {
+    return res.status(403).json({ error: 'Your account is currently restricted from placing new orders.' });
+  }
+  if (db.platformSettings.maintenanceMode && !canAccessAdminPortal(user)) {
     return res.status(503).json({ error: 'Ticketing is temporarily paused for scheduled maintenance.' });
   }
 
@@ -2746,7 +3938,10 @@ app.post('/api/memories', requireAuth, (req, res) => {
     if (cached) return res.status(cached.status).json(cached.body);
   }
 
-  if (!db.platformSettings.allowMemoriesUploads && user.role !== 'admin') {
+  if (user.status === 'restricted') {
+    return res.status(403).json({ error: 'Your account is currently restricted from posting memories.' });
+  }
+  if (!db.platformSettings.allowMemoriesUploads && !canAccessAdminPortal(user)) {
     return res.status(403).json({ error: 'Memory uploads are currently disabled by administrator.' });
   }
   const { eventId, caption, mediaUrl, mediaType } = req.body || {};
@@ -2876,7 +4071,7 @@ app.post('/api/memories/:id/report', requireAuth, (req, res) => {
       reason,
       createdAt: new Date().toISOString(),
     });
-    for (const admin of db.users.filter((u) => u.role === 'admin')) {
+    for (const admin of db.users.filter((u) => canAccessAdminPortal(u) && u.status === 'active')) {
       createUserNotification(admin.id, 'Memory Reported', `${user.fullName} reported a memory on ${memory.eventTitle}: "${reason}"`, 'system', memory.id);
     }
     saveDatabaseSync();
@@ -2892,7 +4087,7 @@ app.delete('/api/memories/:id', requireAuth, (req, res) => {
   if (i === -1) return res.status(404).json({ error: 'Memory not found.' });
 
   const memory = db.memories[i];
-  if (memory.userId !== user.id && user.role !== 'admin') {
+  if (memory.userId !== user.id && !userHasPermission(user, 'memories.manage')) {
     return res.status(403).json({ error: 'You can only delete your own memories.' });
   }
 
@@ -2933,7 +4128,11 @@ app.post('/api/notifications/read-all', requireAuth, (req, res) => {
 // ---------------------------------------------------------------------------
 // Admin Control Panel Routes (Single-Pass Indexed Overview & Bootstrap)
 // ---------------------------------------------------------------------------
-function buildAdminOverviewData() {
+function buildAdminOverviewData(daysWindow = 10) {
+  const safeDays = daysWindow === 0 ? 0 : Math.min(365, Math.max(7, Math.floor(Number(daysWindow) || 10)));
+  const bucketCount = safeDays === 0 ? 30 : Math.min(90, safeDays);
+  const windowCutoffMs = safeDays === 0 ? 0 : Date.now() - safeDays * 86400000;
+
   const approvedOrders: any[] = [];
   let pendingPayments = 0;
   let approvedPayments = 0;
@@ -2941,7 +4140,7 @@ function buildAdminOverviewData() {
   let totalRevenue = 0;
 
   const daysMap = new Map<string, { date: string; revenue: number; tickets: number }>();
-  for (let i = 9; i >= 0; i--) {
+  for (let i = bucketCount - 1; i >= 0; i--) {
     const d = new Date(Date.now() - i * 86400000).toISOString().split('T')[0];
     daysMap.set(d, { date: d.slice(5), revenue: 0, tickets: 0 });
   }
@@ -2949,6 +4148,10 @@ function buildAdminOverviewData() {
   const pmMap = new Map<string, { name: string; count: number; amount: number }>();
 
   for (const o of db.orders) {
+    const createdMs = Date.parse(o.reviewedAt || o.createdAt || '');
+    const inWindow = windowCutoffMs === 0 || (!isNaN(createdMs) && createdMs >= windowCutoffMs);
+    if (!inWindow) continue;
+
     if (o.status === 'pending') pendingPayments += 1;
     else if (o.status === 'rejected') rejectedPayments += 1;
     else if (o.status === 'approved') {
@@ -2974,6 +4177,13 @@ function buildAdminOverviewData() {
   const totalTicketsSold = db.tickets
     .filter((t) => t.status !== 'cancelled')
     .reduce((sum, t) => sum + Math.max(1, Number(t.quantity || 1)), 0);
+  const totalCheckedInTickets = db.tickets
+    .filter((t) => t.status !== 'cancelled')
+    .reduce((sum, t) => sum + Math.max(0, Number(t.checkedInCount ?? (t.status === 'used' ? (t.quantity || 1) : 0))), 0);
+  const totalRefundedAmount = (db.refunds || [])
+    .filter((r: any) => windowCutoffMs === 0 || Date.parse(r.createdAt || '') >= windowCutoffMs)
+    .reduce((sum: number, r: any) => sum + Number(r.amount || 0), 0);
+
   const todayStr = new Date().toISOString().split('T')[0];
   let publishedEvents = 0;
   let upcomingEvents = 0;
@@ -2991,6 +4201,11 @@ function buildAdminOverviewData() {
     };
   });
 
+  const activeAdsCount = (db.ads || []).filter((a) => computeEffectiveAdStatus(a) === 'active').length;
+  const activeSponsorsCount = (db.sponsors || []).filter((s) => s.isActive).length;
+  const pendingRecoveriesCount = (db.passwordRecoveryRequests || []).filter((r) => r.status === 'pending').length;
+  const pendingAdReportsCount = (db.adReports || []).filter((r) => r.status === 'pending').length;
+
   return {
     metrics: {
       totalUsers: db.users.length,
@@ -2999,12 +4214,18 @@ function buildAdminOverviewData() {
       publishedEvents,
       upcomingEvents,
       totalTicketsSold,
+      totalCheckedInTickets,
       totalRevenue,
       pendingPayments,
       approvedPayments,
       rejectedPayments,
+      totalRefundedAmount,
       totalMemories: db.memories.length,
       reportedMemories: db.memories.filter((m) => Array.isArray(m.reports) && m.reports.length > 0).length,
+      activeAdsCount,
+      activeSponsorsCount,
+      pendingRecoveriesCount,
+      pendingAdReportsCount,
     },
     revenueByDay: Array.from(daysMap.values()),
     revenueByEvent,
@@ -3045,42 +4266,70 @@ function buildAdminUsersList() {
     }));
 }
 
-app.get('/api/admin/bootstrap', requireAuth, requireAdmin, (_req, res) => {
+app.get('/api/admin/bootstrap', requireAuth, requireAdmin, (req, res) => {
   syncScheduledEvents();
+  const actor = (req as any).user as StoredUser;
+  const canOverview = userHasPermission(actor, ['overview.view', 'analytics.view']);
+  const canEvents = userHasPermission(actor, ['events.view', 'events.manage', 'tickets.view', 'tickets.checkin']);
+  const canOrders = userHasPermission(actor, ['payments.view', 'payments.manage', 'payments.refund']);
+  const canTickets = userHasPermission(actor, ['tickets.view', 'tickets.manage', 'tickets.checkin']);
+  const canPaymentSettings = userHasPermission(actor, ['payment_settings.manage', 'payments.view']);
+  const canUsers = userHasPermission(actor, ['users.view', 'users.manage', 'security.view', 'security.manage']);
+  const canMemories = userHasPermission(actor, ['memories.view', 'memories.manage']);
+  const canComms = userHasPermission(actor, ['notifications.view', 'notifications.manage']);
+  const canSponsors = userHasPermission(actor, ['sponsors.view', 'sponsors.manage']);
+  const canAds = userHasPermission(actor, ['ads.view', 'ads.manage', 'ads.moderate']);
+
   res.setHeader('Cache-Control', 'private, no-cache');
   res.json({
     stateVersion: dbStateVersion,
-    overview: buildAdminOverviewData(),
-    events: [...db.events].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    overview: canOverview ? buildAdminOverviewData() : {
+      metrics: {
+        totalUsers: 0, activeUsers: 0, totalEvents: 0, publishedEvents: 0, upcomingEvents: 0,
+        totalTicketsSold: 0, totalCheckedInTickets: 0, totalRevenue: 0, pendingPayments: 0,
+        approvedPayments: 0, rejectedPayments: 0, totalRefundedAmount: 0, totalMemories: 0,
+        reportedMemories: 0, activeAdsCount: 0, activeSponsorsCount: 0, pendingRecoveriesCount: 0, pendingAdReportsCount: 0,
+      },
+      revenueByDay: [], revenueByEvent: [], paymentMethodBreakdown: [],
+      recentRegistrations: [], recentTransactions: [], activityFeed: [],
+    },
+    events: canEvents ? [...db.events].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : [],
     categories: [...(db.categories || [])].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)),
     audiences: [...(db.audiences || [])],
-    orders: [...db.orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    tickets: [...db.tickets].sort((a, b) => b.issuedAt.localeCompare(a.issuedAt)),
-    paymentMethods: [...db.paymentMethods].sort((a, b) => a.sortOrder - b.sortOrder),
-    users: buildAdminUsersList(),
-    passwordRecoveryRequests: [...(db.passwordRecoveryRequests || [])]
-      .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))
-      .map(cleanRecoveryRequest),
-    memories: [...db.memories].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    announcements: [...db.announcements].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    sponsors: [...(db.sponsors || [])].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)),
-    ads: [...(db.ads || [])].map(withEffectiveAdStatus).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))),
-    adReports: [...(db.adReports || [])].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))),
+    orders: canOrders ? [...db.orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : [],
+    tickets: canTickets
+      ? [...db.tickets].sort((a, b) => b.issuedAt.localeCompare(a.issuedAt)).map(sanitizeTicketForGate)
+      : [],
+    refunds: canOrders ? [...(db.refunds || [])].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))) : [],
+    paymentMethods: canPaymentSettings ? [...db.paymentMethods].sort((a, b) => a.sortOrder - b.sortOrder) : [],
+    users: canUsers ? buildAdminUsersList() : [],
+    passwordRecoveryRequests: userHasPermission(actor, ['users.view', 'users.manage'])
+      ? [...(db.passwordRecoveryRequests || [])]
+          .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))
+          .map(cleanRecoveryRequest)
+      : [],
+    memories: canMemories ? [...db.memories].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : [],
+    announcements: canComms ? [...db.announcements].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : [],
+    sponsors: canSponsors ? [...(db.sponsors || [])].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)) : [],
+    ads: canAds ? [...(db.ads || [])].map(withEffectiveAdStatus).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))) : [],
+    adReports: canAds ? [...(db.adReports || [])].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))) : [],
   });
 });
 
-app.get('/api/admin/overview', requireAuth, requireAdmin, (_req, res) => {
+app.get('/api/admin/overview', requireAuth, requirePermission(['overview.view', 'analytics.view']), (req, res) => {
   syncScheduledEvents();
-  res.json(buildAdminOverviewData());
+  const rawDays = req.query.days;
+  const days = rawDays === 'all' ? 0 : rawDays ? Number(rawDays) : 10;
+  res.json(buildAdminOverviewData(isNaN(days) ? 10 : days));
 });
 
-// Admin Events CRUD
-app.get('/api/admin/events', requireAuth, requireAdmin, (_req, res) => {
+// Admin Events CRUD + Enterprise Duplicate & Bulk Operations
+app.get('/api/admin/events', requireAuth, requirePermission(['events.view', 'events.manage', 'tickets.view']), (_req, res) => {
   syncScheduledEvents();
   res.json({ events: [...db.events].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) });
 });
 
-app.post('/api/admin/events', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/events', requireAuth, requirePermission('events.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const body = req.body || {};
   const title = String(body.title || '').trim();
@@ -3186,7 +4435,7 @@ app.post('/api/admin/events', requireAuth, requireAdmin, (req, res) => {
   res.status(201).json({ event: newEvent });
 });
 
-app.put('/api/admin/events/:id', requireAuth, requireAdmin, async (req, res) => {
+app.put('/api/admin/events/:id', requireAuth, requirePermission('events.manage'), async (req, res) => {
   const admin = (req as any).user as StoredUser;
   const result = await withEntityLock(`event:${req.params.id}`, () => {
     const event = idx.eventsById.get(req.params.id);
@@ -3269,7 +4518,7 @@ app.put('/api/admin/events/:id', requireAuth, requireAdmin, async (req, res) => 
       }
       event.totalTickets = nextTotal;
     }
-    if (body.status !== undefined && ['draft', 'scheduled', 'published', 'cancelled', 'completed'].includes(body.status)) {
+    if (body.status !== undefined && ['draft', 'scheduled', 'published', 'cancelled', 'completed', 'archived'].includes(body.status)) {
       event.status = body.status;
     }
     if (body.scheduledPublishAt !== undefined) event.scheduledPublishAt = body.scheduledPublishAt;
@@ -3351,7 +4600,7 @@ app.put('/api/admin/events/:id', requireAuth, requireAdmin, async (req, res) => 
   res.status(result.status).json(result.body);
 });
 
-app.delete('/api/admin/events/:id', requireAuth, requireAdmin, (req, res) => {
+app.delete('/api/admin/events/:id', requireAuth, requirePermission('events.delete'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const i = db.events.findIndex((e) => e.id === req.params.id);
   if (i === -1) return res.status(404).json({ error: 'Event not found.' });
@@ -3365,7 +4614,7 @@ app.delete('/api/admin/events/:id', requireAuth, requireAdmin, (req, res) => {
   if (hasActiveOrders || hasIssuedTickets) {
     return res.status(409).json({
       error:
-        'Cannot delete an event with pending/approved orders or issued passes. Set status to Cancelled instead.',
+        'Cannot delete an event with pending/approved orders or issued passes. Set status to Cancelled or Archived instead.',
     });
   }
 
@@ -3378,8 +4627,71 @@ app.delete('/api/admin/events/:id', requireAuth, requireAdmin, (req, res) => {
   res.json({ success: true });
 });
 
+app.post('/api/admin/events/:id/duplicate', requireAuth, requirePermission('events.manage'), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const src = idx.eventsById.get(req.params.id);
+  if (!src) return res.status(404).json({ error: 'Event not found.' });
+
+  const nowIso = new Date().toISOString();
+  const duplicate = {
+    ...JSON.parse(JSON.stringify(src)),
+    id: 'evt-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    title: `${src.title} (Copy)`.slice(0, 120),
+    soldTickets: 0,
+    pendingTickets: 0,
+    viewsCount: 0,
+    sharesCount: 0,
+    savesCount: 0,
+    status: 'draft',
+    scheduledPublishAt: null,
+    createdBy: admin.id,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  db.events.unshift(duplicate);
+  idx.eventsById.set(duplicate.id, duplicate);
+  logActivity(admin.id, admin.fullName, 'EVENT_DUPLICATED', 'event', duplicate.id, `Duplicated "${src.title}" as draft "${duplicate.title}".`);
+  saveDatabaseSync();
+  broadcastEventChange('created', duplicate);
+  scheduleAdminOverviewBroadcast();
+  res.status(201).json({ event: duplicate });
+});
+
+app.post('/api/admin/events/bulk', requireAuth, requirePermission('events.manage'), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const ids: string[] = Array.isArray(req.body?.eventIds) ? req.body.eventIds.map((x: unknown) => String(x)) : [];
+  const actionMap: Record<string, string> = {
+    publish: 'published',
+    draft: 'draft',
+    archive: 'archived',
+    cancel: 'cancelled',
+    complete: 'completed',
+  };
+  const rawActionOrStatus = String(req.body?.status || req.body?.action || '').trim().toLowerCase();
+  const nextStatus = actionMap[rawActionOrStatus] || rawActionOrStatus;
+  if (ids.length === 0) return res.status(400).json({ error: 'Select at least one event.' });
+  if (!['draft', 'published', 'cancelled', 'completed', 'archived'].includes(nextStatus)) {
+    return res.status(400).json({ error: 'Invalid bulk event status.' });
+  }
+  const nowIso = new Date().toISOString();
+  const updatedEvents: any[] = [];
+  for (const id of ids) {
+    const evt = idx.eventsById.get(id);
+    if (evt && evt.status !== nextStatus) {
+      evt.status = nextStatus;
+      evt.updatedAt = nowIso;
+      updatedEvents.push(evt);
+      broadcastEventChange('updated', evt);
+    }
+  }
+  logActivity(admin.id, admin.fullName, 'EVENTS_BULK_UPDATED', 'event', ids.join(','), `Set status of ${updatedEvents.length} event(s) to ${nextStatus}.`);
+  saveDatabaseSync();
+  scheduleAdminOverviewBroadcast();
+  res.json({ updatedCount: updatedEvents.length, events: updatedEvents });
+});
+
 // Admin Payment Verification & Atomic Ticket Issuance
-app.get('/api/admin/orders', requireAuth, requireAdmin, (req, res) => {
+app.get('/api/admin/orders', requireAuth, requirePermission(['payments.view', 'payments.manage', 'payments.refund']), (req, res) => {
   const status = String(req.query.status || '');
   const eventId = String(req.query.eventId || '');
   let orders = [...db.orders];
@@ -3389,7 +4701,7 @@ app.get('/api/admin/orders', requireAuth, requireAdmin, (req, res) => {
   res.json({ orders });
 });
 
-app.post('/api/admin/orders/:id/approve', requireAuth, requireAdmin, async (req, res) => {
+app.post('/api/admin/orders/:id/approve', requireAuth, requirePermission('payments.manage'), async (req, res) => {
   const admin = (req as any).user as StoredUser;
   const idemKey = getIdempotencyKey(req);
   const idemScope = idemKey ? `approve:${req.params.id}:${idemKey}` : '';
@@ -3519,7 +4831,7 @@ app.post('/api/admin/orders/:id/approve', requireAuth, requireAdmin, async (req,
   res.status(result.status).json(result.body);
 });
 
-app.post('/api/admin/orders/:id/reject', requireAuth, requireAdmin, async (req, res) => {
+app.post('/api/admin/orders/:id/reject', requireAuth, requirePermission('payments.manage'), async (req, res) => {
   const admin = (req as any).user as StoredUser;
   const reason = String(req.body?.adminNotes || req.body?.reason || '').trim();
   if (!reason) {
@@ -3571,35 +4883,280 @@ app.post('/api/admin/orders/:id/reject', requireAuth, requireAdmin, async (req, 
   res.status(result.status).json(result.body);
 });
 
-// Admin Ticket Management & Verification (O(1) Indexed Lookup & Atomic Check-In)
-app.get('/api/admin/tickets', requireAuth, requireAdmin, (_req, res) => {
-  res.json({ tickets: [...db.tickets].sort((a, b) => b.issuedAt.localeCompare(a.issuedAt)) });
+app.post('/api/admin/orders/:id/refund', requireAuth, requirePermission('payments.refund'), async (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const reason = String(req.body?.reason || '').trim().slice(0, 300);
+  const method = String(req.body?.method || 'Manual Bank / Wallet Refund').trim().slice(0, 100);
+  if (!reason) {
+    return res.status(400).json({ error: 'Please provide a refund reason.' });
+  }
+
+  const result = await withEntityLock(`order:${req.params.id}`, async () => {
+    const order = idx.ordersById.get(req.params.id);
+    if (!order) return { status: 404, body: { error: 'Order not found.' } };
+    if (order.status !== 'approved') {
+      return { status: 409, body: { error: 'Only approved paid orders can be refunded.' } };
+    }
+    if (!Array.isArray(db.refunds)) db.refunds = [];
+    if (db.refunds.some((r: any) => r.orderId === order.id)) {
+      return { status: 409, body: { error: 'A refund has already been recorded for this order.' } };
+    }
+
+    const amount = req.body?.amount !== undefined
+      ? Math.min(Number(order.totalAmount || 0), Math.max(1, Number(req.body.amount)))
+      : Number(order.totalAmount || 0);
+    const nowIso = new Date().toISOString();
+
+    const refund = {
+      id: 'ref-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      eventId: order.eventId,
+      eventTitle: order.eventTitle,
+      userId: order.userId,
+      userName: order.userName,
+      amount,
+      currency: order.currency || db.platformSettings.currency || 'ETB',
+      reason,
+      method,
+      status: 'completed' as const,
+      processedBy: admin.id,
+      processedByName: admin.fullName,
+      createdAt: nowIso,
+    };
+    db.refunds.unshift(refund);
+
+    const cancelTickets = req.body?.cancelTickets !== false;
+    const evt = idx.eventsById.get(order.eventId);
+    if (cancelTickets) {
+      for (const tkt of db.tickets) {
+        if (tkt.orderId === order.id && tkt.status !== 'cancelled') {
+          tkt.status = 'cancelled';
+          tkt.cancelledAt = nowIso;
+          tkt.cancelledBy = admin.fullName;
+          tkt.cancelReason = `Refunded: ${reason}`;
+          tkt.qrPayload = buildTicketQrPayload(tkt);
+          if (evt && Number(evt.soldTickets) > 0) {
+            evt.soldTickets = Math.max(0, Number(evt.soldTickets) - Math.max(1, Number(tkt.quantity || 1)));
+            evt.updatedAt = nowIso;
+          }
+          broadcastToUser(tkt.userId, { type: 'ticket:updated', ticket: tkt });
+          broadcastToAdmins({ type: 'ticket:updated', ticket: sanitizeTicketForGate(tkt) });
+        }
+      }
+    }
+
+    order.adminNotes = `${order.adminNotes ? `${order.adminNotes} · ` : ''}Refunded ${amount} ${refund.currency} (${reason})`;
+    order.updatedAt = nowIso;
+
+    createUserNotification(
+      order.userId,
+      `Refund Recorded: ${order.orderNumber}`,
+      `A refund of ${amount} ${refund.currency} for ${order.eventTitle} was processed (${method}). Reason: ${reason}`,
+      'payment',
+      order.id
+    );
+    logActivity(
+      admin.id,
+      admin.fullName,
+      'PAYMENT_REFUNDED',
+      'order',
+      order.id,
+      `Processed ${amount} ${refund.currency} refund for ${order.orderNumber}: ${reason}`,
+      { previousValues: { status: 'approved', totalAmount: order.totalAmount }, updatedValues: { refundId: refund.id, refundAmount: amount, cancelTickets } }
+    );
+    saveDatabaseSync();
+    broadcastToUser(order.userId, { type: 'order:updated', order });
+    broadcastToAdmins({ type: 'order:updated', order });
+    if (evt) broadcastEventChange('updated', evt);
+    scheduleAdminOverviewBroadcast();
+    return { status: 201, body: { refund, order } };
+  });
+
+  res.status(result.status).json(result.body);
 });
 
-app.post('/api/admin/tickets/verify', requireAuth, requireAdmin, async (req, res) => {
+app.get('/api/admin/finance/summary', requireAuth, requirePermission(['payments.view', 'analytics.view']), (_req, res) => {
+  const approvedOrders = db.orders.filter((o) => o.status === 'approved');
+  const pendingOrders = db.orders.filter((o) => o.status === 'pending');
+  const rejectedOrders = db.orders.filter((o) => o.status === 'rejected');
+  const refunds = [...(db.refunds || [])].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+
+  const grossRevenue = approvedOrders.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+  const refundedTotal = refunds.reduce((s, r) => s + Number(r.amount || 0), 0);
+  const pendingValue = pendingOrders.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+
+  let estimatedFees = 0;
+  for (const o of approvedOrders) {
+    const evt = idx.eventsById.get(o.eventId);
+    const feePct = Number(evt?.serviceFeePercent ?? db.platformSettings.defaultServiceFeePercent ?? 0);
+    estimatedFees += Math.round((Number(o.totalAmount || 0) * feePct) / 100);
+  }
+
+  const byMethod = new Map<string, { method: string; count: number; volume: number }>();
+  for (const o of approvedOrders) {
+    const k = o.paymentMethodName || 'Manual Payment';
+    const cur = byMethod.get(k) || { method: k, count: 0, volume: 0 };
+    cur.count += 1;
+    cur.volume += Number(o.totalAmount || 0);
+    byMethod.set(k, cur);
+  }
+
+  res.json({
+    currency: db.platformSettings.currency || 'ETB',
+    grossRevenue,
+    refundedTotal,
+    netRevenue: Math.max(0, grossRevenue - refundedTotal),
+    estimatedFees,
+    pendingValue,
+    counts: {
+      approved: approvedOrders.length,
+      pending: pendingOrders.length,
+      rejected: rejectedOrders.length,
+      refunds: refunds.length,
+    },
+    byMethod: Array.from(byMethod.values()),
+    refunds,
+  });
+});
+
+// Admin Ticket Management & Verification (O(1) Indexed Lookup & Atomic Check-In)
+function sanitizeTicketForGate(ticket: any) {
+  if (!ticket) return ticket;
+  const copy = { ...ticket };
+  delete copy.holderEmail;
+  return copy;
+}
+
+function sanitizeOrderForGate(order: any) {
+  if (!order) return null;
+  const copy = { ...order };
+  delete copy.userEmail;
+  return copy;
+}
+
+function buildAdmissionSummary(ticket: any) {
+  const total = Math.max(1, Number(ticket?.quantity || 1));
+  const checkedIn = Math.max(
+    0,
+    Math.min(total, Number(ticket?.checkedInCount ?? (ticket?.status === 'used' ? total : 0)))
+  );
+  const remaining = Math.max(0, total - checkedIn);
+  return { total, checkedIn, remaining };
+}
+
+app.get('/api/admin/tickets', requireAuth, requirePermission(['tickets.view', 'tickets.manage', 'tickets.checkin']), (_req, res) => {
+  res.json({
+    tickets: [...db.tickets]
+      .sort((a, b) => b.issuedAt.localeCompare(a.issuedAt))
+      .map(sanitizeTicketForGate),
+  });
+});
+
+app.post('/api/admin/tickets/verify', requireAuth, requirePermission(['tickets.checkin', 'tickets.manage', 'tickets.view']), async (req, res) => {
   const admin = (req as any).user as StoredUser;
   const rawInput = String(req.body?.code || '').trim();
-  if (!rawInput) return res.status(400).json({ error: 'Ticket code or QR payload is required.' });
+  if (!rawInput) {
+    return res.status(400).json({ error: 'Ticket code or QR payload is required.', validityStatus: 'INVALID' });
+  }
 
   let lookupCode = rawInput;
   let scannedSig: string | null = null;
   if (rawInput.startsWith('{')) {
     try {
       const parsed = JSON.parse(rawInput);
-      if (parsed.ticketCode || parsed.code) {
-        lookupCode = String(parsed.ticketCode || parsed.code);
+      if (parsed.ticketCode || parsed.code || parsed.orderNumber) {
+        lookupCode = String(parsed.ticketCode || parsed.code || parsed.orderNumber);
       }
       if (parsed.sig) {
         scannedSig = String(parsed.sig);
       }
     } catch {
-      return res.status(400).json({ error: 'Invalid QR payload.' });
+      return res.status(400).json({ error: 'Malformed QR payload. Could not parse pass data.', validityStatus: 'INVALID' });
     }
   }
 
-  const found = idx.ticketsByCode.get(lookupCode.toLowerCase()) || idx.ticketsById.get(lookupCode);
+  let found = idx.ticketsByCode.get(lookupCode.toLowerCase()) || idx.ticketsById.get(lookupCode);
+
+  if (!found && !scannedSig) {
+    const normalizedLookup = lookupCode.toLowerCase();
+    const matchedOrder = (db.orders || []).find(
+      (o: any) =>
+        String(o.orderNumber || '').toLowerCase() === normalizedLookup ||
+        String(o.id || '') === lookupCode
+    );
+    if (matchedOrder) {
+      const issuedForOrder = (db.tickets || []).find((t: any) => t.orderId === matchedOrder.id);
+      if (issuedForOrder) {
+        found = issuedForOrder;
+      } else {
+        const holderUser = idx.usersById.get(matchedOrder.userId);
+        const evt = idx.eventsById.get(matchedOrder.eventId);
+        const previewStatus = matchedOrder.status === 'pending' ? 'PENDING' : 'INVALID';
+        const previewPass = {
+          id: matchedOrder.id,
+          ticketCode: matchedOrder.orderNumber || matchedOrder.id,
+          qrPayload: '',
+          orderId: matchedOrder.id,
+          orderNumber: matchedOrder.orderNumber,
+          eventId: matchedOrder.eventId,
+          eventTitle: matchedOrder.eventTitle || evt?.title || 'Event Pass',
+          eventCategory: matchedOrder.eventCategory || evt?.category || 'General Admission',
+          eventDate: matchedOrder.eventDate || evt?.date || '',
+          eventEndDate: matchedOrder.eventEndDate || evt?.endDate || '',
+          eventTime: matchedOrder.eventTime || evt?.time || '',
+          eventEndTime: matchedOrder.eventEndTime || evt?.endTime || '',
+          eventVenue: matchedOrder.eventVenue || evt?.venue || '',
+          eventCity: matchedOrder.eventCity || evt?.city || '',
+          organizerName: evt?.organizerName || 'TEAM DYNAMIC',
+          eventPosterUrl: matchedOrder.eventPosterUrl || evt?.posterUrl || '',
+          userId: matchedOrder.userId,
+          holderName: holderUser?.fullName || matchedOrder.userName || 'Guest',
+          holderAvatar: holderUser?.avatar || '',
+          holderPhone: matchedOrder.userPhone || matchedOrder.payerPhone || '',
+          quantity: Math.max(1, Number(matchedOrder.quantity || 1)),
+          checkedInCount: 0,
+          checkInHistory: [],
+          unitPrice: matchedOrder.unitPrice || 0,
+          totalPrice: matchedOrder.totalAmount || 0,
+          currency: matchedOrder.currency || 'ETB',
+          paymentStatus: matchedOrder.status,
+          status: 'valid',
+          issuedAt: matchedOrder.createdAt,
+        };
+        const admissionSummary = buildAdmissionSummary(previewPass);
+        const reason =
+          previewStatus === 'PENDING'
+            ? 'Payment verification is pending admin approval. Admission cannot be granted yet.'
+            : 'Payment submission was rejected. This booking reference is invalid for entry.';
+        if (req.body?.markUsed) {
+          return res.status(409).json({
+            error: reason,
+            ticket: sanitizeTicketForGate(previewPass),
+            validityStatus: previewStatus,
+            order: sanitizeOrderForGate(matchedOrder),
+            admissionSummary,
+            isOrderPreview: true,
+            reason,
+          });
+        }
+        return res.json({
+          ticket: sanitizeTicketForGate(previewPass),
+          validityStatus: previewStatus,
+          order: sanitizeOrderForGate(matchedOrder),
+          admissionSummary,
+          isOrderPreview: true,
+          reason,
+        });
+      }
+    }
+  }
+
   if (!found) {
-    return res.status(404).json({ error: 'No ticket found matching that code.' });
+    return res.status(404).json({
+      error: 'No ticket or booking reference found matching that QR code or ID.',
+      validityStatus: 'INVALID',
+    });
   }
 
   if (scannedSig) {
@@ -3607,7 +5164,10 @@ app.post('/api/admin/tickets/verify', requireAuth, requireAdmin, async (req, res
     const a = Buffer.from(scannedSig, 'utf8');
     const b = Buffer.from(expectedSig, 'utf8');
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-      return res.status(403).json({ error: 'QR cryptographic signature mismatch. Pass may be tampered or forged.' });
+      return res.status(403).json({
+        error: 'QR cryptographic signature mismatch. Pass may be tampered or forged.',
+        validityStatus: 'INVALID',
+      });
     }
   }
 
@@ -3620,16 +5180,45 @@ app.post('/api/admin/tickets/verify', requireAuth, requireAdmin, async (req, res
   const evt = idx.eventsById.get(found.eventId);
   if (evt && !found.eventCategory) found.eventCategory = evt.category;
 
+  const currentValidity = computeTicketValidityStatus(found, associatedOrder);
+
   if (req.body?.markUsed) {
     const result = await withEntityLock(`ticket:${found.id}`, () => {
-      if (found.status === 'cancelled') {
+      const latestValidity = computeTicketValidityStatus(found, associatedOrder);
+      const summary = buildAdmissionSummary(found);
+      if (found.status === 'cancelled' || latestValidity === 'CANCELLED') {
         return {
           status: 409,
           body: {
             error: `Ticket ${found.ticketCode} is CANCELLED and cannot be checked in.`,
-            ticket: found,
-            validityStatus: computeTicketValidityStatus(found, associatedOrder),
-            order: associatedOrder,
+            ticket: sanitizeTicketForGate(found),
+            validityStatus: 'CANCELLED',
+            order: sanitizeOrderForGate(associatedOrder),
+            admissionSummary: summary,
+          },
+        };
+      }
+      if (latestValidity === 'PENDING') {
+        return {
+          status: 409,
+          body: {
+            error: `Ticket ${found.ticketCode} payment is PENDING approval and cannot be admitted yet.`,
+            ticket: sanitizeTicketForGate(found),
+            validityStatus: 'PENDING',
+            order: sanitizeOrderForGate(associatedOrder),
+            admissionSummary: summary,
+          },
+        };
+      }
+      if (latestValidity === 'INVALID') {
+        return {
+          status: 409,
+          body: {
+            error: `Ticket ${found.ticketCode} is INVALID and cannot be admitted.`,
+            ticket: sanitizeTicketForGate(found),
+            validityStatus: 'INVALID',
+            order: sanitizeOrderForGate(associatedOrder),
+            admissionSummary: summary,
           },
         };
       }
@@ -3641,9 +5230,10 @@ app.post('/api/admin/tickets/verify', requireAuth, requireAdmin, async (req, res
           status: 409,
           body: {
             error: `Ticket ${found.ticketCode} has already been fully checked in (${alreadyIn}/${qty}).`,
-            ticket: found,
+            ticket: sanitizeTicketForGate(found),
             validityStatus: computeTicketValidityStatus(found, associatedOrder),
-            order: associatedOrder,
+            order: sanitizeOrderForGate(associatedOrder),
+            admissionSummary: summary,
           },
         };
       }
@@ -3672,15 +5262,17 @@ app.post('/api/admin/tickets/verify', requireAuth, requireAdmin, async (req, res
       );
       saveDatabaseSync();
 
+      const updatedValidity = computeTicketValidityStatus(found, associatedOrder);
       broadcastToUser(found.userId, { type: 'ticket:updated', ticket: found });
-      broadcastToAdmins({ type: 'ticket:updated', ticket: found });
+      broadcastToAdmins({ type: 'ticket:updated', ticket: sanitizeTicketForGate(found) });
       scheduleAdminOverviewBroadcast();
       return {
         status: 200,
         body: {
-          ticket: found,
-          validityStatus: computeTicketValidityStatus(found, associatedOrder),
-          order: associatedOrder,
+          ticket: sanitizeTicketForGate(found),
+          validityStatus: updatedValidity,
+          order: sanitizeOrderForGate(associatedOrder),
+          admissionSummary: buildAdmissionSummary(found),
         },
       };
     });
@@ -3688,19 +5280,28 @@ app.post('/api/admin/tickets/verify', requireAuth, requireAdmin, async (req, res
   }
 
   res.json({
-    ticket: found,
-    validityStatus: computeTicketValidityStatus(found, associatedOrder),
-    order: associatedOrder,
+    ticket: sanitizeTicketForGate(found),
+    validityStatus: currentValidity,
+    order: sanitizeOrderForGate(associatedOrder),
+    admissionSummary: buildAdmissionSummary(found),
   });
 });
 
-app.post('/api/admin/tickets/:id/checkin', requireAuth, requireAdmin, async (req, res) => {
+app.post('/api/admin/tickets/:id/checkin', requireAuth, requirePermission(['tickets.checkin', 'tickets.manage']), async (req, res) => {
   const admin = (req as any).user as StoredUser;
   const result = await withEntityLock(`ticket:${req.params.id}`, () => {
     const ticket = idx.ticketsById.get(req.params.id);
     if (!ticket) return { status: 404, body: { error: 'Ticket not found.' } };
-    if (ticket.status === 'cancelled') {
+    const associatedOrder = idx.ordersById.get(ticket.orderId) || null;
+    const latestValidity = computeTicketValidityStatus(ticket, associatedOrder);
+    if (ticket.status === 'cancelled' || latestValidity === 'CANCELLED') {
       return { status: 409, body: { error: 'Ticket is CANCELLED and cannot be checked in.' } };
+    }
+    if (latestValidity === 'PENDING') {
+      return { status: 409, body: { error: 'Payment for this ticket is still PENDING approval.' } };
+    }
+    if (latestValidity === 'INVALID') {
+      return { status: 409, body: { error: 'Ticket is INVALID and cannot be checked in.' } };
     }
 
     const qty = Math.max(1, Number(ticket.quantity || 1));
@@ -3740,23 +5341,183 @@ app.post('/api/admin/tickets/:id/checkin', requireAuth, requireAdmin, async (req
     );
     saveDatabaseSync();
 
-    const associatedOrder = idx.ordersById.get(ticket.orderId) || null;
+    const updatedValidity = computeTicketValidityStatus(ticket, associatedOrder);
     broadcastToUser(ticket.userId, { type: 'ticket:updated', ticket });
-    broadcastToAdmins({ type: 'ticket:updated', ticket });
+    broadcastToAdmins({ type: 'ticket:updated', ticket: sanitizeTicketForGate(ticket) });
     scheduleAdminOverviewBroadcast();
     return {
       status: 200,
       body: {
-        ticket,
-        validityStatus: computeTicketValidityStatus(ticket, associatedOrder),
-        order: associatedOrder,
+        ticket: sanitizeTicketForGate(ticket),
+        validityStatus: updatedValidity,
+        order: sanitizeOrderForGate(associatedOrder),
+        admissionSummary: buildAdmissionSummary(ticket),
       },
     };
   });
   res.status(result.status).json(result.body);
 });
 
-app.post('/api/admin/tickets/:id/cancel', requireAuth, requireAdmin, async (req, res) => {
+app.post('/api/admin/tickets/issue', requireAuth, requirePermission('tickets.manage'), async (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const { eventId, userId, holderName, holderEmail, holderPhone, quantity, note } = req.body || {};
+  const evt = idx.eventsById.get(String(eventId || ''));
+  if (!evt) return res.status(404).json({ error: 'Selected event not found.' });
+  if (evt.status === 'cancelled') {
+    return res.status(409).json({ error: 'Cannot issue tickets for a cancelled event.' });
+  }
+  const trimmedUserId = String(userId || '').trim();
+  const holder = trimmedUserId ? idx.usersById.get(trimmedUserId) : undefined;
+  if (trimmedUserId && !holder) {
+    return res.status(404).json({ error: 'Recipient member account not found.' });
+  }
+  const resolvedHolderName = holder ? holder.fullName : String(holderName || '').trim().slice(0, 120);
+  if (!resolvedHolderName) {
+    return res.status(400).json({ error: 'Please select a member account or provide a guest full name.' });
+  }
+  const resolvedUserId = holder ? holder.id : `guest-${crypto.randomBytes(4).toString('hex')}`;
+  const resolvedPhone = holder ? holder.phone : String(holderPhone || '').trim().slice(0, 40);
+  const resolvedEmail = holder ? holder.email : String(holderEmail || '').trim().slice(0, 160);
+  const qty = Math.max(1, Math.min(50, Math.floor(Number(quantity || 1))));
+
+  const result = await withEntityLock(`event:${evt.id}`, () => {
+    const remaining = Math.max(0, Number(evt.totalTickets || 0) - Number(evt.soldTickets || 0) - Number(evt.pendingTickets || 0));
+    if (qty > remaining) {
+      return { status: 409, body: { error: `Only ${remaining} pass(es) remain available on this event.` } };
+    }
+    const nowIso = new Date().toISOString();
+    const orderId = 'ord-comp-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex');
+    const orderNumber = `COMP-${new Date().getFullYear()}-${crypto.randomInt(10000, 99999)}`;
+    const ticketId = 'tkt-' + Date.now() + '-' + crypto.randomBytes(4).toString('hex');
+    const ticketCode = `DYN-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+
+    const ticket: any = {
+      id: ticketId,
+      ticketCode,
+      qrPayload: '',
+      orderId,
+      orderNumber,
+      eventId: evt.id,
+      eventTitle: evt.title,
+      eventCategory: evt.category || 'General',
+      eventDate: evt.date,
+      eventEndDate: evt.endDate || evt.date,
+      eventTime: evt.time,
+      eventEndTime: evt.endTime || '22:00',
+      eventVenue: evt.venue,
+      eventCity: evt.city || 'Addis Ababa',
+      organizerName: evt.organizerName || 'TEAM DYNAMIC',
+      eventPosterUrl: evt.posterUrl,
+      userId: resolvedUserId,
+      holderName: resolvedHolderName,
+      holderAvatar: holder?.avatar || '',
+      holderPhone: resolvedPhone,
+      holderEmail: resolvedEmail || undefined,
+      quantity: qty,
+      checkedInCount: 0,
+      checkInHistory: [],
+      unitPrice: 0,
+      totalPrice: 0,
+      currency: evt.currency || db.platformSettings.currency || 'ETB',
+      paymentStatus: 'approved',
+      status: 'valid',
+      sponsors: resolveSponsorsForTicket(evt.id, evt.category),
+      issuedAt: nowIso,
+    };
+    ticket.qrPayload = buildTicketQrPayload(ticket);
+    evt.soldTickets = Number(evt.soldTickets || 0) + qty;
+    evt.updatedAt = nowIso;
+
+    db.tickets.unshift(ticket);
+    idx.ticketsById.set(ticket.id, ticket);
+    idx.ticketsByCode.set(ticket.ticketCode.toLowerCase(), ticket);
+
+    if (holder) {
+      createUserNotification(
+        holder.id,
+        `Complimentary Pass Issued: ${evt.title}`,
+        `${admin.fullName} issued you a complimentary ${qty}-guest pass (${ticket.ticketCode}) for ${evt.title}.${note ? ` Note: ${String(note).slice(0, 120)}` : ''}`,
+        'ticket',
+        ticket.id
+      );
+      broadcastToUser(holder.id, { type: 'tickets:issued', tickets: [ticket] });
+    }
+    const recipientLabel = holder ? `@${holder.username}` : `${resolvedHolderName} (Guest)`;
+    logActivity(
+      admin.id,
+      admin.fullName,
+      'TICKET_ISSUED_MANUAL',
+      'ticket',
+      ticket.id,
+      `Issued complimentary ${qty}x pass ${ticket.ticketCode} for ${evt.title} to ${recipientLabel}.${note ? ` Note: ${String(note).slice(0, 120)}` : ''}`,
+      { updatedValues: { ticketCode: ticket.ticketCode, eventId: evt.id, quantity: qty, recipient: recipientLabel } }
+    );
+    saveDatabaseSync();
+    broadcastToAdmins({ type: 'tickets:issued', tickets: [sanitizeTicketForGate(ticket)] });
+    broadcastEventChange('updated', evt);
+    scheduleAdminOverviewBroadcast();
+    return { status: 201, body: { ticket: sanitizeTicketForGate(ticket) } };
+  });
+  res.status(result.status).json(result.body);
+});
+
+app.post('/api/admin/tickets/:id/transfer', requireAuth, requirePermission('tickets.manage'), async (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const targetUserId = String(req.body?.targetUserId || '').trim();
+  const recipient = idx.usersById.get(targetUserId);
+  if (!recipient) return res.status(404).json({ error: 'Target recipient member not found.' });
+
+  const result = await withEntityLock(`ticket:${req.params.id}`, () => {
+    const ticket = idx.ticketsById.get(req.params.id);
+    if (!ticket) return { status: 404, body: { error: 'Ticket not found.' } };
+    if (ticket.status === 'cancelled') {
+      return { status: 409, body: { error: 'Cancelled tickets cannot be transferred.' } };
+    }
+    const previousUserId = ticket.userId;
+    const previousName = ticket.holderName;
+    if (previousUserId === recipient.id) {
+      return { status: 400, body: { error: 'Ticket already belongs to that member.' } };
+    }
+
+    ticket.userId = recipient.id;
+    ticket.holderName = recipient.fullName;
+    ticket.holderAvatar = recipient.avatar || '';
+    ticket.holderPhone = recipient.phone;
+    ticket.qrPayload = buildTicketQrPayload(ticket);
+
+    createUserNotification(
+      recipient.id,
+      `Pass Transferred To You: ${ticket.ticketCode}`,
+      `Ticket pass ${ticket.ticketCode} for ${ticket.eventTitle} was transferred to your account.`,
+      'ticket',
+      ticket.id
+    );
+    createUserNotification(
+      previousUserId,
+      `Pass Transferred: ${ticket.ticketCode}`,
+      `Your ticket pass ${ticket.ticketCode} for ${ticket.eventTitle} was transferred to ${recipient.fullName}.`,
+      'ticket',
+      ticket.id
+    );
+    logActivity(
+      admin.id,
+      admin.fullName,
+      'TICKET_TRANSFERRED',
+      'ticket',
+      ticket.id,
+      `Transferred ${ticket.ticketCode} from ${previousName} to ${recipient.fullName}.`,
+      { previousValues: { userId: previousUserId, holderName: previousName }, updatedValues: { userId: recipient.id, holderName: recipient.fullName } }
+    );
+    saveDatabaseSync();
+    broadcastToUser(previousUserId, { type: 'ticket:updated', ticket });
+    broadcastToUser(recipient.id, { type: 'tickets:issued', tickets: [ticket] });
+    broadcastToAdmins({ type: 'ticket:updated', ticket: sanitizeTicketForGate(ticket) });
+    return { status: 200, body: { ticket: sanitizeTicketForGate(ticket) } };
+  });
+  res.status(result.status).json(result.body);
+});
+
+app.post('/api/admin/tickets/:id/cancel', requireAuth, requirePermission('tickets.manage'), async (req, res) => {
   const admin = (req as any).user as StoredUser;
   const reason = String(req.body?.reason || 'Cancelled by administrator').trim().slice(0, 300);
   const result = await withEntityLock(`ticket:${req.params.id}`, () => {
@@ -3808,12 +5569,12 @@ app.post('/api/admin/tickets/:id/cancel', requireAuth, requireAdmin, async (req,
 });
 
 // Admin Event Categories CRUD (Real-time sync, preserves historical events on deletion)
-app.get('/api/admin/categories', requireAuth, requireAdmin, (_req, res) => {
+app.get('/api/admin/categories', requireAuth, requirePermission(['events.view', 'events.manage', 'settings.view']), (_req, res) => {
   const categories = [...(db.categories || [])].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
   res.json({ categories });
 });
 
-app.post('/api/admin/categories', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/categories', requireAuth, requirePermission(['events.manage', 'settings.manage']), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const name = String(req.body?.name || '').trim().slice(0, 60);
   if (!name) return res.status(400).json({ error: 'Category name is required.' });
@@ -3832,20 +5593,23 @@ app.post('/api/admin/categories', requireAuth, requireAdmin, (req, res) => {
     updatedAt: nowIso,
   };
   db.categories.push(category);
-  logActivity(admin.id, admin.fullName, 'CATEGORY_ADDED', 'category', category.id, `Added category "${category.name}".`);
+  logActivity(admin.id, admin.fullName, 'CATEGORY_ADDED', 'category', category.id, `Added category "${category.name}".`, {
+    updatedValues: { name: category.name, isActive: category.isActive },
+  });
   saveDatabaseSync();
   const sorted = [...db.categories].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
-  broadcastPacket({ type: 'categories:updated', categories: sorted.filter((c) => c.isActive) }, (c) => c.role !== 'admin');
+  broadcastPacket({ type: 'categories:updated', categories: sorted.filter((c) => c.isActive) }, (c) => !c.canAdminPortal);
   broadcastToAdmins({ type: 'categories:updated', categories: sorted });
   res.status(201).json({ category, categories: sorted });
 });
 
-app.put('/api/admin/categories/:id', requireAuth, requireAdmin, (req, res) => {
+app.put('/api/admin/categories/:id', requireAuth, requirePermission(['events.manage', 'settings.manage']), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const cat = (db.categories || []).find((c) => c.id === req.params.id);
   if (!cat) return res.status(404).json({ error: 'Category not found.' });
 
   const oldName = cat.name;
+  const prevSnap = { name: cat.name, isActive: cat.isActive, sortOrder: cat.sortOrder };
   if (req.body?.name !== undefined) {
     const nextName = String(req.body.name || '').trim().slice(0, 60);
     if (!nextName) return res.status(400).json({ error: 'Category name cannot be empty.' });
@@ -3868,33 +5632,38 @@ app.put('/api/admin/categories/:id', requireAuth, requireAdmin, (req, res) => {
   if (req.body?.sortOrder !== undefined) cat.sortOrder = Number(req.body.sortOrder);
   cat.updatedAt = new Date().toISOString();
 
-  logActivity(admin.id, admin.fullName, 'CATEGORY_UPDATED', 'category', cat.id, `Updated category "${cat.name}".`);
+  logActivity(admin.id, admin.fullName, 'CATEGORY_UPDATED', 'category', cat.id, `Updated category "${cat.name}".`, {
+    previousValues: prevSnap,
+    updatedValues: { name: cat.name, isActive: cat.isActive, sortOrder: cat.sortOrder },
+  });
   saveDatabaseSync();
   const sorted = [...db.categories].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
-  broadcastPacket({ type: 'categories:updated', categories: sorted.filter((c) => c.isActive) }, (c) => c.role !== 'admin');
+  broadcastPacket({ type: 'categories:updated', categories: sorted.filter((c) => c.isActive) }, (c) => !c.canAdminPortal);
   broadcastToAdmins({ type: 'categories:updated', categories: sorted });
   res.json({ category: cat, categories: sorted });
 });
 
-app.delete('/api/admin/categories/:id', requireAuth, requireAdmin, (req, res) => {
+app.delete('/api/admin/categories/:id', requireAuth, requirePermission(['events.manage', 'settings.manage']), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const idxCat = (db.categories || []).findIndex((c) => c.id === req.params.id);
   if (idxCat === -1) return res.status(404).json({ error: 'Category not found.' });
   const [removed] = db.categories.splice(idxCat, 1);
-  logActivity(admin.id, admin.fullName, 'CATEGORY_DELETED', 'category', removed.id, `Deleted category "${removed.name}" (existing events preserved).`);
+  logActivity(admin.id, admin.fullName, 'CATEGORY_DELETED', 'category', removed.id, `Deleted category "${removed.name}" (existing events preserved).`, {
+    previousValues: { name: removed.name },
+  });
   saveDatabaseSync();
   const sorted = [...db.categories].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
-  broadcastPacket({ type: 'categories:updated', categories: sorted.filter((c) => c.isActive) }, (c) => c.role !== 'admin');
+  broadcastPacket({ type: 'categories:updated', categories: sorted.filter((c) => c.isActive) }, (c) => !c.canAdminPortal);
   broadcastToAdmins({ type: 'categories:updated', categories: sorted });
   res.json({ success: true, categories: sorted });
 });
 
 // Admin Event Audiences CRUD ("Who Is The Event For")
-app.get('/api/admin/audiences', requireAuth, requireAdmin, (_req, res) => {
+app.get('/api/admin/audiences', requireAuth, requirePermission(['events.view', 'events.manage', 'settings.view']), (_req, res) => {
   res.json({ audiences: [...(db.audiences || [])] });
 });
 
-app.post('/api/admin/audiences', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/audiences', requireAuth, requirePermission(['events.manage', 'settings.manage']), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const name = String(req.body?.name || '').trim().slice(0, 120);
   if (!name) return res.status(400).json({ error: 'Audience label is required.' });
@@ -3906,6 +5675,7 @@ app.post('/api/admin/audiences', requireAuth, requireAdmin, (req, res) => {
   const audience = {
     id: 'aud-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
     name,
+    description: req.body?.description ? String(req.body.description).trim().slice(0, 200) : '',
     isActive: req.body?.isActive !== false,
     createdAt: nowIso,
     updatedAt: nowIso,
@@ -3913,12 +5683,12 @@ app.post('/api/admin/audiences', requireAuth, requireAdmin, (req, res) => {
   db.audiences.push(audience);
   logActivity(admin.id, admin.fullName, 'AUDIENCE_ADDED', 'audience', audience.id, `Added target audience "${audience.name}".`);
   saveDatabaseSync();
-  broadcastPacket({ type: 'audiences:updated', audiences: db.audiences.filter((a) => a.isActive) }, (c) => c.role !== 'admin');
+  broadcastPacket({ type: 'audiences:updated', audiences: db.audiences.filter((a) => a.isActive) }, (c) => !c.canAdminPortal);
   broadcastToAdmins({ type: 'audiences:updated', audiences: [...db.audiences] });
   res.status(201).json({ audience, audiences: [...db.audiences] });
 });
 
-app.put('/api/admin/audiences/:id', requireAuth, requireAdmin, (req, res) => {
+app.put('/api/admin/audiences/:id', requireAuth, requirePermission(['events.manage', 'settings.manage']), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const aud = (db.audiences || []).find((a) => a.id === req.params.id);
   if (!aud) return res.status(404).json({ error: 'Audience not found.' });
@@ -3927,36 +5697,37 @@ app.put('/api/admin/audiences/:id', requireAuth, requireAdmin, (req, res) => {
     if (!nextName) return res.status(400).json({ error: 'Audience label cannot be empty.' });
     aud.name = nextName;
   }
+  if (req.body?.description !== undefined) aud.description = String(req.body.description || '').trim().slice(0, 200);
   if (req.body?.isActive !== undefined) aud.isActive = Boolean(req.body.isActive);
   aud.updatedAt = new Date().toISOString();
   logActivity(admin.id, admin.fullName, 'AUDIENCE_UPDATED', 'audience', aud.id, `Updated target audience "${aud.name}".`);
   saveDatabaseSync();
-  broadcastPacket({ type: 'audiences:updated', audiences: db.audiences.filter((a) => a.isActive) }, (c) => c.role !== 'admin');
+  broadcastPacket({ type: 'audiences:updated', audiences: db.audiences.filter((a) => a.isActive) }, (c) => !c.canAdminPortal);
   broadcastToAdmins({ type: 'audiences:updated', audiences: [...db.audiences] });
   res.json({ audience: aud, audiences: [...db.audiences] });
 });
 
-app.delete('/api/admin/audiences/:id', requireAuth, requireAdmin, (req, res) => {
+app.delete('/api/admin/audiences/:id', requireAuth, requirePermission(['events.manage', 'settings.manage']), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const idxAud = (db.audiences || []).findIndex((a) => a.id === req.params.id);
   if (idxAud === -1) return res.status(404).json({ error: 'Audience not found.' });
   const [removed] = db.audiences.splice(idxAud, 1);
   logActivity(admin.id, admin.fullName, 'AUDIENCE_DELETED', 'audience', removed.id, `Deleted target audience "${removed.name}".`);
   saveDatabaseSync();
-  broadcastPacket({ type: 'audiences:updated', audiences: db.audiences.filter((a) => a.isActive) }, (c) => c.role !== 'admin');
+  broadcastPacket({ type: 'audiences:updated', audiences: db.audiences.filter((a) => a.isActive) }, (c) => !c.canAdminPortal);
   broadcastToAdmins({ type: 'audiences:updated', audiences: [...db.audiences] });
   res.json({ success: true, audiences: [...db.audiences] });
 });
 
 // Admin-Approved Password Recovery Controls
-app.get('/api/admin/password-recoveries', requireAuth, requireAdmin, (_req, res) => {
+app.get('/api/admin/password-recoveries', requireAuth, requirePermission('users.view'), (_req, res) => {
   const requests = [...(db.passwordRecoveryRequests || [])]
     .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))
     .map(cleanRecoveryRequest);
   res.json({ requests });
 });
 
-app.post('/api/admin/password-recoveries/:id/approve', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/password-recoveries/:id/approve', requireAuth, requirePermission('users.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const reqRecord = (db.passwordRecoveryRequests || []).find((r) => r.id === req.params.id);
   if (!reqRecord) return res.status(404).json({ error: 'Password recovery request not found.' });
@@ -3978,14 +5749,15 @@ app.post('/api/admin/password-recoveries/:id/approve', requireAuth, requireAdmin
     'PASSWORD_RECOVERY_APPROVED',
     'user',
     reqRecord.userId,
-    `Approved password recovery for ${reqRecord.userName} (@${reqRecord.userUsername}).`
+    `Approved password recovery for ${reqRecord.userName} (@${reqRecord.userUsername}).`,
+    { previousValues: { status: 'pending' }, updatedValues: { status: 'approved', reviewNote: reqRecord.reviewNote } }
   );
   saveDatabaseSync();
   broadcastToAdmins({ type: 'password_recovery:updated', request: cleanRecoveryRequest(reqRecord) });
   res.json({ request: cleanRecoveryRequest(reqRecord), approvalCode });
 });
 
-app.post('/api/admin/password-recoveries/:id/reject', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/password-recoveries/:id/reject', requireAuth, requirePermission('users.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const reqRecord = (db.passwordRecoveryRequests || []).find((r) => r.id === req.params.id);
   if (!reqRecord) return res.status(404).json({ error: 'Password recovery request not found.' });
@@ -4006,7 +5778,8 @@ app.post('/api/admin/password-recoveries/:id/reject', requireAuth, requireAdmin,
     'PASSWORD_RECOVERY_REJECTED',
     'user',
     reqRecord.userId,
-    `Rejected password recovery for ${reqRecord.userName} (@${reqRecord.userUsername}).`
+    `Rejected password recovery for ${reqRecord.userName} (@${reqRecord.userUsername}).`,
+    { previousValues: { status: 'pending' }, updatedValues: { status: 'rejected', reviewNote: reqRecord.reviewNote } }
   );
   saveDatabaseSync();
   broadcastToAdmins({ type: 'password_recovery:updated', request: cleanRecoveryRequest(reqRecord) });
@@ -4014,12 +5787,12 @@ app.post('/api/admin/password-recoveries/:id/reject', requireAuth, requireAdmin,
 });
 
 // Admin Payment Methods Settings (Dynamic CRUD + Reorder)
-app.get('/api/admin/payment-methods', requireAuth, requireAdmin, (_req, res) => {
+app.get('/api/admin/payment-methods', requireAuth, requirePermission(['payments.view', 'payment_settings.manage']), (_req, res) => {
   const methods = [...db.paymentMethods].sort((a, b) => a.sortOrder - b.sortOrder);
   res.json({ paymentMethods: methods });
 });
 
-app.post('/api/admin/payment-methods', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/payment-methods', requireAuth, requirePermission('payment_settings.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const body = req.body || {};
   const name = String(body.name || '').trim();
@@ -4054,19 +5827,22 @@ app.post('/api/admin/payment-methods', requireAuth, requireAdmin, (req, res) => 
     updatedAt: nowIso,
   };
   db.paymentMethods.push(method);
-  logActivity(admin.id, admin.fullName, 'PAYMENT_METHOD_ADDED', 'paymentMethod', method.id, `Added payment method "${method.name}".`);
+  logActivity(admin.id, admin.fullName, 'PAYMENT_METHOD_ADDED', 'paymentMethod', method.id, `Added payment method "${method.name}".`, {
+    updatedValues: { name: method.name, accountName: method.accountName, isActive: method.isActive },
+  });
   saveDatabaseSync();
   const activePaymentMethods = db.paymentMethods.filter((m) => m.isActive).sort((a, b) => a.sortOrder - b.sortOrder);
-  broadcastPacket({ type: 'payment_methods:updated', paymentMethods: activePaymentMethods }, (c) => c.role !== 'admin');
+  broadcastPacket({ type: 'payment_methods:updated', paymentMethods: activePaymentMethods }, (c) => !c.canAdminPortal);
   broadcastToAdmins({ type: 'payment_methods:updated', paymentMethods: [...db.paymentMethods].sort((a, b) => a.sortOrder - b.sortOrder) });
   res.status(201).json({ paymentMethod: method });
 });
 
-app.put('/api/admin/payment-methods/:id', requireAuth, requireAdmin, (req, res) => {
+app.put('/api/admin/payment-methods/:id', requireAuth, requirePermission('payment_settings.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const method = db.paymentMethods.find((m) => m.id === req.params.id);
   if (!method) return res.status(404).json({ error: 'Payment method not found.' });
 
+  const prevSnap = { name: method.name, accountNumber: method.accountNumber, isActive: method.isActive };
   const body = req.body || {};
   if (body.name !== undefined) method.name = String(body.name).trim();
   if (body.providerType !== undefined) method.providerType = body.providerType;
@@ -4090,15 +5866,18 @@ app.put('/api/admin/payment-methods/:id', requireAuth, requireAdmin, (req, res) 
   if (body.sortOrder !== undefined) method.sortOrder = Number(body.sortOrder);
   method.updatedAt = new Date().toISOString();
 
-  logActivity(admin.id, admin.fullName, 'PAYMENT_METHOD_UPDATED', 'paymentMethod', method.id, `Updated "${method.name}".`);
+  logActivity(admin.id, admin.fullName, 'PAYMENT_METHOD_UPDATED', 'paymentMethod', method.id, `Updated "${method.name}".`, {
+    previousValues: prevSnap,
+    updatedValues: { name: method.name, accountNumber: method.accountNumber, isActive: method.isActive },
+  });
   saveDatabaseSync();
   const activePaymentMethods = db.paymentMethods.filter((m) => m.isActive).sort((a, b) => a.sortOrder - b.sortOrder);
-  broadcastPacket({ type: 'payment_methods:updated', paymentMethods: activePaymentMethods }, (c) => c.role !== 'admin');
+  broadcastPacket({ type: 'payment_methods:updated', paymentMethods: activePaymentMethods }, (c) => !c.canAdminPortal);
   broadcastToAdmins({ type: 'payment_methods:updated', paymentMethods: [...db.paymentMethods].sort((a, b) => a.sortOrder - b.sortOrder) });
   res.json({ paymentMethod: method });
 });
 
-app.post('/api/admin/payment-methods/reorder', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/payment-methods/reorder', requireAuth, requirePermission('payment_settings.manage'), (req, res) => {
   const orderedIds: string[] = Array.isArray(req.body?.orderedIds) ? req.body.orderedIds : [];
   orderedIds.forEach((id, i) => {
     const m = db.paymentMethods.find((item) => item.id === id);
@@ -4106,30 +5885,42 @@ app.post('/api/admin/payment-methods/reorder', requireAuth, requireAdmin, (req, 
   });
   saveDatabaseSync();
   const sorted = [...db.paymentMethods].sort((a, b) => a.sortOrder - b.sortOrder);
-  broadcastPacket({ type: 'payment_methods:updated', paymentMethods: sorted.filter((m) => m.isActive) }, (c) => c.role !== 'admin');
+  broadcastPacket({ type: 'payment_methods:updated', paymentMethods: sorted.filter((m) => m.isActive) }, (c) => !c.canAdminPortal);
   broadcastToAdmins({ type: 'payment_methods:updated', paymentMethods: sorted });
   res.json({ paymentMethods: sorted });
 });
 
-app.delete('/api/admin/payment-methods/:id', requireAuth, requireAdmin, (req, res) => {
+app.delete('/api/admin/payment-methods/:id', requireAuth, requirePermission('payment_settings.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const i = db.paymentMethods.findIndex((m) => m.id === req.params.id);
   if (i === -1) return res.status(404).json({ error: 'Payment method not found.' });
   const [removed] = db.paymentMethods.splice(i, 1);
-  logActivity(admin.id, admin.fullName, 'PAYMENT_METHOD_DELETED', 'paymentMethod', removed.id, `Deleted payment method "${removed.name}".`);
+  logActivity(admin.id, admin.fullName, 'PAYMENT_METHOD_DELETED', 'paymentMethod', removed.id, `Deleted payment method "${removed.name}".`, {
+    previousValues: { name: removed.name },
+  });
   saveDatabaseSync();
   const sorted = [...db.paymentMethods].sort((a, b) => a.sortOrder - b.sortOrder);
-  broadcastPacket({ type: 'payment_methods:updated', paymentMethods: sorted.filter((m) => m.isActive) }, (c) => c.role !== 'admin');
+  broadcastPacket({ type: 'payment_methods:updated', paymentMethods: sorted.filter((m) => m.isActive) }, (c) => !c.canAdminPortal);
   broadcastToAdmins({ type: 'payment_methods:updated', paymentMethods: sorted });
   res.json({ success: true });
 });
 
-// Admin User Management
-app.get('/api/admin/users', requireAuth, requireAdmin, (_req, res) => {
+// Admin User Management & RBAC Access Controls
+const VALID_ACCOUNT_STATUSES = new Set(['active', 'suspended', 'deactivated', 'restricted']);
+
+function countRemainingSuperAdmins(excludeUserId: string): number {
+  return db.users.filter((u) => {
+    if (u.id === excludeUserId) return false;
+    if (u.status !== 'active') return false;
+    return userHasPermission(u, '*');
+  }).length;
+}
+
+app.get('/api/admin/users', requireAuth, requirePermission(['users.view', 'security.view', 'notifications.view', 'tickets.manage']), (_req, res) => {
   res.json({ users: buildAdminUsersList() });
 });
 
-app.get('/api/admin/users/:id/history', requireAuth, requireAdmin, (req, res) => {
+app.get('/api/admin/users/:id/history', requireAuth, requirePermission('users.view'), (req, res) => {
   const user = db.users.find((u) => u.id === req.params.id);
   if (!user) return res.status(404).json({ error: 'User not found.' });
   res.json({
@@ -4140,9 +5931,67 @@ app.get('/api/admin/users/:id/history', requireAuth, requireAdmin, (req, res) =>
   });
 });
 
-app.post('/api/admin/admins', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/users/bulk', requireAuth, requirePermission('users.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
-  const { fullName, username, email, phone, password, confirmPassword } = req.body || {};
+  const userIds: string[] = Array.isArray(req.body?.userIds) ? req.body.userIds.map((x: unknown) => String(x)) : [];
+  const action = String(req.body?.action || '').trim();
+  if (userIds.length === 0 || !['activate', 'suspend', 'verify'].includes(action)) {
+    return res.status(400).json({ error: 'Provide userIds and action (activate, suspend, or verify).' });
+  }
+
+  let affected = 0;
+  for (const uid of userIds) {
+    const target = idx.usersById.get(uid);
+    if (!target) continue;
+    if (action === 'suspend') {
+      if (target.id === admin.id) continue;
+      if (userHasPermission(target, '*') && countRemainingSuperAdmins(target.id) < 1) continue;
+      target.status = 'suspended';
+      revokeAllUserSessions(target.id, { bumpVersion: true });
+      affected += 1;
+    } else if (action === 'activate') {
+      target.status = 'active';
+      affected += 1;
+    } else if (action === 'verify') {
+      target.isVerified = true;
+      target.emailVerified = true;
+      affected += 1;
+    }
+    const cleaned = cleanUser(target);
+    broadcastToUser(target.id, { type: 'user:updated', user: cleaned });
+    broadcastToAdmins({ type: 'user:updated', user: cleaned });
+  }
+
+  logActivity(admin.id, admin.fullName, 'USER_BULK_ACTION', 'user', userIds.join(','), `Applied "${action}" to ${affected} member account(s).`, {
+    updatedValues: { action, count: affected },
+  });
+  saveDatabaseSync();
+  scheduleAdminOverviewBroadcast();
+  res.json({ affected, users: buildAdminUsersList() });
+});
+
+app.put('/api/admin/users/:id/verify', requireAuth, requirePermission('users.manage'), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const target = idx.usersById.get(req.params.id);
+  if (!target) return res.status(404).json({ error: 'User not found.' });
+  const prev = Boolean(target.isVerified ?? target.emailVerified);
+  const next = req.body?.verified !== undefined ? Boolean(req.body.verified) : !prev;
+  target.isVerified = next;
+  target.emailVerified = next;
+  logActivity(admin.id, admin.fullName, 'USER_VERIFICATION_UPDATED', 'user', target.id, `${next ? 'Verified' : 'Unverified'} @${target.username}.`, {
+    previousValues: { isVerified: prev },
+    updatedValues: { isVerified: next },
+  });
+  saveDatabaseSync();
+  const cleaned = cleanUser(target);
+  broadcastToUser(target.id, { type: 'user:updated', user: cleaned });
+  broadcastToAdmins({ type: 'user:updated', user: cleaned });
+  res.json({ user: cleaned });
+});
+
+app.post('/api/admin/admins', requireAuth, requirePermission('security.manage'), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const { fullName, username, email, phone, password, confirmPassword, adminRole, customRoleGroupId } = req.body || {};
 
   const cleanFullName = String(fullName || '').trim();
   const cleanUsername = String(username || '').trim().replace(/^@/, '');
@@ -4176,6 +6025,9 @@ app.post('/api/admin/admins', requireAuth, requireAdmin, (req, res) => {
     return res.status(409).json({ error: 'This username is already taken.' });
   }
 
+  const chosenRole: AdminRoleId =
+    adminRole && String(adminRole) in ADMIN_ROLE_DEFINITIONS ? (String(adminRole) as AdminRoleId) : 'admin';
+
   const { salt, passwordHash } = hashPassword(rawPassword);
   const nowIso = new Date().toISOString();
   const newAdmin: StoredUser = {
@@ -4187,11 +6039,14 @@ app.post('/api/admin/admins', requireAuth, requireAdmin, (req, res) => {
     passwordHash,
     salt,
     role: 'admin',
+    adminRole: chosenRole,
+    customRoleGroupId: customRoleGroupId ? String(customRoleGroupId) : null,
     status: 'active',
     emailVerified: true,
     phoneVerified: true,
+    isVerified: true,
     avatar: '',
-    bio: 'Platform Administrator · DYNAMIC EVENTS',
+    bio: `${ADMIN_ROLE_DEFINITIONS[chosenRole].label} · DYNAMIC EVENTS`,
     city: 'Addis Ababa',
     preferences: { theme: 'dark', emailNotifications: true },
     createdAt: nowIso,
@@ -4200,19 +6055,61 @@ app.post('/api/admin/admins', requireAuth, requireAdmin, (req, res) => {
 
   db.users.push(newAdmin);
   indexUpsertUser(newAdmin);
-  logActivity(admin.id, admin.fullName, 'ADMIN_CREATED', 'user', newAdmin.id, `Created administrator @${newAdmin.username}.`);
+  logActivity(admin.id, admin.fullName, 'ADMIN_CREATED', 'user', newAdmin.id, `Created staff account @${newAdmin.username} (${chosenRole}).`, {
+    updatedValues: { username: newAdmin.username, adminRole: chosenRole },
+  });
+  recordSecurityAlert('info', 'role_change', 'Staff Account Provisioned', `${admin.fullName} created @${newAdmin.username} with role ${ADMIN_ROLE_DEFINITIONS[chosenRole].label}.`, {
+    targetUserId: newAdmin.id,
+    actorName: admin.fullName,
+  });
   saveDatabaseSync();
   broadcastToAdmins({ type: 'user:registered', user: cleanUser(newAdmin) });
   scheduleAdminOverviewBroadcast();
   res.status(201).json({ user: cleanUser(newAdmin) });
 });
 
-app.put('/api/admin/users/:id', requireAuth, requireAdmin, (req, res) => {
+app.put('/api/admin/users/:id', requireAuth, requirePermission('users.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const target = idx.usersById.get(req.params.id);
   if (!target) return res.status(404).json({ error: 'User not found.' });
 
-  const { fullName, username, email, phone, city, role, status, newPassword, confirmPassword } = req.body || {};
+  const {
+    fullName,
+    username,
+    email,
+    phone,
+    city,
+    role,
+    adminRole,
+    customRoleGroupId,
+    customPermissions,
+    status,
+    isVerified,
+    accountNotes,
+    twoFactorEnabled,
+    newPassword,
+    confirmPassword,
+  } = req.body || {};
+
+  const wantsPrivilegeChange =
+    role !== undefined ||
+    adminRole !== undefined ||
+    customRoleGroupId !== undefined ||
+    customPermissions !== undefined ||
+    twoFactorEnabled !== undefined;
+
+  if (wantsPrivilegeChange && !userHasPermission(admin, 'security.manage')) {
+    return res.status(403).json({ error: 'Permission denied: requires security.manage to alter roles or security overrides.' });
+  }
+
+  const prevSnap = {
+    fullName: target.fullName,
+    username: target.username,
+    role: target.role,
+    adminRole: target.adminRole || null,
+    status: target.status,
+    isVerified: Boolean(target.isVerified ?? target.emailVerified),
+  };
 
   if (fullName !== undefined) {
     const v = String(fullName).trim();
@@ -4246,45 +6143,58 @@ app.put('/api/admin/users/:id', requireAuth, requireAdmin, (req, res) => {
     if (v.replace(/\D/g, '').length < 9) return res.status(400).json({ error: 'Invalid phone number.' });
     target.phone = v;
   }
-  if (city !== undefined) {
-    target.city = String(city).trim().slice(0, 80);
+  if (city !== undefined) target.city = String(city).trim().slice(0, 80);
+  if (accountNotes !== undefined) target.accountNotes = String(accountNotes || '').trim().slice(0, 600);
+  if (isVerified !== undefined) {
+    target.isVerified = Boolean(isVerified);
+    target.emailVerified = Boolean(isVerified);
   }
-  if (role !== undefined) {
-    const nextRole = role === 'admin' ? 'admin' : 'user';
+  if (twoFactorEnabled !== undefined) target.twoFactorEnabled = Boolean(twoFactorEnabled);
+
+  if (role !== undefined || adminRole !== undefined) {
+    const nextRole = role === 'admin' || (adminRole && String(adminRole) in ADMIN_ROLE_DEFINITIONS) ? 'admin' : 'user';
     if (target.id === admin.id && nextRole !== 'admin') {
-      return res.status(400).json({ error: 'You cannot remove your own admin privileges.' });
+      return res.status(400).json({ error: 'You cannot remove your own admin portal access.' });
     }
-    if (target.role === 'admin' && nextRole !== 'admin') {
-      const remainingActiveAdmins = db.users.filter(
-        (u) => u.id !== target.id && u.role === 'admin' && u.status === 'active'
-      ).length;
-      if (remainingActiveAdmins < 1) {
-        return res.status(400).json({ error: 'At least one active administrator must remain on the platform.' });
-      }
+    const nextAdminRole: AdminRoleId | null =
+      nextRole === 'user'
+        ? null
+        : adminRole && String(adminRole) in ADMIN_ROLE_DEFINITIONS
+          ? (String(adminRole) as AdminRoleId)
+          : target.adminRole || 'admin';
+
+    const wasSuper = userHasPermission(target, '*');
+    const willBeSuper = nextRole === 'admin' && nextAdminRole === 'super_admin';
+    if (wasSuper && !willBeSuper && countRemainingSuperAdmins(target.id) < 1) {
+      return res.status(400).json({ error: 'At least one active Super Administrator must remain on the platform.' });
     }
     target.role = nextRole;
+    target.adminRole = nextAdminRole;
   }
+
+  if (customRoleGroupId !== undefined) {
+    target.customRoleGroupId = customRoleGroupId ? String(customRoleGroupId) : null;
+  }
+  if (Array.isArray(customPermissions)) {
+    target.customPermissions = customPermissions.map((p: unknown) => String(p) as AdminPermission);
+  }
+
   if (status !== undefined) {
-    const nextStatus = status === 'suspended' ? 'suspended' : 'active';
-    if (target.id === admin.id && nextStatus === 'suspended') {
-      return res.status(400).json({ error: 'You cannot suspend your own account.' });
+    const nextStatus = VALID_ACCOUNT_STATUSES.has(String(status)) ? (String(status) as StoredUser['status']) : 'active';
+    if (target.id === admin.id && (nextStatus === 'suspended' || nextStatus === 'deactivated')) {
+      return res.status(400).json({ error: 'You cannot suspend or deactivate your own account.' });
     }
-    if (target.role === 'admin' && nextStatus === 'suspended') {
-      const remainingActiveAdmins = db.users.filter(
-        (u) => u.id !== target.id && u.role === 'admin' && u.status === 'active'
-      ).length;
-      if (remainingActiveAdmins < 1) {
-        return res.status(400).json({ error: 'Cannot suspend the last active administrator.' });
+    if (userHasPermission(target, '*') && (nextStatus === 'suspended' || nextStatus === 'deactivated')) {
+      if (countRemainingSuperAdmins(target.id) < 1) {
+        return res.status(400).json({ error: 'Cannot suspend or deactivate the last active Super Administrator.' });
       }
     }
     target.status = nextStatus;
-    if (nextStatus === 'suspended') {
-      for (const s of db.sessions) {
-        if (s.userId === target.id) idx.sessionsByHash.delete(s.tokenHash);
-      }
-      db.sessions = db.sessions.filter((s) => s.userId !== target.id);
+    if (nextStatus === 'suspended' || nextStatus === 'deactivated') {
+      revokeAllUserSessions(target.id, { bumpVersion: true });
     }
   }
+
   if (newPassword !== undefined && String(newPassword).length > 0) {
     const pw = String(newPassword);
     const cpw = String(confirmPassword || '');
@@ -4294,12 +6204,18 @@ app.put('/api/admin/users/:id', requireAuth, requireAdmin, (req, res) => {
     target.salt = salt;
     target.passwordHash = passwordHash;
     target.passwordLastUpdatedAt = new Date().toISOString();
-    const currentTokenHash = (req as any).sessionTokenHash as string | undefined;
-    db.sessions = db.sessions.filter((s) => {
-      const keep = s.userId !== target.id || (target.id === admin.id && currentTokenHash && s.tokenHash === currentTokenHash);
-      if (!keep) idx.sessionsByHash.delete(s.tokenHash);
-      return keep;
-    });
+    const currentSessionId = (req as any).sessionId as string | undefined;
+    target.sessionVersion = (Number(target.sessionVersion) || 1) + 1;
+    if (target.id === admin.id && currentSessionId) {
+      revokeAllUserSessions(target.id, { keepSessionId: currentSessionId, bumpVersion: false });
+      const freshBundle = createSessionBundle(target.id, {
+        existingSessionId: currentSessionId,
+        userAgent: String(req.headers['user-agent'] || ''),
+      });
+      setSessionCookie(req, res, freshBundle.token, freshBundle.refreshToken, freshBundle.ttlMs);
+    } else {
+      revokeAllUserSessions(target.id, { bumpVersion: false });
+    }
   }
 
   for (const m of db.memories) {
@@ -4318,7 +6234,24 @@ app.put('/api/admin/users/:id', requireAuth, requireAdmin, (req, res) => {
     }
   }
 
-  logActivity(admin.id, admin.fullName, 'USER_UPDATED', 'user', target.id, `Updated account details for ${target.fullName}.`);
+  const nextSnap = {
+    fullName: target.fullName,
+    username: target.username,
+    role: target.role,
+    adminRole: target.adminRole || null,
+    status: target.status,
+    isVerified: Boolean(target.isVerified ?? target.emailVerified),
+  };
+  logActivity(admin.id, admin.fullName, 'USER_UPDATED', 'user', target.id, `Updated account details for ${target.fullName}.`, {
+    previousValues: prevSnap,
+    updatedValues: nextSnap,
+  });
+  if (wantsPrivilegeChange) {
+    recordSecurityAlert('warning', 'role_change', 'Privilege Update Applied', `${admin.fullName} updated access privileges for @${target.username} (${nextSnap.adminRole || nextSnap.role}).`, {
+      targetUserId: target.id,
+      actorName: admin.fullName,
+    });
+  }
   saveDatabaseSync();
   const cleaned = cleanUser(target);
   broadcastToUser(target.id, { type: 'user:updated', user: cleaned });
@@ -4327,7 +6260,7 @@ app.put('/api/admin/users/:id', requireAuth, requireAdmin, (req, res) => {
   res.json({ user: cleaned });
 });
 
-app.delete('/api/admin/users/:id', requireAuth, requireAdmin, (req, res) => {
+app.delete('/api/admin/users/:id', requireAuth, requirePermission('users.delete'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const i = db.users.findIndex((u) => u.id === req.params.id);
   if (i === -1) return res.status(404).json({ error: 'User not found.' });
@@ -4336,23 +6269,15 @@ app.delete('/api/admin/users/:id', requireAuth, requireAdmin, (req, res) => {
   if (target.id === admin.id) {
     return res.status(400).json({ error: 'You cannot delete your own currently signed-in account.' });
   }
-  if (target.role === 'admin') {
-    const remainingActiveAdmins = db.users.filter(
-      (u) => u.id !== target.id && u.role === 'admin' && u.status === 'active'
-    ).length;
-    if (remainingActiveAdmins < 1) {
-      return res.status(400).json({ error: 'Cannot remove the last active administrator account.' });
-    }
+  if (userHasPermission(target, '*') && countRemainingSuperAdmins(target.id) < 1) {
+    return res.status(400).json({ error: 'Cannot remove the last active Super Administrator account.' });
   }
 
   db.users.splice(i, 1);
   idx.usersById.delete(target.id);
   idx.usersByEmail.delete(target.email.toLowerCase());
   idx.usersByUsername.delete(target.username.toLowerCase());
-  for (const s of db.sessions) {
-    if (s.userId === target.id) idx.sessionsByHash.delete(s.tokenHash);
-  }
-  db.sessions = db.sessions.filter((s) => s.userId !== target.id);
+  revokeAllUserSessions(target.id, { bumpVersion: true });
   db.notifications = db.notifications.filter((n) => n.userId !== target.id);
   logActivity(
     admin.id,
@@ -4360,39 +6285,44 @@ app.delete('/api/admin/users/:id', requireAuth, requireAdmin, (req, res) => {
     target.role === 'admin' ? 'ADMIN_REMOVED' : 'USER_REMOVED',
     'user',
     target.id,
-    `Removed ${target.role} account ${target.fullName} (@${target.username}).`
+    `Removed ${target.role} account ${target.fullName} (@${target.username}).`,
+    { previousValues: { username: target.username, email: target.email, role: target.role } }
   );
-  saveDatabaseSync();
+  flushDatabaseSyncNow();
   broadcastToUser(target.id, { type: 'user:deleted', userId: target.id });
   broadcastToAdmins({ type: 'user:deleted', userId: target.id });
   scheduleAdminOverviewBroadcast();
   res.json({ success: true });
 });
 
-app.put('/api/admin/users/:id/status', requireAuth, requireAdmin, (req, res) => {
+app.put('/api/admin/users/:id/status', requireAuth, requirePermission('users.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const target = idx.usersById.get(req.params.id);
   if (!target) return res.status(404).json({ error: 'User not found.' });
-  if (target.id === admin.id) return res.status(400).json({ error: 'You cannot suspend your own account.' });
-
-  const nextStatus = req.body?.status === 'suspended' ? 'suspended' : 'active';
-  if (target.role === 'admin' && nextStatus === 'suspended') {
-    const remainingActiveAdmins = db.users.filter(
-      (u) => u.id !== target.id && u.role === 'admin' && u.status === 'active'
-    ).length;
-    if (remainingActiveAdmins < 1) {
-      return res.status(400).json({ error: 'Cannot suspend the last active administrator.' });
+  const raw = String(req.body?.status || '').trim();
+  const nextStatus = VALID_ACCOUNT_STATUSES.has(raw) ? (raw as StoredUser['status']) : 'active';
+  if (target.id === admin.id && (nextStatus === 'suspended' || nextStatus === 'deactivated')) {
+    return res.status(400).json({ error: 'You cannot suspend or deactivate your own account.' });
+  }
+  if (userHasPermission(target, '*') && (nextStatus === 'suspended' || nextStatus === 'deactivated')) {
+    if (countRemainingSuperAdmins(target.id) < 1) {
+      return res.status(400).json({ error: 'Cannot suspend or deactivate the last active Super Administrator.' });
     }
   }
+  const prevStatus = target.status;
   target.status = nextStatus;
-  if (nextStatus === 'suspended') {
-    for (const s of db.sessions) {
-      if (s.userId === target.id) idx.sessionsByHash.delete(s.tokenHash);
-    }
-    db.sessions = db.sessions.filter((s) => s.userId !== target.id);
+  if (nextStatus === 'suspended' || nextStatus === 'deactivated') {
+    revokeAllUserSessions(target.id, { bumpVersion: true });
   }
-  logActivity(admin.id, admin.fullName, 'USER_STATUS_CHANGED', 'user', target.id, `Set ${target.fullName} status to ${nextStatus}.`);
-  saveDatabaseSync();
+  logActivity(admin.id, admin.fullName, 'USER_STATUS_CHANGED', 'user', target.id, `Set ${target.fullName} status to ${nextStatus}.`, {
+    previousValues: { status: prevStatus },
+    updatedValues: { status: nextStatus },
+  });
+  if (nextStatus === 'suspended' || nextStatus === 'deactivated') {
+    flushDatabaseSyncNow();
+  } else {
+    saveDatabaseSync();
+  }
   const cleaned = cleanUser(target);
   broadcastToUser(target.id, { type: 'user:updated', user: cleaned });
   broadcastToAdmins({ type: 'user:updated', user: cleaned });
@@ -4400,30 +6330,49 @@ app.put('/api/admin/users/:id/status', requireAuth, requireAdmin, (req, res) => 
   res.json({ user: cleaned });
 });
 
-app.put('/api/admin/users/:id/role', requireAuth, requireAdmin, (req, res) => {
+app.put('/api/admin/users/:id/role', requireAuth, requirePermission('security.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const target = idx.usersById.get(req.params.id);
   if (!target) return res.status(404).json({ error: 'User not found.' });
-  if (target.id === admin.id && req.body?.role !== 'admin') {
-    return res.status(400).json({ error: 'You cannot remove your own admin privileges.' });
+  const requestedAdminRole = req.body?.adminRole;
+  const nextRole: 'user' | 'admin' =
+    req.body?.role === 'admin' || (requestedAdminRole && String(requestedAdminRole) in ADMIN_ROLE_DEFINITIONS)
+      ? 'admin'
+      : 'user';
+
+  if (target.id === admin.id && nextRole !== 'admin') {
+    return res.status(400).json({ error: 'You cannot remove your own admin portal privileges.' });
   }
-  const nextRole = req.body?.role === 'admin' ? 'admin' : 'user';
-  if (target.role === 'admin' && nextRole !== 'admin') {
-    const remainingActiveAdmins = db.users.filter(
-      (u) => u.id !== target.id && u.role === 'admin' && u.status === 'active'
-    ).length;
-    if (remainingActiveAdmins < 1) {
-      return res.status(400).json({ error: 'At least one active administrator must remain on the platform.' });
+  const nextAdminRole: AdminRoleId | null =
+    nextRole === 'user'
+      ? null
+      : requestedAdminRole && String(requestedAdminRole) in ADMIN_ROLE_DEFINITIONS
+        ? (String(requestedAdminRole) as AdminRoleId)
+        : target.adminRole || 'admin';
+
+  if (userHasPermission(target, '*') && !(nextRole === 'admin' && nextAdminRole === 'super_admin')) {
+    if (countRemainingSuperAdmins(target.id) < 1) {
+      return res.status(400).json({ error: 'At least one active Super Administrator must remain on the platform.' });
     }
   }
+
+  const prev = { role: target.role, adminRole: target.adminRole || null };
   target.role = nextRole;
+  target.adminRole = nextAdminRole;
   createUserNotification(
     target.id,
     'Account Role Updated',
-    `Your account permissions have been updated to ${nextRole.toUpperCase()}.`,
+    `Your account permissions have been updated to ${getAdminRoleLabel(target)}.`,
     'system'
   );
-  logActivity(admin.id, admin.fullName, 'USER_ROLE_CHANGED', 'user', target.id, `Set ${target.fullName} role to ${nextRole}.`);
+  logActivity(admin.id, admin.fullName, 'USER_ROLE_CHANGED', 'user', target.id, `Set ${target.fullName} role to ${getAdminRoleLabel(target)}.`, {
+    previousValues: prev,
+    updatedValues: { role: nextRole, adminRole: nextAdminRole },
+  });
+  recordSecurityAlert('warning', 'role_change', 'Staff Role Modified', `${admin.fullName} changed @${target.username} role to ${getAdminRoleLabel(target)}.`, {
+    targetUserId: target.id,
+    actorName: admin.fullName,
+  });
   saveDatabaseSync();
   const cleaned = cleanUser(target);
   broadcastToUser(target.id, { type: 'user:updated', user: cleaned });
@@ -4432,41 +6381,64 @@ app.put('/api/admin/users/:id/role', requireAuth, requireAdmin, (req, res) => {
 });
 
 // Admin Memories Moderation
-app.get('/api/admin/memories', requireAuth, requireAdmin, (_req, res) => {
-  const list = [...db.memories].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+app.get('/api/admin/memories', requireAuth, requirePermission('memories.view'), (_req, res) => {
+  const list = [...db.memories].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((m) => ({
+    ...m,
+    comments: [...(idx.commentsByMemoryId.get(m.id) || [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+  }));
   res.json({ memories: list });
 });
 
-app.put('/api/admin/memories/:id/moderate', requireAuth, requireAdmin, (req, res) => {
+app.put('/api/admin/memories/:id/moderate', requireAuth, requirePermission('memories.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const memory = db.memories.find((m) => m.id === req.params.id);
   if (!memory) return res.status(404).json({ error: 'Memory not found.' });
 
+  const prev = { isHidden: Boolean(memory.isHidden), reportsCount: (memory.reports || []).length };
   if (req.body?.isHidden !== undefined) memory.isHidden = Boolean(req.body.isHidden);
   if (req.body?.clearReports) memory.reports = [];
-  logActivity(admin.id, admin.fullName, 'MEMORY_MODERATED', 'memory', memory.id, `Updated moderation status on memory ${memory.id}.`);
+  logActivity(admin.id, admin.fullName, 'MEMORY_MODERATED', 'memory', memory.id, `Updated moderation status on memory ${memory.id}.`, {
+    previousValues: prev,
+    updatedValues: { isHidden: Boolean(memory.isHidden), reportsCount: (memory.reports || []).length },
+  });
   saveDatabaseSync();
 
   broadcastToAdmins({ type: 'memory:moderated', memory });
   if (memory.isHidden) {
-    broadcastPacket({ type: 'memory:deleted', memoryId: memory.id }, (c) => c.role !== 'admin');
+    broadcastPacket({ type: 'memory:deleted', memoryId: memory.id }, (c) => !c.canAdminPortal);
   } else {
     const fullMemory = {
       ...memory,
       comments: [...(idx.commentsByMemoryId.get(memory.id) || [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
     };
-    broadcastPacket({ type: 'memory:created', memory: fullMemory }, (c) => c.role !== 'admin');
+    broadcastPacket({ type: 'memory:created', memory: fullMemory }, (c) => !c.canAdminPortal);
   }
   scheduleAdminOverviewBroadcast();
   res.json({ memory });
 });
 
-// Admin Announcements
-app.get('/api/admin/announcements', requireAuth, requireAdmin, (_req, res) => {
+app.delete('/api/admin/memories/:id/comments/:commentId', requireAuth, requirePermission('memories.manage'), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const memory = db.memories.find((m) => m.id === req.params.id);
+  if (!memory) return res.status(404).json({ error: 'Memory not found.' });
+  const beforeLen = db.memoryComments.length;
+  db.memoryComments = db.memoryComments.filter((c) => c.id !== req.params.commentId);
+  if (db.memoryComments.length === beforeLen) return res.status(404).json({ error: 'Comment not found.' });
+  const nextComments = (idx.commentsByMemoryId.get(memory.id) || []).filter((c) => c.id !== req.params.commentId);
+  idx.commentsByMemoryId.set(memory.id, nextComments);
+  memory.commentsCount = nextComments.length;
+  logActivity(admin.id, admin.fullName, 'COMMENT_MODERATED', 'memory', memory.id, `Removed comment ${req.params.commentId} on memory ${memory.id}.`);
+  saveDatabaseSync();
+  broadcastToAdmins({ type: 'memory:moderated', memory: { ...memory, comments: nextComments } });
+  res.json({ success: true, commentsCount: memory.commentsCount });
+});
+
+// Admin Announcements & Comms
+app.get('/api/admin/announcements', requireAuth, requirePermission('notifications.view'), (_req, res) => {
   res.json({ announcements: [...db.announcements].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) });
 });
 
-app.post('/api/admin/announcements', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/announcements', requireAuth, requirePermission('notifications.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const { title, message, priority, targetAudience, targetUserIds } = req.body || {};
   if (!title || !message) {
@@ -4507,28 +6479,58 @@ app.post('/api/admin/announcements', requireAuth, requireAdmin, (req, res) => {
     broadcastPacket({ type: 'announcement:created', announcement });
   } else {
     const idSet = new Set(ids);
-    broadcastPacket({ type: 'announcement:created', announcement }, (c) => c.role === 'admin' || (c.userId !== null && idSet.has(c.userId)));
+    broadcastPacket({ type: 'announcement:created', announcement }, (c) => c.canAdminPortal || (c.userId !== null && idSet.has(c.userId)));
   }
   res.status(201).json({ announcement, recipientCount: recipients.length });
 });
 
-app.delete('/api/admin/announcements/:id', requireAuth, requireAdmin, (req, res) => {
+app.delete('/api/admin/announcements/:id', requireAuth, requirePermission('notifications.manage'), (req, res) => {
+  const admin = (req as any).user as StoredUser;
   const i = db.announcements.findIndex((a) => a.id === req.params.id);
   if (i === -1) return res.status(404).json({ error: 'Announcement not found.' });
   const [removed] = db.announcements.splice(i, 1);
+  logActivity(admin.id, admin.fullName, 'ANNOUNCEMENT_DELETED', 'announcement', removed.id, `Removed announcement "${removed.title}".`);
   saveDatabaseSync();
   broadcastPacket({ type: 'announcement:deleted', announcementId: removed.id });
   res.json({ success: true });
 });
 
-// Admin General Platform Settings
-app.get('/api/admin/settings', requireAuth, requireAdmin, (_req, res) => {
+// Admin General Platform Settings & Customization
+app.get('/api/admin/settings', requireAuth, requirePermission(['settings.view', 'customization.view']), (_req, res) => {
   res.json({ settings: db.platformSettings });
 });
 
-app.put('/api/admin/settings', requireAuth, requireAdmin, (req, res) => {
+app.put('/api/admin/settings', requireAuth, requirePermission(['settings.manage', 'customization.manage']), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const body = req.body || {};
+
+  const prevSettings = { ...db.platformSettings };
+  if (!Array.isArray(db.settingsRevisions)) db.settingsRevisions = [];
+  db.settingsRevisions.unshift({
+    id: 'rev-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    savedBy: admin.id,
+    savedByName: admin.fullName,
+    summary: String(body.revisionSummary || 'Saved configuration & customization snapshot').slice(0, 140),
+    createdAt: new Date().toISOString(),
+    snapshot: {
+      platformName: prevSettings.platformName,
+      tagline: prevSettings.tagline,
+      defaultThemePreset: prevSettings.defaultThemePreset,
+      defaultColorMode: prevSettings.defaultColorMode,
+      enabledThemes: prevSettings.enabledThemes,
+      brandAccentColor: prevSettings.brandAccentColor,
+      brandLogoUrl: prevSettings.brandLogoUrl,
+      heroBannerMessage: prevSettings.heroBannerMessage,
+      typographyScale: prevSettings.typographyScale,
+      headingFontStyle: prevSettings.headingFontStyle,
+      dashboardCopy: prevSettings.dashboardCopy,
+      dashboardVideoEnabled: prevSettings.dashboardVideoEnabled,
+      dashboardVideoUrl: prevSettings.dashboardVideoUrl,
+      dashboardVideoPosterUrl: prevSettings.dashboardVideoPosterUrl,
+      dashboardVideoConfig: prevSettings.dashboardVideoConfig,
+    },
+  });
+  if (db.settingsRevisions.length > 30) db.settingsRevisions = db.settingsRevisions.slice(0, 30);
 
   let nextEnabledThemes = db.platformSettings.enabledThemes || Array.from(ALLOWED_THEME_PRESETS);
   if (Array.isArray(body.enabledThemes)) {
@@ -4706,7 +6708,7 @@ app.put('/api/admin/settings', requireAuth, requireAdmin, (req, res) => {
     : null;
   const prevVConfig = db.platformSettings.dashboardVideoConfig || {};
   const nextDashboardVideoConfig = rawVConfig
-      ? {
+    ? {
         heightPreset: (['compact', 'standard', 'cinema', 'immersive', 'custom'].includes(rawVConfig.heightPreset)
           ? rawVConfig.heightPreset
           : prevVConfig.heightPreset || 'standard') as 'compact' | 'standard' | 'cinema' | 'immersive' | 'custom',
@@ -4771,9 +6773,50 @@ app.put('/api/admin/settings', requireAuth, requireAdmin, (req, res) => {
     supportEmail: String(body.supportEmail ?? db.platformSettings.supportEmail).trim(),
     supportPhone: String(body.supportPhone ?? db.platformSettings.supportPhone).trim(),
     allowMemoriesUploads: body.allowMemoriesUploads !== undefined ? Boolean(body.allowMemoriesUploads) : db.platformSettings.allowMemoriesUploads,
-    requireVerificationToBuy: false,
+    requireVerificationToBuy: body.requireVerificationToBuy !== undefined ? Boolean(body.requireVerificationToBuy) : Boolean(db.platformSettings.requireVerificationToBuy),
     maintenanceMode: body.maintenanceMode !== undefined ? Boolean(body.maintenanceMode) : db.platformSettings.maintenanceMode,
     maxTicketsPerOrder: body.maxTicketsPerOrder ? Math.max(1, Math.min(50, Number(body.maxTicketsPerOrder))) : db.platformSettings.maxTicketsPerOrder,
+    defaultServiceFeePercent:
+      body.defaultServiceFeePercent !== undefined
+        ? Math.max(0, Math.min(50, Number(body.defaultServiceFeePercent) || 0))
+        : db.platformSettings.defaultServiceFeePercent ?? 0,
+    refundPolicyNote:
+      body.refundPolicyNote !== undefined
+        ? String(body.refundPolicyNote).slice(0, 600)
+        : db.platformSettings.refundPolicyNote || '',
+    eventApprovalRequired:
+      body.eventApprovalRequired !== undefined
+        ? Boolean(body.eventApprovalRequired)
+        : Boolean(db.platformSettings.eventApprovalRequired),
+    sessionTimeoutHours:
+      body.sessionTimeoutHours !== undefined
+        ? Math.max(1, Math.min(2160, Number(body.sessionTimeoutHours) || DEFAULT_SESSION_TIMEOUT_HOURS))
+        : db.platformSettings.sessionTimeoutHours ?? DEFAULT_SESSION_TIMEOUT_HOURS,
+    requireStrongAdminPasswords:
+      body.requireStrongAdminPasswords !== undefined
+        ? Boolean(body.requireStrongAdminPasswords)
+        : db.platformSettings.requireStrongAdminPasswords ?? true,
+    dataRetentionDays:
+      body.dataRetentionDays !== undefined
+        ? Math.max(30, Math.min(3650, Number(body.dataRetentionDays) || 365))
+        : db.platformSettings.dataRetentionDays ?? 365,
+    communityModerationRules: Array.isArray(body.communityModerationRules)
+      ? body.communityModerationRules.map((r: unknown) => String(r || '').trim().slice(0, 240)).filter(Boolean).slice(0, 20)
+      : db.platformSettings.communityModerationRules || [],
+    privacyPolicyText:
+      body.privacyPolicyText !== undefined
+        ? String(body.privacyPolicyText).slice(0, 4000)
+        : db.platformSettings.privacyPolicyText || '',
+    termsOfServiceText:
+      body.termsOfServiceText !== undefined
+        ? String(body.termsOfServiceText).slice(0, 4000)
+        : db.platformSettings.termsOfServiceText || '',
+    typographyScale: ['compact', 'balanced', 'editorial'].includes(body.typographyScale)
+      ? body.typographyScale
+      : db.platformSettings.typographyScale || 'balanced',
+    headingFontStyle: ['display', 'clean', 'mono'].includes(body.headingFontStyle)
+      ? body.headingFontStyle
+      : db.platformSettings.headingFontStyle || 'display',
     defaultThemePreset: nextDefaultTheme,
     defaultColorMode: body.defaultColorMode === 'light' ? 'light' : body.defaultColorMode === 'dark' ? 'dark' : (db.platformSettings.defaultColorMode || 'dark'),
     enabledThemes: nextEnabledThemes,
@@ -4790,13 +6833,37 @@ app.put('/api/admin/settings', requireAuth, requireAdmin, (req, res) => {
       : (db.platformSettings.dashboardVideoLibrary || []),
     updatedAt: new Date().toISOString(),
   };
-  logActivity(admin.id, admin.fullName, 'SETTINGS_UPDATED', 'settings', 'platform', 'Updated platform configuration.');
+
+  logActivity(admin.id, admin.fullName, 'SETTINGS_UPDATED', 'settings', 'platform', 'Updated platform configuration.', {
+    previousValues: { platformName: prevSettings.platformName, maintenanceMode: prevSettings.maintenanceMode, defaultThemePreset: prevSettings.defaultThemePreset },
+    updatedValues: { platformName: db.platformSettings.platformName, maintenanceMode: db.platformSettings.maintenanceMode, defaultThemePreset: db.platformSettings.defaultThemePreset },
+  });
   saveDatabaseSync();
   broadcastPacket({ type: 'settings:updated', settings: db.platformSettings });
   res.json({ settings: db.platformSettings });
 });
 
-app.delete('/api/admin/dashboard-videos/:id', requireAuth, requireAdmin, (req, res) => {
+app.get('/api/admin/customization/revisions', requireAuth, requirePermission(['customization.view', 'settings.view']), (_req, res) => {
+  res.json({ revisions: db.settingsRevisions || [] });
+});
+
+app.post('/api/admin/customization/revisions/:id/revert', requireAuth, requirePermission(['customization.manage', 'settings.manage']), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const rev = (db.settingsRevisions || []).find((r: any) => r.id === req.params.id);
+  if (!rev) return res.status(404).json({ error: 'Configuration revision not found.' });
+
+  db.platformSettings = {
+    ...db.platformSettings,
+    ...rev.snapshot,
+    updatedAt: new Date().toISOString(),
+  };
+  logActivity(admin.id, admin.fullName, 'SETTINGS_REVERTED', 'settings', rev.id, `Reverted customization & identity to snapshot from ${rev.createdAt}.`);
+  saveDatabaseSync();
+  broadcastPacket({ type: 'settings:updated', settings: db.platformSettings });
+  res.json({ settings: db.platformSettings });
+});
+
+app.delete('/api/admin/dashboard-videos/:id', requireAuth, requirePermission(['customization.manage', 'settings.manage']), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const list = Array.isArray(db.platformSettings.dashboardVideoLibrary)
     ? db.platformSettings.dashboardVideoLibrary
@@ -5310,7 +7377,7 @@ app.post('/api/ads/:id/report', requireAuth, (req, res) => {
     createdAt: new Date().toISOString(),
   };
   db.adReports.unshift(report);
-  for (const adminUser of db.users.filter((u) => u.role === 'admin' && u.status === 'active')) {
+  for (const adminUser of db.users.filter((u) => canAccessAdminPortal(u) && u.status === 'active')) {
     createUserNotification(
       adminUser.id,
       `Ad Reported: ${ad.title}`,
@@ -5326,14 +7393,14 @@ app.post('/api/ads/:id/report', requireAuth, (req, res) => {
 });
 
 // Admin Sponsors Management (Never alters historical issued ticket snapshots)
-app.get('/api/admin/sponsors', requireAuth, requireAdmin, (_req, res) => {
+app.get('/api/admin/sponsors', requireAuth, requirePermission('sponsors.view'), (_req, res) => {
   const sponsors = [...(db.sponsors || [])].sort(
     (a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)
   );
   res.json({ sponsors });
 });
 
-app.post('/api/admin/sponsors', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/sponsors', requireAuth, requirePermission('sponsors.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const body = req.body || {};
   const name = String(body.name || '').trim().slice(0, 90);
@@ -5358,6 +7425,12 @@ app.post('/api/admin/sponsors', requireAuth, requireAdmin, (req, res) => {
     tagline: String(body.tagline || '').trim().slice(0, 120),
     promoOffer: String(body.promoOffer || '').trim().slice(0, 140),
     websiteUrl: sanitizeDestinationUrl(body.websiteUrl),
+    contactName: String(body.contactName || '').trim().slice(0, 90),
+    contactEmail: String(body.contactEmail || '').trim().slice(0, 120),
+    contractValue: body.contractValue !== undefined ? Math.max(0, Number(body.contractValue) || 0) : 0,
+    contractStartDate: String(body.contractStartDate || '').trim().slice(0, 20),
+    contractEndDate: String(body.contractEndDate || '').trim().slice(0, 20),
+    agreementNotes: String(body.agreementNotes || '').trim().slice(0, 600),
     targetMode,
     targetEventIds: Array.isArray(body.targetEventIds)
       ? body.targetEventIds.map((x: unknown) => String(x)).filter(Boolean)
@@ -5374,17 +7447,20 @@ app.post('/api/admin/sponsors', requireAuth, requireAdmin, (req, res) => {
 
   db.sponsors.push(sponsor);
   syncEventSponsorSnapshots();
-  logActivity(admin.id, admin.fullName, 'SPONSOR_CREATED', 'sponsor', sponsor.id, `Added ticket sponsor "${sponsor.name}" (${sponsor.tier}).`);
+  logActivity(admin.id, admin.fullName, 'SPONSOR_CREATED', 'sponsor', sponsor.id, `Added ticket sponsor "${sponsor.name}" (${sponsor.tier}).`, {
+    updatedValues: { name: sponsor.name, tier: sponsor.tier, contractValue: sponsor.contractValue },
+  });
   saveDatabaseSync();
   broadcastPacket({ type: 'sponsors:updated', sponsors: getPublicSponsors() });
   res.status(201).json({ sponsor });
 });
 
-app.put('/api/admin/sponsors/:id', requireAuth, requireAdmin, (req, res) => {
+app.put('/api/admin/sponsors/:id', requireAuth, requirePermission('sponsors.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const sponsor = (db.sponsors || []).find((s) => s.id === req.params.id);
   if (!sponsor) return res.status(404).json({ error: 'Sponsor not found.' });
 
+  const prev = { name: sponsor.name, tier: sponsor.tier, isActive: sponsor.isActive, contractValue: sponsor.contractValue || 0 };
   const body = req.body || {};
   if (body.name !== undefined) {
     const cleanName = String(body.name || '').trim().slice(0, 90);
@@ -5405,6 +7481,12 @@ app.put('/api/admin/sponsors/:id', requireAuth, requireAdmin, (req, res) => {
   if (body.tagline !== undefined) sponsor.tagline = String(body.tagline || '').trim().slice(0, 120);
   if (body.promoOffer !== undefined) sponsor.promoOffer = String(body.promoOffer || '').trim().slice(0, 140);
   if (body.websiteUrl !== undefined) sponsor.websiteUrl = sanitizeDestinationUrl(body.websiteUrl);
+  if (body.contactName !== undefined) sponsor.contactName = String(body.contactName || '').trim().slice(0, 90);
+  if (body.contactEmail !== undefined) sponsor.contactEmail = String(body.contactEmail || '').trim().slice(0, 120);
+  if (body.contractValue !== undefined) sponsor.contractValue = Math.max(0, Number(body.contractValue) || 0);
+  if (body.contractStartDate !== undefined) sponsor.contractStartDate = String(body.contractStartDate || '').trim().slice(0, 20);
+  if (body.contractEndDate !== undefined) sponsor.contractEndDate = String(body.contractEndDate || '').trim().slice(0, 20);
+  if (body.agreementNotes !== undefined) sponsor.agreementNotes = String(body.agreementNotes || '').trim().slice(0, 600);
   if (Array.isArray(body.targetEventIds)) {
     sponsor.targetEventIds = body.targetEventIds.map((x: unknown) => String(x)).filter(Boolean);
   }
@@ -5416,34 +7498,39 @@ app.put('/api/admin/sponsors/:id', requireAuth, requireAdmin, (req, res) => {
   sponsor.updatedAt = new Date().toISOString();
 
   syncEventSponsorSnapshots();
-  logActivity(admin.id, admin.fullName, 'SPONSOR_UPDATED', 'sponsor', sponsor.id, `Updated sponsor "${sponsor.name}" (previously issued tickets remain unchanged).`);
+  logActivity(admin.id, admin.fullName, 'SPONSOR_UPDATED', 'sponsor', sponsor.id, `Updated sponsor "${sponsor.name}" (previously issued tickets remain unchanged).`, {
+    previousValues: prev,
+    updatedValues: { name: sponsor.name, tier: sponsor.tier, isActive: sponsor.isActive, contractValue: sponsor.contractValue || 0 },
+  });
   saveDatabaseSync();
   broadcastPacket({ type: 'sponsors:updated', sponsors: getPublicSponsors() });
   res.json({ sponsor });
 });
 
-app.delete('/api/admin/sponsors/:id', requireAuth, requireAdmin, (req, res) => {
+app.delete('/api/admin/sponsors/:id', requireAuth, requirePermission('sponsors.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const list = db.sponsors || [];
   const i = list.findIndex((s) => s.id === req.params.id);
   if (i === -1) return res.status(404).json({ error: 'Sponsor not found.' });
   const [removed] = list.splice(i, 1);
   syncEventSponsorSnapshots();
-  logActivity(admin.id, admin.fullName, 'SPONSOR_DELETED', 'sponsor', removed.id, `Removed sponsor "${removed.name}" (historical ticket passes preserved).`);
+  logActivity(admin.id, admin.fullName, 'SPONSOR_DELETED', 'sponsor', removed.id, `Removed sponsor "${removed.name}" (historical ticket passes preserved).`, {
+    previousValues: { name: removed.name, tier: removed.tier },
+  });
   saveDatabaseSync();
   broadcastPacket({ type: 'sponsors:updated', sponsors: getPublicSponsors() });
   res.json({ success: true });
 });
 
 // Admin Advertising Center CRUD, Status & Real Analytics
-app.get('/api/admin/ads', requireAuth, requireAdmin, (_req, res) => {
+app.get('/api/admin/ads', requireAuth, requirePermission('ads.view'), (_req, res) => {
   const ads = [...(db.ads || [])]
     .map(withEffectiveAdStatus)
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   res.json({ ads });
 });
 
-app.post('/api/admin/ads', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/ads', requireAuth, requirePermission('ads.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const body = req.body || {};
   const advertiserName = String(body.advertiserName || '').trim().slice(0, 90);
@@ -5535,7 +7622,7 @@ app.post('/api/admin/ads', requireAuth, requireAdmin, (req, res) => {
   res.status(201).json({ ad });
 });
 
-app.put('/api/admin/ads/:id', requireAuth, requireAdmin, (req, res) => {
+app.put('/api/admin/ads/:id', requireAuth, requirePermission('ads.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const ad = (db.ads || []).find((a) => a.id === req.params.id);
   if (!ad) return res.status(404).json({ error: 'Ad campaign not found.' });
@@ -5601,7 +7688,7 @@ app.put('/api/admin/ads/:id', requireAuth, requireAdmin, (req, res) => {
   res.json({ ad });
 });
 
-app.patch('/api/admin/ads/:id/status', requireAuth, requireAdmin, (req, res) => {
+app.patch('/api/admin/ads/:id/status', requireAuth, requirePermission('ads.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const ad = (db.ads || []).find((a) => a.id === req.params.id);
   if (!ad) return res.status(404).json({ error: 'Ad campaign not found.' });
@@ -5621,7 +7708,7 @@ app.patch('/api/admin/ads/:id/status', requireAuth, requireAdmin, (req, res) => 
   res.json({ ad });
 });
 
-app.delete('/api/admin/ads/:id', requireAuth, requireAdmin, (req, res) => {
+app.delete('/api/admin/ads/:id', requireAuth, requirePermission('ads.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const list = db.ads || [];
   const i = list.findIndex((a) => a.id === req.params.id);
@@ -5633,18 +7720,18 @@ app.delete('/api/admin/ads/:id', requireAuth, requireAdmin, (req, res) => {
   res.json({ success: true });
 });
 
-app.get('/api/admin/ads/analytics', requireAuth, requireAdmin, (_req, res) => {
+app.get('/api/admin/ads/analytics', requireAuth, requirePermission(['ads.view', 'analytics.view']), (_req, res) => {
   res.json(buildAdAnalyticsSummary());
 });
 
-app.get('/api/admin/ad-reports', requireAuth, requireAdmin, (_req, res) => {
+app.get('/api/admin/ad-reports', requireAuth, requirePermission(['ads.view', 'ads.moderate']), (_req, res) => {
   const reports = [...(db.adReports || [])].sort((a, b) =>
     String(b.createdAt).localeCompare(String(a.createdAt))
   );
   res.json({ reports });
 });
 
-app.put('/api/admin/ad-reports/:id', requireAuth, requireAdmin, (req, res) => {
+app.put('/api/admin/ad-reports/:id', requireAuth, requirePermission('ads.moderate'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const report = (db.adReports || []).find((r) => r.id === req.params.id);
   if (!report) return res.status(404).json({ error: 'Ad report not found.' });
@@ -5671,7 +7758,7 @@ app.put('/api/admin/ad-reports/:id', requireAuth, requireAdmin, (req, res) => {
   res.json({ report });
 });
 
-app.get('/api/admin/growth-analytics', requireAuth, requireAdmin, (_req, res) => {
+app.get('/api/admin/growth-analytics', requireAuth, requirePermission(['analytics.view', 'overview.view']), (_req, res) => {
   const now = Date.now();
   const dayMs = 86400000;
   let dau = 0;
@@ -5802,12 +7889,12 @@ app.get('/api/admin/growth-analytics', requireAuth, requireAdmin, (_req, res) =>
   });
 });
 
-app.get('/api/admin/campaigns', requireAuth, requireAdmin, (_req, res) => {
+app.get('/api/admin/campaigns', requireAuth, requirePermission('notifications.view'), (_req, res) => {
   const campaigns = [...(db.campaigns || [])].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   res.json({ campaigns });
 });
 
-app.post('/api/admin/campaigns', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/campaigns', requireAuth, requirePermission('notifications.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const { title, type, targetSegment, targetInterests, subject, message, promoEventId } = req.body || {};
   if (!title || !subject || !message) {
@@ -5882,6 +7969,554 @@ app.post('/api/admin/campaigns', requireAuth, requireAdmin, (req, res) => {
   res.status(201).json({ campaign, recipientCount: recipients.length });
 });
 
+// Admin Notification Templates & Scheduled Notifications
+app.get('/api/admin/notifications/templates', requireAuth, requirePermission('notifications.view'), (_req, res) => {
+  res.json({ templates: db.notificationTemplates || [] });
+});
+
+app.post('/api/admin/notifications/templates', requireAuth, requirePermission('notifications.manage'), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const { name, category, subject, message, targetSegment } = req.body || {};
+  if (!name || !subject || !message) {
+    return res.status(400).json({ error: 'Template name, subject, and message are required.' });
+  }
+  const nowIso = new Date().toISOString();
+  const tpl = {
+    id: 'tpl-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    name: String(name).trim().slice(0, 80),
+    category: ['event', 'payment', 'ticket', 'announcement', 'system'].includes(category) ? category : 'announcement',
+    subject: String(subject).trim().slice(0, 160),
+    message: String(message).trim().slice(0, 1500),
+    targetSegment: ['all', 'interests', 'inactive', 'ticket-holders', 'high-loyalty'].includes(targetSegment) ? targetSegment : 'all',
+    createdBy: admin.id,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  if (!Array.isArray(db.notificationTemplates)) db.notificationTemplates = [];
+  db.notificationTemplates.unshift(tpl);
+  logActivity(admin.id, admin.fullName, 'NOTIFICATION_TEMPLATE_CREATED', 'notification', tpl.id, `Created notification template "${tpl.name}".`);
+  saveDatabaseSync();
+  res.status(201).json({ template: tpl });
+});
+
+app.delete('/api/admin/notifications/templates/:id', requireAuth, requirePermission('notifications.manage'), (req, res) => {
+  const list = db.notificationTemplates || [];
+  const i = list.findIndex((t: any) => t.id === req.params.id);
+  if (i === -1) return res.status(404).json({ error: 'Template not found.' });
+  list.splice(i, 1);
+  saveDatabaseSync();
+  res.json({ success: true });
+});
+
+app.get('/api/admin/notifications/scheduled', requireAuth, requirePermission('notifications.view'), (_req, res) => {
+  const scheduled = [...(db.scheduledNotifications || [])].sort((a, b) => String(a.scheduledFor).localeCompare(String(b.scheduledFor)));
+  res.json({ scheduled });
+});
+
+app.post('/api/admin/notifications/scheduled', requireAuth, requirePermission('notifications.manage'), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const { title, subject, message, type, priority, targetSegment, promoEventId, scheduledFor } = req.body || {};
+  if (!title || !message || !scheduledFor) {
+    return res.status(400).json({ error: 'Title, message, and scheduled date/time are required.' });
+  }
+  const ts = Date.parse(String(scheduledFor));
+  if (isNaN(ts)) return res.status(400).json({ error: 'Invalid schedule timestamp.' });
+  const item = {
+    id: 'snotif-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    title: String(title).trim().slice(0, 140),
+    subject: String(subject || title).trim().slice(0, 160),
+    message: String(message).trim().slice(0, 1500),
+    type: type === 'campaign' ? 'campaign' : 'announcement',
+    priority: ['normal', 'important', 'urgent'].includes(priority) ? priority : 'normal',
+    targetSegment: ['all', 'interests', 'inactive', 'ticket-holders', 'high-loyalty'].includes(targetSegment) ? targetSegment : 'all',
+    promoEventId: promoEventId ? String(promoEventId) : undefined,
+    scheduledFor: new Date(ts).toISOString(),
+    status: 'scheduled',
+    createdBy: admin.id,
+    createdByName: admin.fullName,
+    createdAt: new Date().toISOString(),
+  };
+  if (!Array.isArray(db.scheduledNotifications)) db.scheduledNotifications = [];
+  db.scheduledNotifications.unshift(item);
+  logActivity(admin.id, admin.fullName, 'NOTIFICATION_SCHEDULED', 'notification', item.id, `Scheduled ${item.type} "${item.title}" for ${item.scheduledFor}.`);
+  saveDatabaseSync();
+  res.status(201).json({ scheduledNotification: item });
+});
+
+app.post('/api/admin/notifications/scheduled/:id/cancel', requireAuth, requirePermission('notifications.manage'), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const item = (db.scheduledNotifications || []).find((s: any) => s.id === req.params.id);
+  if (!item) return res.status(404).json({ error: 'Scheduled notification not found.' });
+  if (item.status === 'sent') return res.status(409).json({ error: 'This scheduled broadcast has already been sent.' });
+  item.status = 'cancelled';
+  logActivity(admin.id, admin.fullName, 'NOTIFICATION_SCHEDULE_CANCELLED', 'notification', item.id, `Cancelled scheduled broadcast "${item.title}".`);
+  saveDatabaseSync();
+  res.json({ scheduledNotification: item });
+});
+
+// Admin Media & Content Library Inventory
+function inferMediaCategory(
+  url: string
+):
+  | 'posters'
+  | 'videos'
+  | 'sponsors'
+  | 'ads'
+  | 'memories'
+  | 'proofs'
+  | 'payment-qr'
+  | 'avatars'
+  | 'documents'
+  | 'audio'
+  | 'other' {
+  if (url.includes('/posters/')) return 'posters';
+  if (url.includes('/videos/')) return 'videos';
+  if (url.includes('/sponsors/')) return 'sponsors';
+  if (url.includes('/ads/')) return 'ads';
+  if (url.includes('/memories/')) return 'memories';
+  if (url.includes('/proofs/')) return 'proofs';
+  if (url.includes('/payment-qr/')) return 'payment-qr';
+  if (url.includes('/avatars/')) return 'avatars';
+  if (url.includes('/documents/')) return 'documents';
+  if (url.includes('/audio/')) return 'audio';
+  return 'other';
+}
+
+function inferMimeFromUrl(url: string): string {
+  const lower = url.toLowerCase();
+  if (lower.endsWith('.mp4') || lower.endsWith('.m4v')) return 'video/mp4';
+  if (lower.endsWith('.webm')) return 'video/webm';
+  if (lower.endsWith('.mov')) return 'video/quicktime';
+  if (lower.endsWith('.mkv')) return 'video/x-matroska';
+  if (lower.endsWith('.avi')) return 'video/x-msvideo';
+  if (lower.endsWith('.ogv')) return 'video/ogg';
+  if (lower.endsWith('.3gp')) return 'video/3gpp';
+  if (lower.endsWith('.mp3')) return 'audio/mpeg';
+  if (lower.endsWith('.wav')) return 'audio/wav';
+  if (lower.endsWith('.aac')) return 'audio/aac';
+  if (lower.endsWith('.m4a')) return 'audio/mp4';
+  if (lower.endsWith('.flac')) return 'audio/flac';
+  if (lower.endsWith('.ogg')) return 'audio/ogg';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  if (lower.endsWith('.svg')) return 'image/svg+xml';
+  if (lower.endsWith('.pdf')) return 'application/pdf';
+  if (lower.endsWith('.doc')) return 'application/msword';
+  if (lower.endsWith('.docx')) return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  if (lower.endsWith('.xls')) return 'application/vnd.ms-excel';
+  if (lower.endsWith('.xlsx')) return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  if (lower.endsWith('.ppt')) return 'application/vnd.ms-powerpoint';
+  if (lower.endsWith('.pptx')) return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  if (lower.endsWith('.zip')) return 'application/zip';
+  if (lower.endsWith('.txt')) return 'text/plain';
+  if (lower.endsWith('.csv')) return 'text/csv';
+  return 'application/octet-stream';
+}
+
+function collectUnifiedMediaAssets() {
+  const map = new Map<string, any>();
+  const archivedSet = new Set(db.archivedMediaUrls || []);
+
+  const ensureAsset = (
+    url: string,
+    partial?: { sizeBytes?: number; recordedAt?: string; sha256?: string; originalName?: string }
+  ) => {
+    if (!url || !url.startsWith('/uploads/')) return null;
+    if (!map.has(url)) {
+      const filename = url.split('/').pop() || url;
+      map.set(url, {
+        id: sha256(url).slice(0, 16),
+        url,
+        category: inferMediaCategory(url),
+        filename,
+        originalName: partial?.originalName || filename,
+        sizeBytes: partial?.sizeBytes || 0,
+        mimeType: inferMimeFromUrl(url),
+        sha256: partial?.sha256,
+        referencedBy: [] as string[],
+        isArchived: archivedSet.has(url),
+        recordedAt: partial?.recordedAt || new Date().toISOString(),
+      });
+    } else {
+      const existing = map.get(url);
+      if (partial?.sizeBytes && !existing.sizeBytes) existing.sizeBytes = partial.sizeBytes;
+      if (partial?.sha256 && !existing.sha256) existing.sha256 = partial.sha256;
+      if (partial?.originalName && !existing.originalName) existing.originalName = partial.originalName;
+    }
+    return map.get(url);
+  };
+
+  for (const a of db.mediaAssets || []) {
+    const meta = a as any;
+    ensureAsset(a.url, {
+      sizeBytes: a.size,
+      recordedAt: a.recordedAt,
+      sha256: meta.sha256,
+      originalName: meta.originalName,
+    });
+  }
+
+  // Scan UPLOADS_ROOT on disk so mirrored/existing files appear even without mediaAssets row
+  const folders = [
+    'posters',
+    'videos',
+    'sponsors',
+    'ads',
+    'memories',
+    'proofs',
+    'payment-qr',
+    'avatars',
+    'documents',
+    'audio',
+  ];
+  for (const folder of folders) {
+    const dir = path.join(UPLOADS_ROOT, folder);
+    if (!fs.existsSync(dir)) continue;
+    try {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (!entry.isFile()) continue;
+        const full = path.join(dir, entry.name);
+        const stat = fs.statSync(full);
+        ensureAsset(`/uploads/${folder}/${entry.name}`, {
+          sizeBytes: stat.size,
+          recordedAt: stat.mtime.toISOString(),
+        });
+      }
+    } catch {
+      // ignore unreadable folder
+    }
+  }
+
+  const addRef = (url: string | undefined, label: string) => {
+    if (!url) return;
+    const item = map.get(url);
+    if (item && !item.referencedBy.includes(label)) {
+      item.referencedBy.push(label);
+    }
+  };
+
+  for (const e of db.events || []) {
+    addRef(e.posterUrl, `Event: ${e.title}`);
+    addRef(e.videoUrl, `Event Video: ${e.title}`);
+  }
+  for (const s of db.sponsors || []) addRef(s.logoUrl, `Sponsor: ${s.name}`);
+  for (const a of db.ads || []) {
+    addRef(a.mediaUrl, `Ad: ${a.title}`);
+    addRef(a.posterUrl, `Ad Poster: ${a.title}`);
+    addRef(a.brandLogoUrl, `Ad Brand: ${a.advertiserName}`);
+  }
+  for (const m of db.memories || []) addRef(m.mediaUrl, `Memory by ${m.userName}`);
+  for (const o of db.orders || []) addRef(o.proofUrl, `Order: ${o.orderNumber}`);
+  for (const pm of db.paymentMethods || []) addRef(pm.qrImageUrl, `Payment QR: ${pm.name}`);
+  for (const u of db.users || []) addRef(u.avatar, `Avatar: @${u.username}`);
+  addRef(db.platformSettings.brandLogoUrl, 'Platform Brand Logo');
+  addRef(db.platformSettings.dashboardVideoUrl, 'Dashboard Hero Video');
+  addRef(db.platformSettings.dashboardVideoPosterUrl, 'Dashboard Video Poster');
+  for (const v of db.platformSettings.dashboardVideoLibrary || []) {
+    addRef(v.url, `Hero Video Library: ${v.title}`);
+  }
+
+  const assets = Array.from(map.values()).sort((a, b) => String(b.recordedAt).localeCompare(String(a.recordedAt)));
+  const totalBytes = assets.reduce((s, a) => s + Number(a.sizeBytes || 0), 0);
+  return { assets, totalBytes };
+}
+
+app.get('/api/admin/media', requireAuth, requirePermission('media.view'), (_req, res) => {
+  res.json(collectUnifiedMediaAssets());
+});
+
+app.post('/api/admin/media/archive', requireAuth, requirePermission('media.manage'), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const url = String(req.body?.url || '').trim();
+  if (!url.startsWith('/uploads/')) return res.status(400).json({ error: 'Invalid asset URL.' });
+  if (!Array.isArray(db.archivedMediaUrls)) db.archivedMediaUrls = [];
+  if (!db.archivedMediaUrls.includes(url)) db.archivedMediaUrls.push(url);
+  logActivity(admin.id, admin.fullName, 'MEDIA_ARCHIVED', 'media', url, `Archived media asset ${url} (links preserved).`);
+  saveDatabaseSync();
+  res.json(collectUnifiedMediaAssets());
+});
+
+app.post('/api/admin/media/restore', requireAuth, requirePermission('media.manage'), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const url = String(req.body?.url || '').trim();
+  db.archivedMediaUrls = (db.archivedMediaUrls || []).filter((u) => u !== url);
+  logActivity(admin.id, admin.fullName, 'MEDIA_RESTORED', 'media', url, `Restored archived media asset ${url}.`);
+  saveDatabaseSync();
+  res.json(collectUnifiedMediaAssets());
+});
+
+// Admin Security, RBAC, Sessions & Audit Log
+app.get('/api/admin/security/overview', requireAuth, requirePermission('security.view'), (req, res) => {
+  const currentHash = (req as any).sessionTokenHash as string | undefined;
+  const currentSid = (req as any).sessionId as string | undefined;
+  const now = Date.now();
+  const activeSessions = db.sessions
+    .filter((s) => Date.parse(s.expiresAt) > now && (!s.sessionId || !idx.revokedSessionIds.has(s.sessionId)))
+    .map((s) => {
+      const u = idx.usersById.get(s.userId);
+      const displayId = s.sessionId || sha256(s.tokenHash).slice(0, 16);
+      return {
+        id: displayId,
+        userId: s.userId,
+        userName: u?.fullName || 'Unknown User',
+        userUsername: u?.username || 'unknown',
+        userEmail: u?.email || '',
+        userRole: u?.role || 'user',
+        adminRole: u?.adminRole || null,
+        createdAt: s.createdAt,
+        expiresAt: s.expiresAt,
+        lastActiveAt: u?.lastActiveAt || s.createdAt,
+        isCurrent: Boolean(
+          (currentSid && s.sessionId && s.sessionId === currentSid) ||
+            (currentHash && s.tokenHash === currentHash)
+        ),
+      };
+    })
+    .sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt));
+
+  const staffUsers = db.users
+    .filter((u) => canAccessAdminPortal(u))
+    .map(cleanUser)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  res.json({
+    roleDefinitions: Object.values(ADMIN_ROLE_DEFINITIONS),
+    customRoleGroups: db.customRoleGroups || [],
+    sessions: activeSessions,
+    alerts: db.securityAlerts || [],
+    loginAttempts: (db.loginAttempts || []).slice(0, 120),
+    auditLogs: db.activityLogs || [],
+    staffUsers,
+  });
+});
+
+app.post('/api/admin/security/sessions/:id/revoke', requireAuth, requirePermission('security.manage'), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const targetSessionId = String(req.params.id || '');
+  const currentHash = (req as any).sessionTokenHash as string | undefined;
+  const currentSid = (req as any).sessionId as string | undefined;
+  const match = db.sessions.find(
+    (s) => s.sessionId === targetSessionId || sha256(s.tokenHash).slice(0, 16) === targetSessionId
+  );
+  if (!match) return res.status(404).json({ error: 'Active session not found.' });
+  if (
+    (currentSid && match.sessionId && match.sessionId === currentSid) ||
+    (currentHash && match.tokenHash === currentHash)
+  ) {
+    return res.status(400).json({ error: 'Cannot revoke your own active session from this panel. Use Sign Out instead.' });
+  }
+  idx.sessionsByHash.delete(match.tokenHash);
+  if (match.refreshTokenHash) idx.sessionsByHash.delete(match.refreshTokenHash);
+  if (match.sessionId) {
+    idx.sessionsById.delete(match.sessionId);
+    recordRevokedSessionId(match.sessionId, match.expiresAt);
+  }
+  db.sessions = db.sessions.filter(
+    (s) => s.tokenHash !== match.tokenHash && (!match.sessionId || s.sessionId !== match.sessionId)
+  );
+  const targetUser = idx.usersById.get(match.userId);
+  logActivity(admin.id, admin.fullName, 'SESSION_REVOKED', 'session', targetSessionId, `Revoked active session for ${targetUser?.fullName || match.userId}.`);
+  recordSecurityAlert('info', 'session_revoked', 'Session Revoked', `${admin.fullName} terminated a session belonging to @${targetUser?.username || match.userId}.`, {
+    targetUserId: match.userId,
+    actorName: admin.fullName,
+  });
+  flushDatabaseSyncNow();
+  res.json({ success: true });
+});
+
+app.post('/api/admin/security/role-groups', requireAuth, requirePermission('security.manage'), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const name = String(req.body?.name || '').trim().slice(0, 60);
+  const description = String(req.body?.description || '').trim().slice(0, 220);
+  const permissions = Array.isArray(req.body?.permissions)
+    ? req.body.permissions.map((p: unknown) => String(p)).filter(Boolean)
+    : [];
+  if (!name || permissions.length === 0) {
+    return res.status(400).json({ error: 'Group name and at least one permission are required.' });
+  }
+  if (!Array.isArray(db.customRoleGroups)) db.customRoleGroups = [];
+  const nowIso = new Date().toISOString();
+  const group = {
+    id: 'grp-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
+    name,
+    description,
+    permissions,
+    createdBy: admin.id,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  db.customRoleGroups.push(group);
+  logActivity(admin.id, admin.fullName, 'ROLE_GROUP_CREATED', 'security', group.id, `Created custom role group "${group.name}" (${permissions.length} permissions).`);
+  saveDatabaseSync();
+  res.status(201).json({ roleGroup: group });
+});
+
+app.put('/api/admin/security/role-groups/:id', requireAuth, requirePermission('security.manage'), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const group = (db.customRoleGroups || []).find((g: any) => g.id === req.params.id);
+  if (!group) return res.status(404).json({ error: 'Custom role group not found.' });
+  if (req.body?.name !== undefined) group.name = String(req.body.name || '').trim().slice(0, 60) || group.name;
+  if (req.body?.description !== undefined) group.description = String(req.body.description || '').trim().slice(0, 220);
+  if (Array.isArray(req.body?.permissions)) {
+    group.permissions = req.body.permissions.map((p: unknown) => String(p)).filter(Boolean);
+  }
+  group.updatedAt = new Date().toISOString();
+  logActivity(admin.id, admin.fullName, 'ROLE_GROUP_UPDATED', 'security', group.id, `Updated custom role group "${group.name}".`);
+  saveDatabaseSync();
+  res.json({ roleGroup: group });
+});
+
+app.delete('/api/admin/security/role-groups/:id', requireAuth, requirePermission('security.manage'), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const list = db.customRoleGroups || [];
+  const i = list.findIndex((g: any) => g.id === req.params.id);
+  if (i === -1) return res.status(404).json({ error: 'Custom role group not found.' });
+  const [removed] = list.splice(i, 1);
+  for (const u of db.users) {
+    if (u.customRoleGroupId === removed.id) u.customRoleGroupId = null;
+  }
+  logActivity(admin.id, admin.fullName, 'ROLE_GROUP_DELETED', 'security', removed.id, `Deleted custom role group "${removed.name}".`);
+  saveDatabaseSync();
+  res.json({ success: true });
+});
+
+app.put('/api/admin/security/users/:id/access', requireAuth, requirePermission('security.manage'), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const target = idx.usersById.get(req.params.id);
+  if (!target) return res.status(404).json({ error: 'User not found.' });
+  const { role, adminRole, customRoleGroupId, customPermissions, twoFactorEnabled } = req.body || {};
+
+  const prev = { role: target.role, adminRole: target.adminRole || null, customRoleGroupId: target.customRoleGroupId || null };
+  const nextRole: 'user' | 'admin' =
+    role === 'admin' || (adminRole && String(adminRole) in ADMIN_ROLE_DEFINITIONS) ? 'admin' : 'user';
+  if (target.id === admin.id && nextRole !== 'admin') {
+    return res.status(400).json({ error: 'You cannot remove your own admin access.' });
+  }
+  const nextAdminRole: AdminRoleId | null =
+    nextRole === 'user'
+      ? null
+      : adminRole && String(adminRole) in ADMIN_ROLE_DEFINITIONS
+        ? (String(adminRole) as AdminRoleId)
+        : target.adminRole || 'admin';
+
+  if (userHasPermission(target, '*') && !(nextRole === 'admin' && nextAdminRole === 'super_admin')) {
+    if (countRemainingSuperAdmins(target.id) < 1) {
+      return res.status(400).json({ error: 'At least one active Super Administrator must remain.' });
+    }
+  }
+
+  target.role = nextRole;
+  target.adminRole = nextAdminRole;
+  if (customRoleGroupId !== undefined) target.customRoleGroupId = customRoleGroupId ? String(customRoleGroupId) : null;
+  if (Array.isArray(customPermissions)) target.customPermissions = customPermissions.map((p: unknown) => String(p) as AdminPermission);
+  if (twoFactorEnabled !== undefined) target.twoFactorEnabled = Boolean(twoFactorEnabled);
+
+  logActivity(admin.id, admin.fullName, 'ACCESS_CONTROL_UPDATED', 'user', target.id, `Updated RBAC access profile for @${target.username}.`, {
+    previousValues: prev,
+    updatedValues: { role: target.role, adminRole: target.adminRole, customRoleGroupId: target.customRoleGroupId },
+  });
+  recordSecurityAlert('warning', 'role_change', 'Staff Access Updated', `${admin.fullName} updated RBAC assignments for @${target.username}.`, {
+    targetUserId: target.id,
+    actorName: admin.fullName,
+  });
+  saveDatabaseSync();
+  const cleaned = cleanUser(target);
+  broadcastToUser(target.id, { type: 'user:updated', user: cleaned });
+  broadcastToAdmins({ type: 'user:updated', user: cleaned });
+  res.json({ user: cleaned });
+});
+
+// Admin System Telemetry, Maintenance Toggle & Permission-Filtered Global Search
+app.get('/api/admin/system/telemetry', requireAuth, requirePermission('system.view'), (_req, res) => {
+  const mem = process.memoryUsage();
+  let dbSizeBytes = 0;
+  try {
+    if (fs.existsSync(DB_PATH)) dbSizeBytes = fs.statSync(DB_PATH).size;
+  } catch {
+    // ignore
+  }
+  const { totalBytes: uploadsSizeBytes, assets } = collectUnifiedMediaAssets();
+  const activeAdminsOnline = Array.from(realtimeClients).filter((c) => c.canAdminPortal).length;
+
+  res.json({
+    uptimeSeconds: Math.floor(process.uptime()),
+    nodeVersion: process.version,
+    platform: process.platform,
+    memoryRssMb: Math.round((mem.rss / 1024 / 1024) * 10) / 10,
+    heapUsedMb: Math.round((mem.heapUsed / 1024 / 1024) * 10) / 10,
+    heapTotalMb: Math.round((mem.heapTotal / 1024 / 1024) * 10) / 10,
+    activeRealtimeClients: realtimeClients.size,
+    activeAdminClients: activeAdminsOnline,
+    activeSessionsCount: db.sessions.filter((s) => Date.parse(s.expiresAt) > Date.now()).length,
+    dbSizeBytes,
+    uploadsSizeBytes,
+    totalMediaFiles: assets.length,
+    maintenanceMode: Boolean(db.platformSettings.maintenanceMode),
+    stateVersion: dbStateVersion,
+    serverErrors: (db.serverErrors || []).slice(0, 50),
+  });
+});
+
+app.post('/api/admin/system/maintenance', requireAuth, requirePermission(['system.manage', 'settings.manage']), (req, res) => {
+  const admin = (req as any).user as StoredUser;
+  const enabled = Boolean(req.body?.maintenanceMode);
+  const prev = Boolean(db.platformSettings.maintenanceMode);
+  db.platformSettings.maintenanceMode = enabled;
+  db.platformSettings.updatedAt = new Date().toISOString();
+  logActivity(admin.id, admin.fullName, 'MAINTENANCE_MODE_TOGGLED', 'system', 'platform', `${enabled ? 'Enabled' : 'Disabled'} platform Maintenance Mode.`, {
+    previousValues: { maintenanceMode: prev },
+    updatedValues: { maintenanceMode: enabled },
+  });
+  saveDatabaseSync();
+  broadcastPacket({ type: 'settings:updated', settings: db.platformSettings });
+  res.json({ maintenanceMode: enabled, settings: db.platformSettings });
+});
+
+app.get('/api/admin/search', requireAuth, requireAdmin, (req, res) => {
+  const caller = (req as any).user as StoredUser;
+  const q = String(req.query.q || '').trim().toLowerCase();
+  if (!q) {
+    return res.json({ users: [], events: [], orders: [], tickets: [], sponsors: [], ads: [] });
+  }
+
+  const users = userHasPermission(caller, 'users.view')
+    ? db.users
+        .filter((u) => u.fullName.toLowerCase().includes(q) || u.username.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.phone.toLowerCase().includes(q))
+        .slice(0, 6)
+        .map(cleanUser)
+    : [];
+
+  const events = userHasPermission(caller, 'events.view')
+    ? db.events
+        .filter((e) => e.title.toLowerCase().includes(q) || String(e.venue || '').toLowerCase().includes(q) || String(e.category || '').toLowerCase().includes(q))
+        .slice(0, 6)
+    : [];
+
+  const orders = userHasPermission(caller, 'payments.view')
+    ? db.orders
+        .filter((o) => o.orderNumber.toLowerCase().includes(q) || o.userName.toLowerCase().includes(q) || String(o.transactionReference || '').toLowerCase().includes(q))
+        .slice(0, 6)
+    : [];
+
+  const tickets = userHasPermission(caller, ['tickets.view', 'tickets.checkin', 'tickets.manage'])
+    ? db.tickets
+        .filter((t) => t.ticketCode.toLowerCase().includes(q) || t.holderName.toLowerCase().includes(q) || t.eventTitle.toLowerCase().includes(q))
+        .slice(0, 6)
+        .map(sanitizeTicketForGate)
+    : [];
+
+  const sponsors = userHasPermission(caller, 'sponsors.view')
+    ? (db.sponsors || []).filter((s) => s.name.toLowerCase().includes(q)).slice(0, 4)
+    : [];
+
+  const ads = userHasPermission(caller, 'ads.view')
+    ? (db.ads || []).filter((a) => a.title.toLowerCase().includes(q) || a.advertiserName.toLowerCase().includes(q)).slice(0, 4)
+    : [];
+
+  res.json({ users, events, orders, tickets, sponsors, ads });
+});
+
 // ---------------------------------------------------------------------------
 // Admin Permanent Storage Backbone, Migrations, Backups & Recovery
 // ---------------------------------------------------------------------------
@@ -5906,11 +8541,11 @@ function buildBackboneStatusPayload() {
   };
 }
 
-app.get('/api/admin/backbone/status', requireAuth, requireAdmin, (_req, res) => {
+app.get('/api/admin/backbone/status', requireAuth, requirePermission('system.view'), (_req, res) => {
   res.json(buildBackboneStatusPayload());
 });
 
-app.post('/api/admin/backbone/verify', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/backbone/verify', requireAuth, requirePermission('system.view'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   latestVerificationReport = runDeploymentVerification(STORAGE_PATHS, db);
   logActivity(
@@ -5925,7 +8560,7 @@ app.post('/api/admin/backbone/verify', requireAuth, requireAdmin, (req, res) => 
   res.json(buildBackboneStatusPayload());
 });
 
-app.post('/api/admin/backbone/backup', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/backbone/backup', requireAuth, requirePermission('system.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   flushDatabaseSyncNow();
   const snapshot = createVerifiedBackupSnapshot(STORAGE_PATHS, db, 'manual');
@@ -5942,7 +8577,7 @@ app.post('/api/admin/backbone/backup', requireAuth, requireAdmin, (req, res) => 
   res.status(201).json({ snapshot, status: buildBackboneStatusPayload() });
 });
 
-app.post('/api/admin/backbone/backups/:filename/verify', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/backbone/backups/:filename/verify', requireAuth, requirePermission('system.view'), (req, res) => {
   const result = verifyBackupSnapshotFile(STORAGE_PATHS, String(req.params.filename || ''));
   if (!result.valid) {
     return res.status(400).json({ valid: false, error: result.reason || 'Backup verification failed.' });
@@ -5950,7 +8585,7 @@ app.post('/api/admin/backbone/backups/:filename/verify', requireAuth, requireAdm
   res.json({ valid: true, info: result.info });
 });
 
-app.get('/api/admin/backbone/backups/:filename/download', requireAuth, requireAdmin, (req, res) => {
+app.get('/api/admin/backbone/backups/:filename/download', requireAuth, requirePermission('system.manage'), (req, res) => {
   const target = resolveSafeSnapshotPath(STORAGE_PATHS, String(req.params.filename || ''));
   if (!target || !fs.existsSync(target)) {
     return res.status(404).json({ error: 'Backup snapshot not found.' });
@@ -5958,7 +8593,7 @@ app.get('/api/admin/backbone/backups/:filename/download', requireAuth, requireAd
   res.download(target, path.basename(target));
 });
 
-app.post('/api/admin/backbone/restore', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/backbone/restore', requireAuth, requirePermission('system.manage'), (req, res) => {
   const admin = (req as any).user as StoredUser;
   const { filename, adminPassword, confirmPhrase } = req.body || {};
 
@@ -5978,10 +8613,43 @@ app.post('/api/admin/backbone/restore', requireAuth, requireAdmin, (req, res) =>
   flushDatabaseSyncNow();
   const safetySnap = createVerifiedBackupSnapshot(STORAGE_PATHS, db, 'pre-restore');
 
+  // Capture active session continuity state so restore never logs out active users or resurrects revoked sessions
+  const liveSessionSecret =
+    typeof db.sessionSecret === 'string' && db.sessionSecret.length >= 32 ? db.sessionSecret : undefined;
+  const liveSessions = Array.isArray(db.sessions) ? [...db.sessions] : [];
+  const liveRevocations = Array.isArray(db.revokedSessionIds) ? [...db.revokedSessionIds] : [];
+
   // Restore verified snapshot and run safe forward migrations + media sync
   const restored = check.parsedDb;
   db = restored;
   runSafeDatabaseMigrations(STORAGE_PATHS, db, hydrateDatabaseSchedules);
+  if (liveSessionSecret) {
+    db.sessionSecret = liveSessionSecret;
+  }
+  ensureSessionSigningKeyPersisted();
+
+  // Merge active revocation records (never resurrect logged-out or revoked sessions)
+  const nowMsRestore = Date.now();
+  const mergedRevMap = new Map<string, RevokedSessionEntry>();
+  for (const entry of [...(db.revokedSessionIds || []), ...liveRevocations]) {
+    if (entry?.sid && Date.parse(entry.expiresAt) > nowMsRestore) {
+      mergedRevMap.set(entry.sid, entry);
+    }
+  }
+  db.revokedSessionIds = Array.from(mergedRevMap.values());
+
+  // Preserve non-expired, non-revoked sessions for accounts that exist in the restored snapshot
+  const restoredUserIds = new Set((db.users || []).map((u: StoredUser) => u.id));
+  const mergedSessionsMap = new Map<string, StoredSession>();
+  for (const s of [...(db.sessions || []), ...liveSessions]) {
+    const sid = s?.sessionId || (s?.tokenHash ? sha256(s.tokenHash).slice(0, 24) : '');
+    if (!sid || mergedRevMap.has(sid)) continue;
+    if (!restoredUserIds.has(s.userId)) continue;
+    if (Date.parse(s.expiresAt) <= nowMsRestore) continue;
+    mergedSessionsMap.set(sid, { ...s, sessionId: sid });
+  }
+  db.sessions = Array.from(mergedSessionsMap.values());
+
   syncPersistentMediaStore(STORAGE_PATHS);
   rebuildIndexes();
 
@@ -5993,6 +8661,9 @@ app.post('/api/admin/backbone/restore', requireAuth, requireAdmin, (req, res) =>
     check.info.filename,
     `Restored verified snapshot ${check.info.filename} (safety backup saved as ${safetySnap.filename}).`
   );
+  recordSecurityAlert('critical', 'restore_event', 'Database Snapshot Restored', `${admin.fullName} restored snapshot ${check.info.filename}. Pre-restore safety snapshot: ${safetySnap.filename}.`, {
+    actorName: admin.fullName,
+  });
   dbStateVersion += 1;
   flushDatabaseSyncNow();
   latestVerificationReport = runDeploymentVerification(STORAGE_PATHS, db);
@@ -6029,17 +8700,17 @@ async function startServer() {
   }
 
   fs.mkdirSync(UPLOADS_ROOT, { recursive: true });
-  // Restrict private payment receipts (/uploads/proofs/*) to the submitting user or administrators
+  // Restrict private payment receipts (/uploads/proofs/*) to the submitting user or payment reviewers
   app.use('/uploads/proofs', (req, res, next) => {
     const authResult = getAuthenticatedUser(req);
-    if (!authResult || authResult.user.status === 'suspended') {
+    if (!authResult || authResult.user.status === 'suspended' || authResult.user.status === 'deactivated') {
       return res.status(401).json({ error: 'Authentication required to view payment proofs.' });
     }
     const relPath = String(req.path || '').replace(/^\/+/, '');
     if (!relPath || relPath.includes('..') || relPath.includes('/') || relPath.includes('\\')) {
       return res.status(403).json({ error: 'Invalid payment proof path.' });
     }
-    if (authResult.user.role !== 'admin') {
+    if (!userHasPermission(authResult.user, ['payments.view', 'payments.manage'])) {
       const targetUrl = `/uploads/proofs/${relPath}`;
       const isOwner = db.orders.some(
         (o) =>
@@ -6083,8 +8754,9 @@ async function startServer() {
     res.status(404).json({ error: `API endpoint ${req.method} ${req.originalUrl} not found.` });
   });
 
-  app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  app.use((err: any, req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error('Server error:', err);
+    recordServerError(req.originalUrl || '/', req.method || 'GET', Number(err?.status || 500), err?.message || 'Internal Server Error');
     res.status(500).json({ error: err?.message || 'Internal Server Error' });
   });
 
@@ -6145,12 +8817,17 @@ async function startServer() {
   wss.on('connection', (ws: WebSocket, req: http.IncomingMessage) => {
     const cookies = parseCookies(req as any);
     const initialAuth = getUserByRawToken(cookies[SESSION_COOKIE_NAME] || null);
-    const initialUser = initialAuth && initialAuth.user.status !== 'suspended' ? initialAuth.user : null;
+    const initialUser =
+      initialAuth && initialAuth.user.status !== 'suspended' && initialAuth.user.status !== 'deactivated'
+        ? initialAuth.user
+        : null;
 
     const client: RealtimeClient = {
       id: 'ws-' + crypto.randomBytes(6).toString('hex'),
       userId: initialUser?.id || null,
       role: initialUser?.role || 'guest',
+      canAdminPortal: canAccessAdminPortal(initialUser),
+      permissions: getEffectiveUserPermissions(initialUser),
       isAlive: true,
       send: (serialized: string) => {
         if (ws.readyState === WebSocket.OPEN) {
@@ -6191,9 +8868,14 @@ async function startServer() {
         }
         if (msg.type === 'auth') {
           const auth = getUserByRawToken(msg.token ? String(msg.token) : cookies[SESSION_COOKIE_NAME] || null);
-          const u = auth && auth.user.status !== 'suspended' ? auth.user : null;
+          const u =
+            auth && auth.user.status !== 'suspended' && auth.user.status !== 'deactivated'
+              ? auth.user
+              : null;
           client.userId = u?.id || null;
           client.role = u?.role || 'guest';
+          client.canAdminPortal = canAccessAdminPortal(u);
+          client.permissions = getEffectiveUserPermissions(u);
           const sinceVersion = Number(msg.sinceVersion || 0);
           client.send(
             JSON.stringify({

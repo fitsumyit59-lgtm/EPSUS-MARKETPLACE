@@ -466,7 +466,7 @@ export const AdminBackboneSection: React.FC<AdminBackboneSectionProps> = ({
       {/* Explicit Authorization Restore Modal */}
       {restoreTarget && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 de-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setRestoreTarget(null)}
         >
           <form

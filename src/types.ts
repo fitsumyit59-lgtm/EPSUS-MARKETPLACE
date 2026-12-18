@@ -1,5 +1,7 @@
+import type { AdminPermission, AdminRoleId } from './lib/adminPermissions';
+
 export type UserRole = 'user' | 'admin';
-export type AccountStatus = 'active' | 'suspended';
+export type AccountStatus = 'active' | 'suspended' | 'deactivated' | 'restricted';
 
 export type ThemePresetId =
   | 'dynamic-original'
@@ -17,9 +19,16 @@ export interface User {
   email: string;
   phone: string;
   role: UserRole;
+  adminRole?: AdminRoleId | null;
+  customRoleGroupId?: string | null;
+  customPermissions?: AdminPermission[];
+  resolvedPermissions?: AdminPermission[];
   status: AccountStatus;
   emailVerified: boolean;
   phoneVerified: boolean;
+  isVerified?: boolean;
+  accountNotes?: string;
+  twoFactorEnabled?: boolean;
   avatar: string;
   bio: string;
   city: string;
@@ -88,7 +97,7 @@ export interface PasswordRecoveryRequest {
   approvalCode?: string;
 }
 
-export type EventStatus = 'draft' | 'scheduled' | 'published' | 'cancelled' | 'completed';
+export type EventStatus = 'draft' | 'scheduled' | 'published' | 'cancelled' | 'completed' | 'archived';
 
 export interface EventItem {
   id: string;
@@ -153,6 +162,12 @@ export interface SponsorItem {
   tagline?: string;
   promoOffer?: string;
   websiteUrl?: string;
+  contactName?: string;
+  contactEmail?: string;
+  contractValue?: number;
+  contractStartDate?: string;
+  contractEndDate?: string;
+  agreementNotes?: string;
   targetMode: SponsorTargetMode;
   targetEventIds: string[];
   targetCategories: string[];
@@ -231,6 +246,21 @@ export interface TicketCheckInEntry {
   count: number;
   checkedInAt: string;
   checkedInBy: string;
+}
+
+export interface TicketAdmissionSummary {
+  total: number;
+  checkedIn: number;
+  remaining: number;
+}
+
+export interface TicketVerificationResponse {
+  ticket: DigitalTicket;
+  validityStatus: TicketValidityStatus;
+  order?: TicketOrder | null;
+  admissionSummary?: TicketAdmissionSummary;
+  isOrderPreview?: boolean;
+  reason?: string;
 }
 
 export interface DigitalTicket {
@@ -605,6 +635,17 @@ export interface PlatformSettings {
   requireVerificationToBuy: boolean;
   maintenanceMode: boolean;
   maxTicketsPerOrder: number;
+  defaultServiceFeePercent?: number;
+  refundPolicyNote?: string;
+  eventApprovalRequired?: boolean;
+  sessionTimeoutHours?: number;
+  requireStrongAdminPasswords?: boolean;
+  dataRetentionDays?: number;
+  communityModerationRules?: string[];
+  privacyPolicyText?: string;
+  termsOfServiceText?: string;
+  typographyScale?: 'compact' | 'balanced' | 'editorial';
+  headingFontStyle?: 'display' | 'clean' | 'mono';
   defaultThemePreset?: ThemePresetId;
   defaultColorMode?: 'dark' | 'light';
   enabledThemes?: ThemePresetId[];
@@ -624,10 +665,149 @@ export interface ActivityLog {
   id: string;
   actorId: string;
   actorName: string;
+  actorRole?: string;
   action: string;
   entityType: string;
   entityId: string;
   details: string;
+  outcome?: 'success' | 'failed';
+  previousValues?: Record<string, any> | null;
+  updatedValues?: Record<string, any> | null;
+  createdAt: string;
+}
+
+export interface CustomRoleGroup {
+  id: string;
+  name: string;
+  description: string;
+  permissions: AdminPermission[];
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ActiveSessionInfo {
+  id: string;
+  userId: string;
+  userName: string;
+  userUsername: string;
+  userEmail: string;
+  userRole: UserRole;
+  adminRole?: AdminRoleId | null;
+  createdAt: string;
+  expiresAt: string;
+  lastActiveAt: string;
+  isCurrent: boolean;
+}
+
+export interface SecurityAlertItem {
+  id: string;
+  severity: 'info' | 'warning' | 'critical';
+  type: 'failed_login' | 'suspended_attempt' | 'role_change' | 'session_revoked' | 'restore_event' | 'security_policy';
+  title: string;
+  details: string;
+  targetUserId?: string;
+  actorName?: string;
+  createdAt: string;
+}
+
+export interface LoginAttemptItem {
+  id: string;
+  identifier: string;
+  userId?: string;
+  success: boolean;
+  reason?: string;
+  createdAt: string;
+}
+
+export interface NotificationTemplate {
+  id: string;
+  name: string;
+  category: 'event' | 'payment' | 'ticket' | 'announcement' | 'system';
+  subject: string;
+  message: string;
+  targetSegment: CampaignSegment;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ScheduledNotificationItem {
+  id: string;
+  title: string;
+  subject: string;
+  message: string;
+  type: 'announcement' | 'campaign';
+  priority?: 'normal' | 'important' | 'urgent';
+  targetSegment: CampaignSegment;
+  promoEventId?: string;
+  scheduledFor: string;
+  status: 'scheduled' | 'sent' | 'cancelled';
+  sentCount?: number;
+  sentAt?: string;
+  createdBy: string;
+  createdByName: string;
+  createdAt: string;
+}
+
+export interface RefundRecord {
+  id: string;
+  orderId: string;
+  orderNumber: string;
+  eventId: string;
+  eventTitle: string;
+  userId: string;
+  userName: string;
+  amount: number;
+  currency: string;
+  reason: string;
+  method: string;
+  status: 'recorded' | 'completed';
+  processedBy: string;
+  processedByName: string;
+  createdAt: string;
+}
+
+export interface SettingsRevisionItem {
+  id: string;
+  savedBy: string;
+  savedByName: string;
+  summary: string;
+  createdAt: string;
+  snapshot: Partial<PlatformSettings>;
+}
+
+export interface UnifiedMediaAsset {
+  id: string;
+  url: string;
+  category:
+    | 'posters'
+    | 'videos'
+    | 'sponsors'
+    | 'ads'
+    | 'memories'
+    | 'proofs'
+    | 'payment-qr'
+    | 'avatars'
+    | 'documents'
+    | 'audio'
+    | 'other';
+  filename: string;
+  originalName?: string;
+  sizeBytes: number;
+  mimeType: string;
+  sha256?: string;
+  referencedBy: string[];
+  isArchived: boolean;
+  recordedAt: string;
+}
+
+export interface ServerErrorLog {
+  id: string;
+  route: string;
+  method: string;
+  statusCode: number;
+  message: string;
   createdAt: string;
 }
 
@@ -639,12 +819,18 @@ export interface AdminOverviewData {
     publishedEvents: number;
     upcomingEvents: number;
     totalTicketsSold: number;
+    totalCheckedInTickets?: number;
     totalRevenue: number;
     pendingPayments: number;
     approvedPayments: number;
     rejectedPayments: number;
+    totalRefundedAmount?: number;
     totalMemories: number;
     reportedMemories: number;
+    activeAdsCount?: number;
+    activeSponsorsCount?: number;
+    pendingRecoveriesCount?: number;
+    pendingAdReportsCount?: number;
   };
   revenueByDay: Array<{ date: string; revenue: number; tickets: number }>;
   revenueByEvent: Array<{ eventId: string; title: string; sold: number; total: number; revenue: number }>;
@@ -657,18 +843,23 @@ export interface AdminOverviewData {
 export type UserTabId = 'home' | 'explore' | 'tickets' | 'memories' | 'notifications' | 'profile' | 'settings';
 export type AdminTabId =
   | 'overview'
+  | 'users'
   | 'events'
   | 'publish'
   | 'tickets'
   | 'payments'
   | 'payment-settings'
-  | 'users'
+  | 'sponsors'
+  | 'ads'
   | 'memories'
   | 'announcements'
-  | 'ads'
+  | 'media'
+  | 'customization'
   | 'analytics'
-  | 'settings'
-  | 'backbone';
+  | 'security'
+  | 'system'
+  | 'backbone'
+  | 'settings';
 
 export interface BackboneMigrationRecord {
   version: number;

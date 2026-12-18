@@ -130,7 +130,7 @@ export const InteractiveThemeStudio: React.FC<InteractiveThemeStudioProps> = ({
   return (
     <section
       id="settings-theme-studio"
-      className="rounded-3xl border de-surface p-5 sm:p-7 space-y-6"
+      className="rounded-3xl border de-surface-specular p-5 sm:p-7 space-y-6"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

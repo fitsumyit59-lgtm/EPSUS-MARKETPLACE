@@ -125,7 +125,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* Identity Card */}
-      <div className="rounded-3xl border de-surface p-5 sm:p-7 space-y-5">
+      <div className="rounded-3xl border de-surface-specular p-5 sm:p-7 space-y-5">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
           <div className="flex items-center gap-4 min-w-0">
             <div className="relative shrink-0">
@@ -221,7 +221,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <span>Progress toward {nextTierTarget} pts</span>
               <span>{tierPct}%</span>
             </div>
-            <div className="w-full h-2 rounded-full bg-black/25 overflow-hidden">
+            <div className="w-full h-2 rounded-full bg-[var(--surface-border)]/70 overflow-hidden">
               <div className="h-full de-bg-accent rounded-full transition-all" style={{ width: `${tierPct}%` }} />
             </div>
           </div>

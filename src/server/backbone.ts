@@ -63,7 +63,7 @@ export interface DeploymentVerificationReport {
   checks: VerificationCheckItem[];
 }
 
-export const TARGET_SCHEMA_VERSION = 4;
+export const TARGET_SCHEMA_VERSION = 6;
 const BACKUP_FILENAME_RE = /^[a-zA-Z0-9._-]+\.json$/;
 const AUTO_BACKUP_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const MAX_AUTO_SNAPSHOTS = 20;
@@ -682,6 +682,83 @@ export function runSafeDatabaseMigrations(
     });
   }
 
+  if (currentVersion < 5) {
+    if (!Array.isArray(dbObj.customRoleGroups)) dbObj.customRoleGroups = [];
+    if (!Array.isArray(dbObj.securityAlerts)) dbObj.securityAlerts = [];
+    if (!Array.isArray(dbObj.loginAttempts)) dbObj.loginAttempts = [];
+    if (!Array.isArray(dbObj.notificationTemplates)) dbObj.notificationTemplates = [];
+    if (!Array.isArray(dbObj.scheduledNotifications)) dbObj.scheduledNotifications = [];
+    if (!Array.isArray(dbObj.serverErrors)) dbObj.serverErrors = [];
+    if (!Array.isArray(dbObj.archivedMediaUrls)) dbObj.archivedMediaUrls = [];
+    if (!Array.isArray(dbObj.settingsRevisions)) dbObj.settingsRevisions = [];
+    if (!Array.isArray(dbObj.refunds)) dbObj.refunds = [];
+    if (Array.isArray(dbObj.users)) {
+      for (const u of dbObj.users) {
+        if (u.role === 'admin' && !u.adminRole) {
+          u.adminRole = 'super_admin';
+        }
+        if (u.isVerified === undefined) {
+          u.isVerified = Boolean(u.emailVerified);
+        }
+      }
+    }
+    hydrateFn();
+    currentVersion = 5;
+    dbObj.schemaVersion = 5;
+    dbObj.migrationHistory.push({
+      version: 5,
+      name: 'v5_enterprise_admin_rbac_and_governance',
+      description: 'Initialized granular admin RBAC, immutable diff audit trail, scheduled comms, refunds ledger, media archive, and customization revisions without altering existing records.',
+      appliedAt: new Date().toISOString(),
+      status: 'applied',
+      recordsChecked: totalRecords + (dbObj.users?.length || 0),
+      backupFile: preMigrationBackup || 'initial-bootstrap',
+    });
+  }
+
+  if (currentVersion < 6) {
+    if (typeof dbObj.sessionSecret !== 'string' || dbObj.sessionSecret.length < 32) {
+      dbObj.sessionSecret = crypto.randomBytes(32).toString('hex');
+    }
+    if (!Array.isArray(dbObj.revokedSessionIds)) {
+      dbObj.revokedSessionIds = [];
+    }
+    if (!Array.isArray(dbObj.sessions)) {
+      dbObj.sessions = [];
+    }
+    if (dbObj.platformSettings && !dbObj.platformSettings.sessionTimeoutHours) {
+      dbObj.platformSettings.sessionTimeoutHours = 720;
+    }
+    if (Array.isArray(dbObj.users)) {
+      for (const u of dbObj.users) {
+        if (typeof u.sessionVersion !== 'number' || u.sessionVersion < 1) {
+          u.sessionVersion = 1;
+        }
+      }
+    }
+    // Backfill stable sessionId on legacy session rows without deleting or invalidating them
+    const activeLegacyCount = Array.isArray(dbObj.sessions) ? dbObj.sessions.length : 0;
+    if (Array.isArray(dbObj.sessions)) {
+      for (const s of dbObj.sessions) {
+        if (!s.sessionId && typeof s.tokenHash === 'string' && s.tokenHash.length >= 16) {
+          s.sessionId = computeSha256(s.tokenHash).slice(0, 24);
+        }
+      }
+    }
+    hydrateFn();
+    currentVersion = 6;
+    dbObj.schemaVersion = 6;
+    dbObj.migrationHistory.push({
+      version: 6,
+      name: 'v6_persistent_signed_sessions_and_refresh_tokens',
+      description: `Enabled restart-safe signed session and refresh token continuity with revocation ledger while preserving all ${activeLegacyCount} existing session record(s).`,
+      appliedAt: new Date().toISOString(),
+      status: 'applied',
+      recordsChecked: totalRecords + activeLegacyCount,
+      backupFile: preMigrationBackup || 'initial-bootstrap',
+    });
+  }
+
   return { migrated: true, preMigrationBackup };
 }
 
@@ -836,6 +913,35 @@ export function runDeploymentVerification(
     label: 'Sponsors, Advertising Center & archived records verified',
     status: 'pass',
     detail: `${sponsorsCount} sponsor(s), ${adsCount} ad campaign(s); ${archivedStories} historical story record(s) preserved safely in archive`,
+  });
+
+  // 13. Persistent Session Continuity & Signing Secret Integrity
+  const envSecret = String(process.env.SESSION_SECRET || '').trim();
+  const secretFilePath = path.join(paths.dataDir, '.session_secret');
+  let hasSecretFile = false;
+  try {
+    if (fs.existsSync(secretFilePath)) {
+      hasSecretFile = fs.readFileSync(secretFilePath, 'utf-8').trim().length >= 32;
+    }
+  } catch {
+    hasSecretFile = false;
+  }
+  const hasDbSecret = typeof dbObj.sessionSecret === 'string' && dbObj.sessionSecret.length >= 32;
+  const hasSessionSecret = envSecret.length >= 16 || hasSecretFile || hasDbSecret;
+  const keySources: string[] = [];
+  if (envSecret.length >= 16) keySources.push('SESSION_SECRET env');
+  if (hasSecretFile) keySources.push('persistent key file');
+  if (hasDbSecret) keySources.push('persistent DB secret');
+  const activeSessions = Array.isArray(dbObj.sessions)
+    ? dbObj.sessions.filter((s: any) => Date.parse(s.expiresAt) > Date.now()).length
+    : 0;
+  checks.push({
+    id: 'persistent-sessions',
+    label: 'Persistent login sessions & signing secret continuity verified',
+    status: hasSessionSecret ? 'pass' : 'fail',
+    detail: hasSessionSecret
+      ? `${activeSessions} active session(s) preserved · key sources: ${keySources.join(', ')} · policy: ${dbObj.platformSettings?.sessionTimeoutHours || 720}h`
+      : 'No stable session signing secret is configured.',
   });
 
   const hasFail = checks.some((c) => c.status === 'fail');

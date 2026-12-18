@@ -1,5 +1,7 @@
 import React from 'react';
 import { X } from 'lucide-react';
+import { formatEtaSeconds, formatTransferSpeed } from '../lib/media';
+import type { TransferStatus } from '../services/api';
 
 export interface UploadProgressState {
   percent: number;
@@ -7,6 +9,9 @@ export interface UploadProgressState {
   total: number;
   fileName: string;
   label?: string;
+  speedBytesPerSec?: number;
+  etaSeconds?: number;
+  status?: TransferStatus;
 }
 
 export function formatUploadBytes(bytes: number): string {
@@ -16,6 +21,19 @@ export function formatUploadBytes(bytes: number): string {
   const mb = kb / 1024;
   if (mb >= 1024) return `${(mb / 1024).toFixed(2)} GB`;
   return `${mb.toFixed(1)} MB`;
+}
+
+function getStatusHeadline(progress: UploadProgressState, pct: number): string {
+  if (progress.status === 'preparing') return `Preparing ${progress.fileName}...`;
+  if (progress.status === 'verifying') return `Verifying integrity of ${progress.fileName}...`;
+  if (progress.status === 'completed') return `Completed ${progress.fileName}`;
+  if (progress.status === 'failed') return `Transfer failed: ${progress.fileName}`;
+  if (progress.status === 'cancelled') return `Cancelled ${progress.fileName}`;
+  if (progress.status === 'downloading') {
+    return progress.label || `Downloading ${progress.fileName}`;
+  }
+  if (pct >= 100) return `Finalizing ${progress.label || progress.fileName}...`;
+  return progress.label || `Uploading ${progress.fileName}`;
 }
 
 interface UploadProgressBarProps {
@@ -32,6 +50,13 @@ export const UploadProgressBar: React.FC<UploadProgressBarProps> = ({
   className = '',
 }) => {
   const pct = Math.max(0, Math.min(100, Math.round(progress.percent)));
+  const speedText = formatTransferSpeed(progress.speedBytesPerSec);
+  const etaText = formatEtaSeconds(progress.etaSeconds);
+  const metaParts = [
+    `${formatUploadBytes(progress.loaded)}${progress.total > 0 ? ` / ${formatUploadBytes(progress.total)}` : ''}`,
+    speedText,
+    etaText,
+  ].filter(Boolean);
 
   if (compact) {
     return (
@@ -44,11 +69,14 @@ export const UploadProgressBar: React.FC<UploadProgressBarProps> = ({
       >
         <div className="flex items-center justify-between gap-2 text-[11px]">
           <span className="font-semibold text-[var(--text-primary)] truncate">
-            {pct >= 100
-              ? `Finalizing ${progress.label || progress.fileName}...`
-              : progress.label || `Uploading ${progress.fileName}`}
+            {getStatusHeadline(progress, pct)}
           </span>
           <div className="flex items-center gap-1.5 shrink-0">
+            {speedText && (
+              <span className="font-mono text-[10px] text-[var(--text-secondary)] tabular-nums">
+                {speedText}
+              </span>
+            )}
             <span className="font-mono font-bold de-text-accent tabular-nums">{pct}%</span>
             {onCancel && (
               <button
@@ -56,14 +84,14 @@ export const UploadProgressBar: React.FC<UploadProgressBarProps> = ({
                 onClick={onCancel}
                 className="p-0.5 text-[var(--text-muted)] hover:text-red-500"
                 title="Cancel"
-                aria-label="Cancel upload"
+                aria-label="Cancel transfer"
               >
                 <X className="w-3 h-3" />
               </button>
             )}
           </div>
         </div>
-        <div className="w-full h-1.5 rounded-full bg-black/25 overflow-hidden">
+        <div className="w-full h-1.5 rounded-full bg-[var(--surface-border)]/70 overflow-hidden">
           <div
             className="h-full de-bg-accent rounded-full transition-[width] duration-150 ease-out"
             style={{ width: `${pct}%` }}
@@ -84,12 +112,10 @@ export const UploadProgressBar: React.FC<UploadProgressBarProps> = ({
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
-            {pct >= 100
-              ? `Finalizing ${progress.label || progress.fileName}...`
-              : progress.label || `Uploading ${progress.fileName}`}
+            {getStatusHeadline(progress, pct)}
           </div>
           <div className="text-[11px] font-mono text-[var(--text-secondary)] tabular-nums">
-            {formatUploadBytes(progress.loaded)} / {formatUploadBytes(progress.total)}
+            {metaParts.join(' · ')}
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -102,14 +128,14 @@ export const UploadProgressBar: React.FC<UploadProgressBarProps> = ({
               onClick={onCancel}
               className="w-8 h-8 rounded-lg border border-[var(--surface-border)] de-surface flex items-center justify-center text-[var(--text-muted)] hover:text-red-500"
               title="Cancel"
-              aria-label="Cancel upload"
+              aria-label="Cancel transfer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
       </div>
-      <div className="w-full h-2 rounded-full bg-black/25 overflow-hidden">
+      <div className="w-full h-2 rounded-full bg-[var(--surface-border)]/70 overflow-hidden">
         <div
           className="h-full de-bg-accent rounded-full transition-[width] duration-150 ease-out"
           style={{ width: `${pct}%` }}
@@ -118,3 +144,4 @@ export const UploadProgressBar: React.FC<UploadProgressBarProps> = ({
     </div>
   );
 };
+

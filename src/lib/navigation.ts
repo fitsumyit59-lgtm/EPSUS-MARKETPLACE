@@ -31,18 +31,23 @@ const VALID_SETTINGS_SECTIONS: ReadonlySet<string> = new Set([
 
 const VALID_ADMIN_TABS: ReadonlySet<string> = new Set([
   'overview',
+  'users',
   'events',
   'publish',
   'tickets',
   'payments',
   'payment-settings',
-  'users',
+  'sponsors',
+  'ads',
   'memories',
   'announcements',
-  'ads',
+  'media',
+  'customization',
   'analytics',
-  'settings',
+  'security',
+  'system',
   'backbone',
+  'settings',
 ]);
 
 export function routeKey(route: RouteState): string {
@@ -130,21 +135,26 @@ export function parseHashToRoute(hash: string, canAccessAdmin: boolean): RouteSt
 export function getRouteLabel(route: RouteState): string {
   if (route.mode === 'admin') {
     const map: Record<string, string> = {
-      overview: 'Admin Overview',
+      overview: 'Command Center',
+      users: 'User Management',
       events: 'Event Management',
       publish: 'Create Event',
-      tickets: 'Ticket Management',
-      payments: 'Payment Verification',
-      'payment-settings': 'Payment Settings',
-      users: 'User Management',
-      memories: 'Memories Moderation',
-      announcements: 'Announcements',
+      tickets: 'Ticketing & Bookings',
+      payments: 'Payments & Finance',
+      'payment-settings': 'Payment Gateways',
+      sponsors: 'Sponsors & Partnerships',
       ads: 'Advertising Center',
-      analytics: 'Analytics',
-      settings: 'General Settings',
-      backbone: 'Data Backbone & Backups',
+      memories: 'Memories & Community',
+      announcements: 'Notifications & Comms',
+      media: 'Media & Content Library',
+      customization: 'Website & Customization',
+      analytics: 'Analytics & BI',
+      security: 'Security & Access Control',
+      system: 'System Health & Ops',
+      backbone: 'System Health & Ops',
+      settings: 'Platform Settings',
     };
-    return map[route.tab] || 'Admin Console';
+    return map[route.tab] || 'Admin Control Center';
   }
   if (route.tab === 'explore' && route.eventId) return 'Event Details';
   if (route.tab === 'tickets' && route.ticketId) return 'Digital Pass';

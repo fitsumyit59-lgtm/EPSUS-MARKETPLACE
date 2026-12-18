@@ -470,7 +470,7 @@ export const EventMemoriesView: React.FC<EventMemoriesViewProps> = ({
         </div>
       ) : (
         <>
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-2 xl:grid-cols-3 min-[2560px]:grid-cols-4 gap-6">
             {filteredMemories.slice(0, visibleLimit).map((mem) => {
               const isLiked = mem.likes.includes(user.id);
               const canDelete = mem.userId === user.id || user.role === 'admin';
@@ -741,7 +741,7 @@ export const EventMemoriesView: React.FC<EventMemoriesViewProps> = ({
       {/* Member Showcase Modal */}
       {memberModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 de-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setMemberModal(null)}
         >
           <div
@@ -828,7 +828,7 @@ export const EventMemoriesView: React.FC<EventMemoriesViewProps> = ({
       {/* Share Memory Modal */}
       {isComposerOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 de-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={requestCloseComposer}
         >
           <form
@@ -943,7 +943,7 @@ export const EventMemoriesView: React.FC<EventMemoriesViewProps> = ({
       {/* Unsaved Draft Confirmation */}
       {confirmDiscardDraft && (
         <div
-          className="fixed inset-0 z-[60] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[60] de-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setConfirmDiscardDraft(false)}
         >
           <div
@@ -983,7 +983,7 @@ export const EventMemoriesView: React.FC<EventMemoriesViewProps> = ({
       {/* Report Modal */}
       {reportingId && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 de-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setReportingId(null)}
         >
           <form

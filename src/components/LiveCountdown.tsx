@@ -82,7 +82,7 @@ export const LiveCountdown: React.FC<LiveCountdownProps> = ({
       {blocks.map((b) => (
         <div
           key={b.label}
-          className={`min-w-[54px] px-2.5 py-2 rounded-2xl de-surface-subtle border text-center shadow-sm transition-colors ${
+          className={`min-w-[56px] px-2.5 py-2.5 rounded-2xl de-surface-specular border text-center transition-colors ${
             b.label === 'SEC' ? 'de-border-accent' : ''
           }`}
         >
@@ -94,13 +94,15 @@ export const LiveCountdown: React.FC<LiveCountdownProps> = ({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 5 }}
                 transition={{ duration: 0.16, ease: EASE_SMOOTH }}
-                className="font-mono text-lg font-bold tabular-nums leading-none text-[var(--text-primary)] inline-block"
+                className={`font-mono text-lg font-bold tabular-nums leading-none inline-block ${
+                  b.label === 'SEC' ? 'de-text-accent' : 'text-[var(--text-primary)]'
+                }`}
               >
                 {b.val}
               </motion.span>
             </AnimatePresence>
           </div>
-          <div className="font-mono text-[9px] tracking-widest text-[var(--text-muted)] mt-1">
+          <div className="font-mono text-[9px] tracking-[0.16em] text-[var(--text-muted)] mt-1.5">
             {b.label}
           </div>
         </div>

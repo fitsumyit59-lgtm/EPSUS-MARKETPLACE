@@ -26,21 +26,25 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-[100dvh] bg-zinc-900 text-white flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-zinc-800 border border-zinc-700 rounded-2xl p-6 text-center shadow-2xl">
-            <div className="w-16 h-16 bg-red-500/10 text-red-400 rounded-full flex items-center justify-center mx-auto mb-4">
-              <AlertTriangle className="w-8 h-8" />
+        <div className="min-h-[100dvh] de-canvas de-hero-mesh flex items-center justify-center p-4">
+          <div className="max-w-md w-full de-modal border rounded-3xl p-7 text-center space-y-5">
+            <div className="w-14 h-14 bg-red-500/12 border border-red-500/25 text-red-500 rounded-2xl flex items-center justify-center mx-auto">
+              <AlertTriangle className="w-7 h-7" />
             </div>
-            <h2 className="text-xl font-bold mb-2">Something went wrong</h2>
-            <p className="text-zinc-400 text-sm mb-6">
-              An unexpected error occurred. We apologize for the inconvenience. Please click below to reload the application.
-            </p>
+            <div className="space-y-1.5">
+              <h2 className="font-display text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
+                Something went wrong
+              </h2>
+              <p className="text-[var(--text-secondary)] text-sm leading-relaxed">
+                An unexpected error interrupted this screen. Reload below to safely resume where you left off.
+              </p>
+            </div>
             <button
               onClick={() => {
                 this.setState({ hasError: false });
                 window.location.reload();
               }}
-              className="w-full min-h-[44px] flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-semibold py-3 px-4 rounded-xl transition-colors cursor-pointer"
+              className="w-full min-h-[44px] flex items-center justify-center gap-2 de-bg-accent font-semibold py-3 px-4 rounded-xl text-sm cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
               Reload Application

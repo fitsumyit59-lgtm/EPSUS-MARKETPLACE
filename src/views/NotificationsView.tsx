@@ -14,7 +14,7 @@ import { AdCampaignItem, Announcement, AppNotification } from '../types';
 import { api } from '../services/api';
 import { formatRelativeTime } from '../lib/media';
 import { useOverlayDismiss } from '../lib/navigation';
-import { EASE_SMOOTH, StaggerCard } from '../components/MotionPrimitives';
+import { EASE_SMOOTH, PageStage, StaggerCard } from '../components/MotionPrimitives';
 import { AdSlot } from '../components/AdSlot';
 
 interface NotificationsViewProps {
@@ -86,7 +86,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
   };
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <PageStage className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--surface-border)] pb-6">
         <div>
           <p className="text-xs font-mono uppercase tracking-[0.2em] de-text-accent">
@@ -128,7 +128,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedAnnouncement(ann)}
-                  className="w-full h-full text-left p-5 rounded-2xl border de-surface de-card-lift space-y-2"
+                  className="w-full h-full text-left p-5 rounded-2xl border de-surface de-surface-specular de-card-lift de-spotlight-card space-y-2"
                 >
                   <div className="flex items-center justify-between text-[11px] font-mono uppercase">
                     <span
@@ -170,7 +170,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
       <section className="space-y-3">
         <h2 className="font-display text-lg font-bold">Activity Alerts</h2>
         {visibleNotifs.length === 0 ? (
-          <div className="rounded-3xl border de-surface p-10 text-center space-y-2">
+          <div className="rounded-3xl border de-surface de-surface-specular p-10 text-center space-y-2">
             <Bell className="w-7 h-7 de-text-accent mx-auto" />
             <p className="text-sm font-medium">You are all caught up</p>
             <p className="text-xs text-[var(--text-muted)]">
@@ -178,7 +178,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[var(--surface-border)] rounded-3xl border de-surface overflow-hidden">
+          <div className="divide-y divide-[var(--surface-border)] rounded-3xl border de-surface de-surface-specular overflow-hidden">
             {visibleNotifs.map((n, idx) => (
               <motion.button
                 key={n.id}
@@ -237,7 +237,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+            className="fixed inset-0 z-50 de-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4"
             onClick={() => setSelectedAnnouncement(null)}
           >
             <motion.div
@@ -285,6 +285,6 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PageStage>
   );
 };

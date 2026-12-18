@@ -12,11 +12,8 @@ import {
 } from 'recharts';
 import {
   AlertTriangle,
-  Award,
   BarChart3,
-  Check,
   Edit3,
-  Eye,
   Film,
   Flag,
   Image as ImageIcon,
@@ -26,7 +23,6 @@ import {
   Plus,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -40,17 +36,23 @@ import {
   EventCategoryItem,
   EventItem,
   SponsorItem,
-  SponsorPlacementMode,
-  SponsorTargetMode,
-  SponsorTier,
+  User,
 } from '../../types';
+import { hasAdminPermission } from '../../lib/adminPermissions';
 import { api } from '../../services/api';
 import { formatMoney, formatRelativeTime, prepareMediaForUpload, resolveMediaUrl } from '../../lib/media';
 import { getContrastForeground } from '../../lib/themes';
 import { PageStage } from '../../components/MotionPrimitives';
 import { UploadProgressBar, UploadProgressState } from '../../components/UploadProgressBar';
+import { AdminConfirmModal } from '../../components/admin/AdminConfirmModal';
+import {
+  AdminDataToolbar,
+  AdminPaginationBar,
+  exportRowsToCsv,
+} from '../../components/admin/AdminDataToolbar';
 
 interface AdminAdsSectionProps {
+  currentUser: User;
   events: EventItem[];
   categories: EventCategoryItem[];
   currency: string;
@@ -84,7 +86,6 @@ const AD_PLACEMENT_OPTIONS: Array<{ id: AdPlacement; label: string }> = [
 ];
 
 const AD_LABELS: AdLabelType[] = ['AD', 'SPONSORED', 'PROMOTED', 'SPONSORED BY'];
-
 const SPONSOR_SWATCHES = ['#F59E0B', '#10B981', '#38BDF8', '#EC4899', '#A855F7', '#EF4444'];
 
 function todayIsoDate(): string {
@@ -96,22 +97,33 @@ function futureIsoDate(days: number): string {
 }
 
 export const AdminAdsSection: React.FC<AdminAdsSectionProps> = ({
+  currentUser,
   events,
-  categories,
   currency,
   initialAds = [],
-  initialSponsors = [],
   initialReports = [],
   onChanged,
   onToast,
 }) => {
-  const [subTab, setSubTab] = useState<'campaigns' | 'sponsors' | 'analytics' | 'reports'>('campaigns');
+  const canManage = hasAdminPermission(currentUser, 'ads.manage');
+  const canModerate = hasAdminPermission(currentUser, 'ads.moderate');
+
+  const [subTab, setSubTab] = useState<'campaigns' | 'analytics' | 'reports'>(() =>
+    canManage || hasAdminPermission(currentUser, 'ads.view') ? 'campaigns' : 'reports'
+  );
 
   const [ads, setAds] = useState<AdCampaignItem[]>(initialAds);
-  const [sponsors, setSponsors] = useState<SponsorItem[]>(initialSponsors);
   const [reports, setReports] = useState<AdReportItem[]>(initialReports);
   const [analytics, setAnalytics] = useState<AdAnalyticsSummary | null>(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
+
+  // Filter & bulk state
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [formatFilter, setFormatFilter] = useState('all');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(8);
 
   // Campaign form state
   const [editingAdId, setEditingAdId] = useState<string | null>(null);
@@ -143,35 +155,16 @@ export const AdminAdsSection: React.FC<AdminAdsSectionProps> = ({
 
   const [adUploadProgress, setAdUploadProgress] = useState<UploadProgressState | null>(null);
   const adAbortRef = useRef<AbortController | null>(null);
-
-  // Sponsor form state
-  const [editingSponsorId, setEditingSponsorId] = useState<string | null>(null);
-  const [spName, setSpName] = useState('');
-  const [spLogoUrl, setSpLogoUrl] = useState('');
-  const [spAccentColor, setSpAccentColor] = useState('#F59E0B');
-  const [spTier, setSpTier] = useState<SponsorTier>('presenting');
-  const [spPlacement, setSpPlacement] = useState<SponsorPlacementMode>('both');
-  const [spTagline, setSpTagline] = useState('');
-  const [spPromoOffer, setSpPromoOffer] = useState('');
-  const [spWebsiteUrl, setSpWebsiteUrl] = useState('');
-  const [spTargetMode, setSpTargetMode] = useState<SponsorTargetMode>('all');
-  const [spTargetEventIds, setSpTargetEventIds] = useState<string[]>([]);
-  const [spTargetCategories, setSpTargetCategories] = useState<string[]>([]);
-  const [spIsActive, setSpIsActive] = useState(true);
-  const [savingSponsor, setSavingSponsor] = useState(false);
-  const [spUploadProgress, setSpUploadProgress] = useState<UploadProgressState | null>(null);
-  const [confirmDeleteAdId, setConfirmDeleteAdId] = useState<string | null>(null);
-  const [confirmDeleteSponsorId, setConfirmDeleteSponsorId] = useState<string | null>(null);
+  const [confirmDeleteAd, setConfirmDeleteAd] = useState<AdCampaignItem | null>(null);
+  const [deletingAd, setDeletingAd] = useState(false);
 
   const refreshAll = async () => {
     try {
-      const [adsRes, spRes, repRes] = await Promise.all([
+      const [adsRes, repRes] = await Promise.all([
         api.getAdminAds(),
-        api.getAdminSponsors(),
         api.getAdminAdReports(),
       ]);
       setAds(adsRes.ads);
-      setSponsors(spRes.sponsors);
       setReports(repRes.reports);
     } catch {
       // ignore transient
@@ -313,6 +306,7 @@ export const AdminAdsSection: React.FC<AdminAdsSectionProps> = ({
 
   const handleSubmitAd = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canManage) return;
     setSavingAd(true);
     try {
       const payload: Partial<AdCampaignItem> = {
@@ -361,6 +355,7 @@ export const AdminAdsSection: React.FC<AdminAdsSectionProps> = ({
   };
 
   const toggleAdStatus = async (ad: AdCampaignItem) => {
+    if (!canManage) return;
     try {
       const next = ad.status === 'active' ? 'paused' : 'active';
       await api.setAdCampaignStatus(ad.id, next);
@@ -372,130 +367,37 @@ export const AdminAdsSection: React.FC<AdminAdsSectionProps> = ({
     }
   };
 
-  const deleteAd = async (ad: AdCampaignItem) => {
+  const handleBulkStatus = async (next: 'active' | 'paused') => {
+    if (!canManage || selectedIds.length === 0) return;
+    try {
+      await Promise.all(selectedIds.map((id) => api.setAdCampaignStatus(id, next)));
+      onToast('success', `Updated ${selectedIds.length} campaign(s) to ${next}.`);
+      setSelectedIds([]);
+      await refreshAll();
+      onChanged();
+    } catch (err: any) {
+      onToast('error', err.message || 'Bulk campaign update failed.');
+    }
+  };
+
+  const handleDeleteAd = async (ad: AdCampaignItem) => {
+    setDeletingAd(true);
     try {
       await api.deleteAdCampaign(ad.id);
       onToast('info', `Deleted campaign "${ad.title}".`);
+      setConfirmDeleteAd(null);
+      if (editingAdId === ad.id) resetAdForm();
       await refreshAll();
       onChanged();
     } catch (err: any) {
       onToast('error', err.message || 'Could not delete campaign.');
-    }
-  };
-
-  // Sponsor Handlers
-  const resetSponsorForm = () => {
-    setEditingSponsorId(null);
-    setSpName('');
-    setSpLogoUrl('');
-    setSpAccentColor('#F59E0B');
-    setSpTier('presenting');
-    setSpPlacement('both');
-    setSpTagline('');
-    setSpPromoOffer('');
-    setSpWebsiteUrl('');
-    setSpTargetMode('all');
-    setSpTargetEventIds([]);
-    setSpTargetCategories([]);
-    setSpIsActive(true);
-  };
-
-  const startEditSponsor = (sp: SponsorItem) => {
-    setEditingSponsorId(sp.id);
-    setSpName(sp.name);
-    setSpLogoUrl(sp.logoUrl);
-    setSpAccentColor(sp.accentColor || '#F59E0B');
-    setSpTier(sp.tier);
-    setSpPlacement(sp.placement);
-    setSpTagline(sp.tagline || '');
-    setSpPromoOffer(sp.promoOffer || '');
-    setSpWebsiteUrl(sp.websiteUrl || '');
-    setSpTargetMode(sp.targetMode);
-    setSpTargetEventIds(sp.targetEventIds || []);
-    setSpTargetCategories(sp.targetCategories || []);
-    setSpIsActive(sp.isActive !== false);
-  };
-
-  const handleUploadSponsorLogo = async (file: File) => {
-    try {
-      const prepared = await prepareMediaForUpload(file, 'avatars');
-      const uploaded = await api.uploadMedia(prepared, 'sponsors', file.name, {
-        onProgress: (info) =>
-          setSpUploadProgress({
-            percent: info.percent,
-            loaded: info.loaded,
-            total: info.total,
-            fileName: file.name,
-            label: `Uploading sponsor logo (${file.name})`,
-          }),
-      });
-      setSpLogoUrl(uploaded.url);
-      onToast('success', 'Sponsor logo uploaded.');
-    } catch (err: any) {
-      onToast('error', err.message || 'Logo upload failed.');
     } finally {
-      setSpUploadProgress(null);
-    }
-  };
-
-  const handleSubmitSponsor = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSavingSponsor(true);
-    try {
-      const payload: Partial<SponsorItem> = {
-        name: spName,
-        logoUrl: spLogoUrl,
-        accentColor: spAccentColor,
-        tier: spTier,
-        placement: spPlacement,
-        tagline: spTagline,
-        promoOffer: spPromoOffer,
-        websiteUrl: spWebsiteUrl,
-        targetMode: spTargetMode,
-        targetEventIds: spTargetEventIds,
-        targetCategories: spTargetCategories,
-        isActive: spIsActive,
-      };
-      if (editingSponsorId) {
-        await api.updateSponsor(editingSponsorId, payload);
-        onToast('success', 'Sponsor updated. Previously issued tickets keep their historical snapshots.');
-      } else {
-        await api.createSponsor(payload);
-        onToast('success', 'Ticket sponsor added live.');
-      }
-      resetSponsorForm();
-      await refreshAll();
-      onChanged();
-    } catch (err: any) {
-      onToast('error', err.message || 'Could not save sponsor.');
-    } finally {
-      setSavingSponsor(false);
-    }
-  };
-
-  const toggleSponsorActive = async (sp: SponsorItem) => {
-    try {
-      await api.updateSponsor(sp.id, { isActive: !sp.isActive });
-      await refreshAll();
-      onChanged();
-      onToast('info', `${sp.name} ${sp.isActive ? 'deactivated' : 'activated'}.`);
-    } catch (err: any) {
-      onToast('error', err.message || 'Could not toggle sponsor.');
-    }
-  };
-
-  const deleteSponsor = async (sp: SponsorItem) => {
-    try {
-      await api.deleteSponsor(sp.id);
-      await refreshAll();
-      onChanged();
-      onToast('info', `Removed sponsor ${sp.name} (historical passes preserved).`);
-    } catch (err: any) {
-      onToast('error', err.message || 'Could not remove sponsor.');
+      setDeletingAd(false);
     }
   };
 
   const handleReportAction = async (report: AdReportItem, action: 'dismiss' | 'pause_ad' | 'review') => {
+    if (!canModerate) return;
     try {
       await api.resolveAdReport(report.id, action);
       await refreshAll();
@@ -506,6 +408,49 @@ export const AdminAdsSection: React.FC<AdminAdsSectionProps> = ({
     }
   };
 
+  const filteredAds = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return ads.filter((ad) => {
+      if (statusFilter !== 'all' && ad.status !== statusFilter) return false;
+      if (formatFilter !== 'all' && ad.format !== formatFilter) return false;
+      if (!q) return true;
+      return (
+        ad.title.toLowerCase().includes(q) ||
+        ad.advertiserName.toLowerCase().includes(q) ||
+        ad.headline.toLowerCase().includes(q)
+      );
+    });
+  }, [ads, statusFilter, formatFilter, search]);
+
+  const pagedAds = useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return filteredAds.slice(start, start + pageSize);
+  }, [filteredAds, page, pageSize]);
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const exportAdsCsv = () => {
+    exportRowsToCsv(
+      `dynamic-ad-campaigns-${new Date().toISOString().split('T')[0]}.csv`,
+      ['Title', 'Advertiser', 'Format', 'Status', 'Start Date', 'End Date', 'Impressions', 'Reach', 'Clicks', 'Budget'],
+      filteredAds.map((a) => [
+        a.title,
+        a.advertiserName,
+        a.format,
+        a.status,
+        a.startDate,
+        a.endDate,
+        a.impressions,
+        a.uniqueReach,
+        a.clicks,
+        a.budgetAmount || 0,
+      ])
+    );
+    onToast('info', 'Exported ad campaigns to CSV.');
+  };
+
   const pendingReportsCount = reports.filter((r) => r.status === 'pending').length;
 
   return (
@@ -513,459 +458,469 @@ export const AdminAdsSection: React.FC<AdminAdsSectionProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <span className="text-[11px] font-mono uppercase tracking-[0.2em] de-text-accent">
-            Commercial &amp; Partner Studio
+            Commercial &amp; Media Studio
           </span>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">
             Advertising Center
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            Manage transparent cross-app campaigns, collectible ticket sponsors, real telemetry, and report moderation.
+            Create transparent labeled promotions, analyze placement telemetry, and resolve user ad reports.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 p-1 rounded-2xl border de-surface">
+        <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl border de-surface">
           {(
             [
-              { id: 'campaigns', label: 'Ad Campaigns', icon: Megaphone },
-              { id: 'sponsors', label: 'Ticket Sponsors', icon: Award },
-              { id: 'analytics', label: 'Ad Analytics', icon: BarChart3 },
-              { id: 'reports', label: `Reports${pendingReportsCount > 0 ? ` (${pendingReportsCount})` : ''}`, icon: Flag },
+              { id: 'campaigns', label: 'Ad Campaigns', icon: Megaphone, show: canManage || hasAdminPermission(currentUser, 'ads.view') },
+              { id: 'analytics', label: 'Ad Analytics', icon: BarChart3, show: hasAdminPermission(currentUser, ['ads.view', 'analytics.view']) },
+              {
+                id: 'reports',
+                label: `Reports${pendingReportsCount > 0 ? ` (${pendingReportsCount})` : ''}`,
+                icon: Flag,
+                show: canModerate || hasAdminPermission(currentUser, 'ads.view'),
+              },
             ] as const
-          ).map((t) => {
-            const Icon = t.icon;
-            const active = subTab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setSubTab(t.id)}
-                className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-                  active
-                    ? 'de-bg-accent'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {t.label}
-              </button>
-            );
-          })}
+          )
+            .filter((t) => t.show)
+            .map((t) => {
+              const Icon = t.icon;
+              const active = subTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setSubTab(t.id)}
+                  className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                    active
+                      ? 'de-bg-accent'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {t.label}
+                </button>
+              );
+            })}
         </div>
       </div>
 
       {/* TAB 1: AD CAMPAIGNS */}
       {subTab === 'campaigns' && (
-        <div className="grid xl:grid-cols-12 gap-6 items-start">
-          <form
-            onSubmit={handleSubmitAd}
-            className="xl:col-span-7 rounded-3xl border de-surface p-5 sm:p-6 space-y-5"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-bold">
-                {editingAdId ? 'Edit Ad Campaign' : 'Create Ad Campaign'}
-              </h2>
-              {editingAdId && (
-                <button
-                  type="button"
-                  onClick={resetAdForm}
-                  className="text-xs font-semibold de-text-accent hover:underline"
-                >
-                  New Campaign
-                </button>
+        <div className={`grid gap-6 items-start ${canManage ? 'xl:grid-cols-12' : ''}`}>
+          {canManage && (
+            <form
+              onSubmit={handleSubmitAd}
+              className="xl:col-span-7 rounded-3xl border de-surface p-5 sm:p-6 space-y-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold">
+                  {editingAdId ? 'Edit Ad Campaign' : 'Create Ad Campaign'}
+                </h2>
+                {editingAdId && (
+                  <button
+                    type="button"
+                    onClick={resetAdForm}
+                    className="text-xs font-semibold de-text-accent hover:underline"
+                  >
+                    New Campaign
+                  </button>
+                )}
+              </div>
+
+              {adUploadProgress && (
+                <UploadProgressBar
+                  progress={adUploadProgress}
+                  onCancel={() => adAbortRef.current?.abort()}
+                />
               )}
-            </div>
 
-            {adUploadProgress && (
-              <UploadProgressBar
-                progress={adUploadProgress}
-                onCancel={() => adAbortRef.current?.abort()}
-              />
-            )}
-
-            <div className="grid sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Advertiser / Brand Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={advertiserName}
-                  onChange={(e) => setAdvertiserName(e.target.value)}
-                  placeholder="e.g. Abyssinia Roast Co."
-                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Campaign Title (Internal) *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={adTitle}
-                  onChange={(e) => setAdTitle(e.target.value)}
-                  placeholder="Spring Concert Activation"
-                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Headline Shown to Users *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={adHeadline}
-                  onChange={(e) => setAdHeadline(e.target.value)}
-                  placeholder="VIP Lounge Access + Complimentary Artisanal Coffee"
-                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Description
-                </label>
-                <textarea
-                  rows={2}
-                  value={adDescription}
-                  onChange={(e) => setAdDescription(e.target.value)}
-                  placeholder="Present your pass or tap to claim exclusive member pricing."
-                  className="w-full p-3 rounded-xl de-input text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Format
-                </label>
-                <select
-                  value={adFormat}
-                  onChange={(e) => {
-                    const f = e.target.value as AdFormat;
-                    setAdFormat(f);
-                    setAdMediaType(f === 'video' ? 'video' : 'image');
-                  }}
-                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
-                >
-                  {AD_FORMAT_OPTIONS.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.label} — {f.desc}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Transparency Label
-                </label>
-                <select
-                  value={adLabelType}
-                  onChange={(e) => setAdLabelType(e.target.value as AdLabelType)}
-                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
-                >
-                  {AD_LABELS.map((lbl) => (
-                    <option key={lbl} value={lbl}>
-                      {lbl === 'SPONSORED BY' ? 'SPONSORED BY [BRAND]' : lbl}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  CTA Button Label
-                </label>
-                <input
-                  type="text"
-                  value={adCtaLabel}
-                  onChange={(e) => setAdCtaLabel(e.target.value)}
-                  placeholder="Explore Offer"
-                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Promote Existing Event (Optional)
-                </label>
-                <select
-                  value={adLinkedEventId}
-                  onChange={(e) => setAdLinkedEventId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
-                >
-                  <option value="">External URL / Custom link</option>
-                  {events.map((ev) => (
-                    <option key={ev.id} value={ev.id}>
-                      {ev.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Destination URL {adLinkedEventId ? '(auto-links to event if empty)' : '*'}
-                </label>
-                <input
-                  type="text"
-                  value={adDestinationUrl}
-                  onChange={(e) => setAdDestinationUrl(e.target.value)}
-                  placeholder="https://partner.example.com or #/explore"
-                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
-                />
-              </div>
-
-              <div className="sm:col-span-2 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                    Creative Media (Image or Video) *
+              <div className="grid sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                    Advertiser / Brand Name *
                   </label>
-                  <div className="flex items-center gap-2">
-                    <label className="cursor-pointer min-h-[34px] px-3 rounded-xl border border-[var(--surface-border)] hover:border-[var(--accent)] text-xs font-semibold inline-flex items-center gap-1.5">
-                      <Upload className="w-3.5 h-3.5 de-text-accent" />
-                      Upload Image/Video
-                      <input
-                        type="file"
-                        accept="image/*,video/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) handleUploadAdMedia(f, 'main');
-                          e.target.value = '';
-                        }}
-                      />
+                  <input
+                    type="text"
+                    required
+                    value={advertiserName}
+                    onChange={(e) => setAdvertiserName(e.target.value)}
+                    placeholder="e.g. Abyssinia Roast Co."
+                    className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                    Campaign Title (Internal) *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={adTitle}
+                    onChange={(e) => setAdTitle(e.target.value)}
+                    placeholder="Spring Concert Activation"
+                    className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                    Headline Shown to Users *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={adHeadline}
+                    onChange={(e) => setAdHeadline(e.target.value)}
+                    placeholder="VIP Lounge Access + Complimentary Artisanal Coffee"
+                    className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                    Description
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={adDescription}
+                    onChange={(e) => setAdDescription(e.target.value)}
+                    placeholder="Present your pass or tap to claim exclusive member pricing."
+                    className="w-full p-3 rounded-xl de-input text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                    Format
+                  </label>
+                  <select
+                    value={adFormat}
+                    onChange={(e) => {
+                      const f = e.target.value as AdFormat;
+                      setAdFormat(f);
+                      setAdMediaType(f === 'video' ? 'video' : 'image');
+                    }}
+                    className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                  >
+                    {AD_FORMAT_OPTIONS.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.label} — {f.desc}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                    Transparency Label
+                  </label>
+                  <select
+                    value={adLabelType}
+                    onChange={(e) => setAdLabelType(e.target.value as AdLabelType)}
+                    className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                  >
+                    {AD_LABELS.map((lbl) => (
+                      <option key={lbl} value={lbl}>
+                        {lbl === 'SPONSORED BY' ? 'SPONSORED BY [BRAND]' : lbl}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                    CTA Button Label
+                  </label>
+                  <input
+                    type="text"
+                    value={adCtaLabel}
+                    onChange={(e) => setAdCtaLabel(e.target.value)}
+                    placeholder="Explore Offer"
+                    className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                    Promote Existing Event (Optional)
+                  </label>
+                  <select
+                    value={adLinkedEventId}
+                    onChange={(e) => setAdLinkedEventId(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                  >
+                    <option value="">External URL / Custom link</option>
+                    {events.map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                    Destination URL {adLinkedEventId ? '(auto-links to event if empty)' : '*'}
+                  </label>
+                  <input
+                    type="text"
+                    value={adDestinationUrl}
+                    onChange={(e) => setAdDestinationUrl(e.target.value)}
+                    placeholder="https://partner.example.com or #/explore"
+                    className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                  />
+                </div>
+
+                <div className="sm:col-span-2 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                      Creative Media (Image or Video) *
                     </label>
-                    <label className="cursor-pointer min-h-[34px] px-3 rounded-xl border border-[var(--surface-border)] hover:border-[var(--accent)] text-xs font-semibold inline-flex items-center gap-1.5">
-                      <ImageIcon className="w-3.5 h-3.5 de-text-accent" />
-                      Brand Logo
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) handleUploadAdMedia(f, 'logo');
-                          e.target.value = '';
-                        }}
-                      />
+                    <div className="flex items-center gap-2">
+                      <label className="cursor-pointer min-h-[34px] px-3 rounded-xl border border-[var(--surface-border)] hover:border-[var(--accent)] text-xs font-semibold inline-flex items-center gap-1.5">
+                        <Upload className="w-3.5 h-3.5 de-text-accent" />
+                        Upload Image/Video
+                        <input
+                          type="file"
+                          accept="image/*,video/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) handleUploadAdMedia(f, 'main');
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      <label className="cursor-pointer min-h-[34px] px-3 rounded-xl border border-[var(--surface-border)] hover:border-[var(--accent)] text-xs font-semibold inline-flex items-center gap-1.5">
+                        <ImageIcon className="w-3.5 h-3.5 de-text-accent" />
+                        Brand Logo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) handleUploadAdMedia(f, 'logo');
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    value={adMediaUrl}
+                    onChange={(e) => setAdMediaUrl(e.target.value)}
+                    placeholder="/uploads/ads/... or https://..."
+                    className="w-full h-10 px-3 rounded-xl de-input text-xs font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                    Start Date
+                  </label>
+                  <input
+                    type="date"
+                    value={adStartDate}
+                    onChange={(e) => setAdStartDate(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                    End Date
+                  </label>
+                  <input
+                    type="date"
+                    value={adEndDate}
+                    onChange={(e) => setAdEndDate(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                    Budget ({currency})
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={adBudgetAmount}
+                    onChange={(e) => setAdBudgetAmount(e.target.value)}
+                    placeholder="Optional"
+                    className="w-full h-10 px-3 rounded-xl de-input text-sm"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                      Imp. Cap
                     </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={adImpressionLimit}
+                      onChange={(e) => setAdImpressionLimit(e.target.value)}
+                      placeholder="No cap"
+                      className="w-full h-10 px-3 rounded-xl de-input text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                      Click Cap
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={adClickLimit}
+                      onChange={(e) => setAdClickLimit(e.target.value)}
+                      placeholder="No cap"
+                      className="w-full h-10 px-3 rounded-xl de-input text-xs"
+                    />
                   </div>
                 </div>
-                <input
-                  type="text"
-                  required
-                  value={adMediaUrl}
-                  onChange={(e) => setAdMediaUrl(e.target.value)}
-                  placeholder="/uploads/ads/... or https://..."
-                  className="w-full h-10 px-3 rounded-xl de-input text-xs font-mono"
-                />
-              </div>
 
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Start Date
-                </label>
-                <input
-                  type="date"
-                  value={adStartDate}
-                  onChange={(e) => setAdStartDate(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  End Date
-                </label>
-                <input
-                  type="date"
-                  value={adEndDate}
-                  onChange={(e) => setAdEndDate(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Budget ({currency})
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={adBudgetAmount}
-                  onChange={(e) => setAdBudgetAmount(e.target.value)}
-                  placeholder="Optional"
-                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                    Imp. Cap
+                <div className="sm:col-span-2 space-y-2">
+                  <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                    Target Placements ({adPlacements.length} selected — Safe non-blocking zones only)
                   </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={adImpressionLimit}
-                    onChange={(e) => setAdImpressionLimit(e.target.value)}
-                    placeholder="No cap"
-                    className="w-full h-10 px-3 rounded-xl de-input text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                    Click Cap
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={adClickLimit}
-                    onChange={(e) => setAdClickLimit(e.target.value)}
-                    placeholder="No cap"
-                    className="w-full h-10 px-3 rounded-xl de-input text-xs"
-                  />
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {AD_PLACEMENT_OPTIONS.map((p) => {
+                      const checked = adPlacements.includes(p.id);
+                      return (
+                        <label
+                          key={p.id}
+                          className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs cursor-pointer transition-colors ${
+                            checked
+                              ? 'border-[var(--accent)] de-bg-accent-soft font-semibold'
+                              : 'border-[var(--surface-border)] de-surface-subtle'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) =>
+                              setAdPlacements((prev) =>
+                                e.target.checked
+                                  ? [...prev, p.id]
+                                  : prev.filter((item) => item !== p.id)
+                              )
+                            }
+                          />
+                          <span className="truncate">{p.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
-              <div className="sm:col-span-2 space-y-2">
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                  Target Placements ({adPlacements.length} selected — Safe non-blocking zones only)
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {AD_PLACEMENT_OPTIONS.map((p) => {
-                    const checked = adPlacements.includes(p.id);
-                    return (
-                      <label
-                        key={p.id}
-                        className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs cursor-pointer transition-colors ${
-                          checked
-                            ? 'border-[var(--accent)] de-bg-accent-soft font-semibold'
-                            : 'border-[var(--surface-border)] de-surface-subtle'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={(e) =>
-                            setAdPlacements((prev) =>
-                              e.target.checked
-                                ? [...prev, p.id]
-                                : prev.filter((item) => item !== p.id)
-                            )
-                          }
-                        />
-                        <span className="truncate">{p.label}</span>
-                      </label>
-                    );
-                  })}
+              <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--surface-border)]">
+                <div className="flex items-center gap-2">
+                  {SPONSOR_SWATCHES.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      onClick={() => setAdAccentColor(hex)}
+                      className={`w-6 h-6 rounded-full border-2 ${
+                        adAccentColor === hex ? 'border-white scale-110' : 'border-transparent'
+                      }`}
+                      style={{ backgroundColor: hex }}
+                      aria-label={`Select accent ${hex}`}
+                    />
+                  ))}
                 </div>
+                <button
+                  type="submit"
+                  disabled={savingAd}
+                  className="min-h-[42px] px-6 rounded-xl de-bg-accent text-xs font-bold inline-flex items-center gap-2 disabled:opacity-50"
+                >
+                  <Plus className="w-4 h-4" />
+                  {savingAd ? 'Saving...' : editingAdId ? 'Save Changes' : 'Publish Campaign'}
+                </button>
               </div>
-            </div>
+            </form>
+          )}
 
-            <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--surface-border)]">
-              <div className="flex items-center gap-2">
-                {SPONSOR_SWATCHES.map((hex) => (
-                  <button
-                    key={hex}
-                    type="button"
-                    onClick={() => setAdAccentColor(hex)}
-                    className={`w-6 h-6 rounded-full border-2 ${
-                      adAccentColor === hex ? 'border-white scale-110' : 'border-transparent'
-                    }`}
-                    style={{ backgroundColor: hex }}
-                    aria-label={`Select accent ${hex}`}
-                  />
-                ))}
-              </div>
-              <button
-                type="submit"
-                disabled={savingAd}
-                className="min-h-[42px] px-6 rounded-xl de-bg-accent text-xs font-bold inline-flex items-center gap-2 disabled:opacity-50"
-              >
-                <Plus className="w-4 h-4" />
-                {savingAd ? 'Saving...' : editingAdId ? 'Save Changes' : 'Publish Campaign'}
-              </button>
-            </div>
-          </form>
-
-          {/* Right Column: Live Pre-Publish Preview + Existing Campaigns */}
-          <div className="xl:col-span-5 space-y-6">
-            <div className="rounded-3xl border de-surface p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="text-xs font-mono uppercase tracking-[0.18em] de-text-accent font-bold">
-                  Live Pre-Publish Ad Preview
-                </div>
-                <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase">
-                  {adFormat}
-                </span>
-              </div>
-              <div
-                className="rounded-2xl border overflow-hidden de-surface-subtle"
-                style={{ borderColor: `${adAccentColor}55` }}
-              >
-                <div className="aspect-[16/9] bg-black relative flex items-center justify-center">
-                  {adMediaUrl ? (
-                    adMediaType === 'video' ? (
-                      <video
-                        src={resolveMediaUrl(adMediaUrl)}
-                        autoPlay
-                        muted
-                        loop
-                        playsInline
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <img
-                        src={resolveMediaUrl(adMediaUrl)}
-                        alt="Preview"
-                        className="w-full h-full object-cover"
-                      />
-                    )
-                  ) : (
-                    <div className="text-xs text-zinc-400 flex flex-col items-center gap-1.5">
-                      <Film className="w-6 h-6 opacity-60" />
-                      Upload image or video creative
-                    </div>
-                  )}
-                  <span
-                    className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/80 text-[10px] font-mono font-bold uppercase tracking-wider border"
-                    style={{ color: adAccentColor, borderColor: `${adAccentColor}66` }}
-                  >
-                    {adLabelType === 'SPONSORED BY'
-                      ? `SPONSORED BY ${(advertiserName || 'BRAND').toUpperCase()}`
-                      : adLabelType}
+          {/* Right Column: Live Pre-Publish Preview + Campaigns Directory */}
+          <div className={`${canManage ? 'xl:col-span-5' : ''} space-y-6`}>
+            {canManage && (
+              <div className="rounded-3xl border de-surface p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-mono uppercase tracking-[0.18em] de-text-accent font-bold">
+                    Live Pre-Publish Ad Preview
+                  </div>
+                  <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase">
+                    {adFormat}
                   </span>
                 </div>
-                <div className="p-4 space-y-1.5">
-                  <div className="text-[11px] font-mono text-[var(--text-muted)] uppercase">
-                    {advertiserName || 'Advertiser Brand'}
-                  </div>
-                  <div className="font-display text-base font-bold">
-                    {adHeadline || 'Your promotional headline appears here'}
-                  </div>
-                  {adDescription && (
-                    <p className="text-xs text-[var(--text-secondary)]">{adDescription}</p>
-                  )}
-                  <div className="pt-2">
+                <div
+                  className="rounded-2xl border overflow-hidden de-surface-subtle"
+                  style={{ borderColor: `${adAccentColor}55` }}
+                >
+                  <div className="aspect-[16/9] bg-black relative flex items-center justify-center">
+                    {adMediaUrl ? (
+                      adMediaType === 'video' ? (
+                        <video
+                          src={resolveMediaUrl(adMediaUrl)}
+                          autoPlay
+                          muted
+                          loop
+                          playsInline
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <img
+                          src={resolveMediaUrl(adMediaUrl)}
+                          alt="Preview"
+                          className="w-full h-full object-cover"
+                        />
+                      )
+                    ) : (
+                      <div className="text-xs text-zinc-400 flex flex-col items-center gap-1.5">
+                        <Film className="w-6 h-6 opacity-60" />
+                        Upload image or video creative
+                      </div>
+                    )}
                     <span
-                      className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold"
-                      style={{
-                        backgroundColor: adAccentColor,
-                        color: getContrastForeground(adAccentColor),
-                      }}
+                      className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/80 text-[10px] font-mono font-bold uppercase tracking-wider border"
+                      style={{ color: adAccentColor, borderColor: `${adAccentColor}66` }}
                     >
-                      {adCtaLabel || 'Explore Offer'}
+                      {adLabelType === 'SPONSORED BY'
+                        ? `SPONSORED BY ${(advertiserName || 'BRAND').toUpperCase()}`
+                        : adLabelType}
                     </span>
+                  </div>
+                  <div className="p-4 space-y-1.5">
+                    <div className="text-[11px] font-mono text-[var(--text-muted)] uppercase">
+                      {advertiserName || 'Advertiser Brand'}
+                    </div>
+                    <div className="font-display text-base font-bold">
+                      {adHeadline || 'Your promotional headline appears here'}
+                    </div>
+                    {adDescription && (
+                      <p className="text-xs text-[var(--text-secondary)]">{adDescription}</p>
+                    )}
+                    <div className="pt-2">
+                      <span
+                        className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold"
+                        style={{
+                          backgroundColor: adAccentColor,
+                          color: getContrastForeground(adAccentColor),
+                        }}
+                      >
+                        {adCtaLabel || 'Explore Offer'}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            )}
 
-            <div className="rounded-3xl border de-surface p-5 space-y-3">
+            <div className="rounded-3xl border de-surface p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-base font-bold">
-                  Campaign History &amp; Active ({ads.length})
+                  Campaigns ({filteredAds.length})
                 </h3>
                 <button
                   type="button"
@@ -976,31 +931,94 @@ export const AdminAdsSection: React.FC<AdminAdsSectionProps> = ({
                   Refresh
                 </button>
               </div>
-              {ads.length === 0 ? (
+
+              <AdminDataToolbar
+                search={search}
+                onSearchChange={(v) => {
+                  setSearch(v);
+                  setPage(1);
+                }}
+                searchPlaceholder="Filter campaigns..."
+                filters={[
+                  {
+                    id: 'status',
+                    label: 'Status',
+                    value: statusFilter,
+                    onChange: (v) => {
+                      setStatusFilter(v);
+                      setPage(1);
+                    },
+                    options: [
+                      { value: 'all', label: 'All' },
+                      { value: 'active', label: 'Active' },
+                      { value: 'paused', label: 'Paused' },
+                      { value: 'scheduled', label: 'Scheduled' },
+                      { value: 'ended', label: 'Ended' },
+                    ],
+                  },
+                  {
+                    id: 'format',
+                    label: 'Format',
+                    value: formatFilter,
+                    onChange: (v) => {
+                      setFormatFilter(v);
+                      setPage(1);
+                    },
+                    options: [
+                      { value: 'all', label: 'All' },
+                      ...AD_FORMAT_OPTIONS.map((f) => ({ value: f.id, label: f.label })),
+                    ],
+                  },
+                ]}
+                onExportCsv={exportAdsCsv}
+                selectedCount={canManage ? selectedIds.length : 0}
+                onClearSelection={() => setSelectedIds([])}
+                bulkActions={
+                  canManage
+                    ? [
+                        { id: 'activate', label: 'Activate Selected', onClick: () => handleBulkStatus('active'), tone: 'accent' },
+                        { id: 'pause', label: 'Pause Selected', onClick: () => handleBulkStatus('paused') },
+                      ]
+                    : []
+                }
+              />
+
+              {pagedAds.length === 0 ? (
                 <p className="text-xs text-[var(--text-muted)] py-6 text-center">
-                  No advertising campaigns created yet.
+                  No advertising campaigns match your filters.
                 </p>
               ) : (
-                <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
-                  {ads.map((ad) => (
+                <div className="space-y-2.5">
+                  {pagedAds.map((ad) => (
                     <div
                       key={ad.id}
                       className="p-3.5 rounded-2xl border border-[var(--surface-border)] de-surface-subtle space-y-2"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="font-semibold text-sm truncate">{ad.title}</div>
-                          <div className="text-[11px] font-mono text-[var(--text-muted)] truncate">
-                            {ad.advertiserName} · {ad.format} · {ad.startDate} → {ad.endDate}
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          {canManage && (
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.includes(ad.id)}
+                              onChange={() => toggleSelect(ad.id)}
+                              className="mt-1 shrink-0"
+                              aria-label={`Select ${ad.title}`}
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <div className="font-semibold text-sm truncate">{ad.title}</div>
+                            <div className="text-[11px] font-mono text-[var(--text-muted)] truncate">
+                              {ad.advertiserName} · {ad.format} · {ad.startDate} → {ad.endDate}
+                            </div>
                           </div>
                         </div>
                         <span
-                          className={`text-[10px] font-mono uppercase font-bold px-2 py-0.5 rounded ${
+                          className={`text-[10px] font-mono uppercase font-bold ${
                             ad.status === 'active'
-                              ? 'bg-emerald-500/15 text-emerald-500'
+                              ? 'text-emerald-500'
                               : ad.status === 'paused'
-                                ? 'bg-amber-500/15 text-amber-400'
-                                : 'bg-zinc-500/20 text-[var(--text-muted)]'
+                                ? 'text-amber-400'
+                                : 'text-[var(--text-muted)]'
                           }`}
                         >
                           {ad.status}
@@ -1010,63 +1028,51 @@ export const AdminAdsSection: React.FC<AdminAdsSectionProps> = ({
                         <span className="tabular-nums">
                           {ad.impressions} imp · {ad.clicks} clicks · {ad.uniqueReach} reach
                         </span>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => toggleAdStatus(ad)}
-                            className="px-2 py-1 rounded-lg border border-[var(--surface-border)] hover:border-[var(--accent)] inline-flex items-center gap-1"
-                          >
-                            {ad.status === 'active' ? (
-                              <>
-                                <Pause className="w-3 h-3" /> Pause
-                              </>
-                            ) : (
-                              <>
-                                <Play className="w-3 h-3" /> Activate
-                              </>
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => startEditAd(ad)}
-                            className="px-2 py-1 rounded-lg border border-[var(--surface-border)] hover:border-[var(--accent)]"
-                          >
-                            <Edit3 className="w-3 h-3" />
-                          </button>
-                          {confirmDeleteAdId === ad.id ? (
-                            <div className="inline-flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  await deleteAd(ad);
-                                  setConfirmDeleteAdId(null);
-                                }}
-                                className="px-2 py-1 rounded-lg bg-red-600 text-white text-[10px] font-bold"
-                              >
-                                Confirm
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteAdId(null)}
-                                className="px-2 py-1 rounded-lg border border-[var(--surface-border)] text-[10px]"
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          ) : (
+                        {canManage && (
+                          <div className="flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => setConfirmDeleteAdId(ad.id)}
+                              onClick={() => toggleAdStatus(ad)}
+                              className="px-2 py-1 rounded-lg border border-[var(--surface-border)] hover:border-[var(--accent)] inline-flex items-center gap-1"
+                            >
+                              {ad.status === 'active' ? (
+                                <>
+                                  <Pause className="w-3 h-3" /> Pause
+                                </>
+                              ) : (
+                                <>
+                                  <Play className="w-3 h-3" /> Activate
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => startEditAd(ad)}
+                              className="px-2 py-1 rounded-lg border border-[var(--surface-border)] hover:border-[var(--accent)]"
+                              aria-label={`Edit ${ad.title}`}
+                            >
+                              <Edit3 className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteAd(ad)}
                               className="px-2 py-1 rounded-lg border border-red-500/35 text-red-500 hover:bg-red-500/10"
-                              aria-label="Delete ad campaign"
+                              aria-label={`Delete ${ad.title}`}
                             >
                               <Trash2 className="w-3 h-3" />
                             </button>
-                          )}
-                        </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   ))}
+                  <AdminPaginationBar
+                    page={page}
+                    pageSize={pageSize}
+                    totalItems={filteredAds.length}
+                    onPageChange={setPage}
+                    onPageSizeChange={setPageSize}
+                  />
                 </div>
               )}
             </div>
@@ -1074,384 +1080,49 @@ export const AdminAdsSection: React.FC<AdminAdsSectionProps> = ({
         </div>
       )}
 
-      {/* TAB 2: TICKET SPONSORS */}
-      {subTab === 'sponsors' && (
-        <div className="grid xl:grid-cols-12 gap-6 items-start">
-          <form
-            onSubmit={handleSubmitSponsor}
-            className="xl:col-span-6 rounded-3xl border de-surface p-5 sm:p-6 space-y-4"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-bold">
-                {editingSponsorId ? 'Edit Ticket Sponsor' : 'Add Digital Ticket Sponsor'}
-              </h2>
-              {editingSponsorId && (
-                <button
-                  type="button"
-                  onClick={resetSponsorForm}
-                  className="text-xs font-semibold de-text-accent hover:underline"
-                >
-                  New Sponsor
-                </button>
-              )}
-            </div>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Sponsors attach to newly issued digital passes automatically with immutable historical snapshots—existing user passes stay intact.
-            </p>
-
-            {spUploadProgress && <UploadProgressBar progress={spUploadProgress} />}
-
-            <div className="grid sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Sponsor Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={spName}
-                  onChange={(e) => setSpName(e.target.value)}
-                  placeholder="e.g. Zemen Reserve"
-                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Sponsor Tier
-                </label>
-                <select
-                  value={spTier}
-                  onChange={(e) => setSpTier(e.target.value as SponsorTier)}
-                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
-                >
-                  <option value="title">Title Sponsor</option>
-                  <option value="presenting">Presenting Partner</option>
-                  <option value="gold">Gold Partner</option>
-                  <option value="partner">Official Partner</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Pass Placement
-                </label>
-                <select
-                  value={spPlacement}
-                  onChange={(e) => setSpPlacement(e.target.value as SponsorPlacementMode)}
-                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
-                >
-                  <option value="both">Header Seal + Footer Plate</option>
-                  <option value="header_seal">Header Seal Only</option>
-                  <option value="footer_plate">Footer Plate Only</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Target Assignment
-                </label>
-                <select
-                  value={spTargetMode}
-                  onChange={(e) => setSpTargetMode(e.target.value as SponsorTargetMode)}
-                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
-                >
-                  <option value="all">All Events &amp; Passes</option>
-                  <option value="events">Specific Events</option>
-                  <option value="categories">Specific Ticket Categories</option>
-                </select>
-              </div>
-
-              {spTargetMode === 'events' && (
-                <div className="sm:col-span-2 grid sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto p-2 rounded-xl border border-[var(--surface-border)]">
-                  {events.map((ev) => (
-                    <label key={ev.id} className="flex items-center gap-2 text-xs cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={spTargetEventIds.includes(ev.id)}
-                        onChange={(e) =>
-                          setSpTargetEventIds((prev) =>
-                            e.target.checked ? [...prev, ev.id] : prev.filter((id) => id !== ev.id)
-                          )
-                        }
-                      />
-                      <span className="truncate">{ev.title}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-
-              {spTargetMode === 'categories' && (
-                <div className="sm:col-span-2 grid sm:grid-cols-2 gap-2 p-2 rounded-xl border border-[var(--surface-border)]">
-                  {categories.map((cat) => (
-                    <label key={cat.id} className="flex items-center gap-2 text-xs cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={spTargetCategories.includes(cat.name)}
-                        onChange={(e) =>
-                          setSpTargetCategories((prev) =>
-                            e.target.checked ? [...prev, cat.name] : prev.filter((c) => c !== cat.name)
-                          )
-                        }
-                      />
-                      <span className="truncate">{cat.name}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-
-              <div className="sm:col-span-2 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                    Sponsor Logo *
-                  </label>
-                  <label className="cursor-pointer min-h-[32px] px-3 rounded-xl border border-[var(--surface-border)] hover:border-[var(--accent)] text-xs font-semibold inline-flex items-center gap-1.5">
-                    <Upload className="w-3.5 h-3.5 de-text-accent" />
-                    Upload Logo
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) handleUploadSponsorLogo(f);
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
-                </div>
-                <input
-                  type="text"
-                  required
-                  value={spLogoUrl}
-                  onChange={(e) => setSpLogoUrl(e.target.value)}
-                  placeholder="/uploads/sponsors/..."
-                  className="w-full h-10 px-3 rounded-xl de-input text-xs font-mono"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Ticket Holder Promo Offer / Message (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={spPromoOffer}
-                  onChange={(e) => setSpPromoOffer(e.target.value)}
-                  placeholder="e.g. Present pass for complimentary VIP lounge drink"
-                  className="w-full h-10 px-3 rounded-xl de-input text-sm"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--surface-border)]">
-              <div className="flex items-center gap-2">
-                {SPONSOR_SWATCHES.map((hex) => (
-                  <button
-                    key={hex}
-                    type="button"
-                    onClick={() => setSpAccentColor(hex)}
-                    className={`w-6 h-6 rounded-full border-2 ${
-                      spAccentColor === hex ? 'border-white scale-110' : 'border-transparent'
-                    }`}
-                    style={{ backgroundColor: hex }}
-                  />
-                ))}
-                <label className="flex items-center gap-1.5 text-xs ml-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={spIsActive}
-                    onChange={(e) => setSpIsActive(e.target.checked)}
-                  />
-                  Active
-                </label>
-              </div>
-              <button
-                type="submit"
-                disabled={savingSponsor}
-                className="min-h-[42px] px-6 rounded-xl de-bg-accent text-xs font-bold inline-flex items-center gap-2 disabled:opacity-50"
-              >
-                <Sparkles className="w-4 h-4" />
-                {savingSponsor ? 'Saving...' : editingSponsorId ? 'Update Sponsor' : 'Publish Sponsor'}
-              </button>
-            </div>
-          </form>
-
-          {/* Right: Live Ticket Pass Preview & Existing Sponsors */}
-          <div className="xl:col-span-6 space-y-6">
-            <div className="rounded-3xl border de-surface p-5 space-y-3">
-              <div className="text-xs font-mono uppercase tracking-[0.18em] de-text-accent font-bold">
-                Live Collectible Ticket Preview
-              </div>
-              <div className="rounded-3xl border border-[var(--surface-border)] de-surface-subtle overflow-hidden flex de-ticket-foil">
-                <div
-                  className="w-2 shrink-0"
-                  style={{
-                    background: `linear-gradient(180deg, ${spAccentColor} 0%, var(--accent) 100%)`,
-                  }}
-                />
-                <div className="flex-1 p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <div className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
-                        Pass Holder
-                      </div>
-                      <div className="font-display text-base font-extrabold">Abebe Kebede</div>
-                    </div>
-                    {(spPlacement === 'header_seal' || spPlacement === 'both') && (
-                      <div
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/70 border text-[10px] font-mono text-white"
-                        style={{ borderColor: `${spAccentColor}80` }}
-                      >
-                        {spLogoUrl && (
-                          <img
-                            src={resolveMediaUrl(spLogoUrl)}
-                            alt={spName}
-                            className="w-4 h-4 rounded object-cover"
-                          />
-                        )}
-                        <span style={{ color: spAccentColor }}>SPONSORED BY</span>
-                        <span className="font-bold">{spName || 'BRAND'}</span>
-                      </div>
-                    )}
-                  </div>
-                  {(spPlacement === 'footer_plate' || spPlacement === 'both') && (
-                    <div
-                      className="rounded-xl border p-2.5 flex items-center justify-between gap-2"
-                      style={{
-                        borderColor: `${spAccentColor}50`,
-                        background: `linear-gradient(120deg, ${spAccentColor}14 0%, transparent 100%)`,
-                      }}
-                    >
-                      <div className="text-[11px] truncate">
-                        <span className="font-mono uppercase font-bold" style={{ color: spAccentColor }}>
-                          {spTier} Sponsor
-                        </span>
-                        {spPromoOffer && (
-                          <div className="text-[var(--text-secondary)] truncate">{spPromoOffer}</div>
-                        )}
-                      </div>
-                      {spLogoUrl && (
-                        <img
-                          src={resolveMediaUrl(spLogoUrl)}
-                          alt={spName}
-                          className="w-8 h-8 rounded-lg object-cover border border-white/15 shrink-0"
-                        />
-                      )}
-                    </div>
-                  )}
-                </div>
-                <div className="w-20 border-l border-dashed border-[var(--accent)]/40 flex items-center justify-center p-2 bg-white">
-                  <div className="w-12 h-12 rounded bg-zinc-900/90 text-[8px] font-mono text-white flex items-center justify-center text-center">
-                    QR GATE
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-3xl border de-surface p-5 space-y-3">
-              <h3 className="font-display text-base font-bold">Configured Sponsors ({sponsors.length})</h3>
-              {sponsors.length === 0 ? (
-                <p className="text-xs text-[var(--text-muted)] py-6 text-center">
-                  No ticket sponsors configured yet.
-                </p>
-              ) : (
-                <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
-                  {sponsors.map((sp) => (
-                    <div
-                      key={sp.id}
-                      className="p-3.5 rounded-2xl border border-[var(--surface-border)] de-surface-subtle flex items-center justify-between gap-3"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <img
-                          src={resolveMediaUrl(sp.logoUrl)}
-                          alt={sp.name}
-                          className="w-10 h-10 rounded-xl object-cover border border-white/10 shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <div className="font-semibold text-sm truncate flex items-center gap-2">
-                            <span>{sp.name}</span>
-                            <span
-                              className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded ${
-                                sp.isActive
-                                  ? 'bg-emerald-500/15 text-emerald-500'
-                                  : 'bg-zinc-500/20 text-[var(--text-muted)]'
-                              }`}
-                            >
-                              {sp.isActive ? 'active' : 'inactive'}
-                            </span>
-                          </div>
-                          <div className="text-[11px] font-mono text-[var(--text-muted)] truncate">
-                            {sp.tier} · {sp.targetMode} · {sp.placement}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => toggleSponsorActive(sp)}
-                          className="px-2.5 py-1 rounded-lg border border-[var(--surface-border)] text-xs font-semibold hover:border-[var(--accent)]"
-                        >
-                          {sp.isActive ? 'Disable' : 'Enable'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => startEditSponsor(sp)}
-                          className="p-1.5 rounded-lg border border-[var(--surface-border)] hover:border-[var(--accent)]"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        {confirmDeleteSponsorId === sp.id ? (
-                          <div className="inline-flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await deleteSponsor(sp);
-                                setConfirmDeleteSponsorId(null);
-                              }}
-                              className="px-2 py-1 rounded-lg bg-red-600 text-white text-[10px] font-bold"
-                            >
-                              Confirm
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteSponsorId(null)}
-                              className="px-2 py-1 rounded-lg border border-[var(--surface-border)] text-[10px]"
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteSponsorId(sp.id)}
-                            className="p-1.5 rounded-lg border border-red-500/35 text-red-500 hover:bg-red-500/10"
-                            aria-label="Delete sponsor"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 3: REAL ADVERTISING ANALYTICS */}
+      {/* TAB 2: REAL ADVERTISING ANALYTICS */}
       {subTab === 'analytics' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-lg font-bold">Real-Time Campaign Telemetry</h2>
-            <button
-              type="button"
-              onClick={refreshAnalytics}
-              disabled={loadingAnalytics}
-              className="min-h-[36px] px-3.5 rounded-xl border de-surface text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--accent)]"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingAnalytics ? 'animate-spin' : ''}`} />
-              Refresh Telemetry
-            </button>
+            <div className="flex items-center gap-2">
+              {analytics && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    exportRowsToCsv(
+                      `dynamic-ad-analytics-${new Date().toISOString().split('T')[0]}.csv`,
+                      ['Campaign', 'Advertiser', 'Format', 'Status', 'Impressions', 'Unique Reach', 'Clicks', 'CTR %', 'Video Views', 'Budget'],
+                      analytics.byCampaign.map((c) => [
+                        c.title,
+                        c.advertiserName,
+                        c.format,
+                        c.status,
+                        c.impressions,
+                        c.uniqueReach,
+                        c.clicks,
+                        c.ctr,
+                        c.videoViews,
+                        c.budgetAmount,
+                      ])
+                    );
+                    onToast('info', 'Exported ad campaign telemetry to CSV.');
+                  }}
+                  className="min-h-[36px] px-3.5 rounded-xl border border-[var(--surface-border)] de-surface text-xs font-semibold hover:border-[var(--accent)]"
+                >
+                  Export CSV
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={refreshAnalytics}
+                disabled={loadingAnalytics}
+                className="min-h-[36px] px-3.5 rounded-xl border de-surface text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--accent)]"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingAnalytics ? 'animate-spin' : ''}`} />
+                Refresh Telemetry
+              </button>
+            </div>
           </div>
 
           {analytics && (
@@ -1537,7 +1208,7 @@ export const AdminAdsSection: React.FC<AdminAdsSectionProps> = ({
               <div className="grid lg:grid-cols-2 gap-6">
                 <div className="rounded-3xl border de-surface p-5 space-y-3 overflow-x-auto">
                   <h3 className="font-display text-base font-bold">Campaign Breakdown</h3>
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full text-left text-xs de-table">
                     <thead className="border-b border-[var(--surface-border)] font-mono uppercase text-[var(--text-muted)]">
                       <tr>
                         <th className="py-2 pr-2">Campaign</th>
@@ -1565,7 +1236,7 @@ export const AdminAdsSection: React.FC<AdminAdsSectionProps> = ({
 
                 <div className="rounded-3xl border de-surface p-5 space-y-3 overflow-x-auto">
                   <h3 className="font-display text-base font-bold">Advertiser Performance</h3>
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full text-left text-xs de-table">
                     <thead className="border-b border-[var(--surface-border)] font-mono uppercase text-[var(--text-muted)]">
                       <tr>
                         <th className="py-2 pr-2">Advertiser</th>
@@ -1598,7 +1269,7 @@ export const AdminAdsSection: React.FC<AdminAdsSectionProps> = ({
         </div>
       )}
 
-      {/* TAB 4: AD REPORTS */}
+      {/* TAB 3: AD REPORTS */}
       {subTab === 'reports' && (
         <div className="rounded-3xl border de-surface p-5 space-y-4">
           <div className="flex items-center justify-between">
@@ -1624,16 +1295,14 @@ export const AdminAdsSection: React.FC<AdminAdsSectionProps> = ({
                       <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
                       <span className="font-bold text-[var(--text-primary)]">{r.adTitle}</span>
                       <span className="text-[var(--text-muted)]">· {r.advertiserName}</span>
-                      <span className="px-1.5 py-0.5 rounded bg-black/25 uppercase text-[10px]">
-                        {r.status}
-                      </span>
+                      <span className="uppercase text-[10px] font-bold">{r.status}</span>
                     </div>
                     <p className="text-xs text-[var(--text-secondary)]">
                       Reason: “{r.reason}” — reported by {r.userName} on{' '}
                       <span className="font-mono">{r.placement}</span> ({formatRelativeTime(r.createdAt)})
                     </p>
                   </div>
-                  {r.status === 'pending' && (
+                  {canModerate && r.status === 'pending' && (
                     <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
@@ -1657,6 +1326,23 @@ export const AdminAdsSection: React.FC<AdminAdsSectionProps> = ({
           )}
         </div>
       )}
+
+      <AdminConfirmModal
+        open={Boolean(confirmDeleteAd)}
+        title="Delete Advertising Campaign"
+        description={
+          confirmDeleteAd
+            ? `Permanently delete campaign "${confirmDeleteAd.title}" by ${confirmDeleteAd.advertiserName}?`
+            : ''
+        }
+        confirmLabel="Delete Campaign"
+        severity="danger"
+        loading={deletingAd}
+        onCancel={() => setConfirmDeleteAd(null)}
+        onConfirm={async () => {
+          if (confirmDeleteAd) await handleDeleteAd(confirmDeleteAd);
+        }}
+      />
     </PageStage>
   );
 };

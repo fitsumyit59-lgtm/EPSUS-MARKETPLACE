@@ -45,7 +45,7 @@ import {
   resolveMediaUrl,
 } from '../lib/media';
 import { LiveCountdown } from '../components/LiveCountdown';
-import { AnimatedCounter, EASE_SMOOTH } from '../components/MotionPrimitives';
+import { AnimatedCounter, EASE_SMOOTH, RevealBlock, SpotlightCard } from '../components/MotionPrimitives';
 import { resolveDashboardHeroHeightPx } from '../components/DashboardVideoEditor';
 
 interface UserDashboardViewProps {
@@ -355,8 +355,12 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
 
       {/* Precision Bento Home Hero + Framed Spotlight Stage */}
       {(showSection('showGreeting') || hasHeroMedia) && (
-        <section className="rounded-3xl border de-surface de-hero-mesh de-living-card p-5 sm:p-7 shadow-xl overflow-hidden">
-          <div className={`grid gap-6 items-center ${hasHeroMedia ? 'lg:grid-cols-12' : ''}`}>
+        <section className="relative rounded-3xl border de-surface-specular de-hero-mesh de-living-card p-5 sm:p-7 overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-32 de-grid-overlay opacity-45"
+          />
+          <div className={`relative z-10 grid gap-6 items-center ${hasHeroMedia ? 'lg:grid-cols-12' : ''}`}>
             <div className={`${hasHeroMedia ? 'lg:col-span-7' : ''} space-y-5 min-w-0`}>
               {/* User Identity & Loyalty Tier */}
               <div className="flex items-center gap-3.5 min-w-0">
@@ -564,7 +568,7 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, ease: EASE_SMOOTH }}
-          className="rounded-3xl overflow-hidden border de-surface grid lg:grid-cols-12 items-stretch shadow-xl"
+          className="rounded-3xl overflow-hidden border de-surface-specular grid lg:grid-cols-12 items-stretch"
         >
           <div
             onClick={() => onSelectEvent(featuredEvent)}
@@ -672,16 +676,16 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('tickets', { ticketsSubTab: 'passes' })}
-            className="text-left p-5 rounded-3xl border de-surface de-card-lift"
+            className="text-left p-5 rounded-3xl border de-surface-specular de-card-lift de-spotlight-card"
           >
             <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-medium min-h-[16px]">
               <span>{statPassesLabel}</span>
               <Ticket className="w-4 h-4 de-text-accent shrink-0" />
             </div>
-            <div className="mt-3 text-3xl font-display font-extrabold">
+            <div className="mt-3 text-3xl font-display font-extrabold tabular-nums">
               <AnimatedCounter value={validTicketsCount} />
             </div>
-            <p className="text-xs text-[var(--text-muted)] mt-1">
+            <p className="text-xs text-[var(--text-muted)] mt-1 tabular-nums">
               {tickets.length} issued total
             </p>
           </button>
@@ -689,16 +693,16 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('tickets', { ticketsSubTab: 'orders' })}
-            className="text-left p-5 rounded-3xl border de-surface de-card-lift"
+            className="text-left p-5 rounded-3xl border de-surface-specular de-card-lift de-spotlight-card"
           >
             <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-medium min-h-[16px]">
               <span>{statPendingLabel}</span>
               <Clock className="w-4 h-4 de-text-accent shrink-0" />
             </div>
-            <div className="mt-3 text-3xl font-display font-extrabold">
+            <div className="mt-3 text-3xl font-display font-extrabold tabular-nums">
               <AnimatedCounter value={pendingOrders.length} />
             </div>
-            <p className="text-xs text-[var(--text-muted)] mt-1">
+            <p className="text-xs text-[var(--text-muted)] mt-1 tabular-nums">
               {orders.filter((o) => o.status === 'approved').length} approved
             </p>
           </button>
@@ -706,16 +710,16 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('memories')}
-            className="text-left p-5 rounded-3xl border de-surface de-card-lift"
+            className="text-left p-5 rounded-3xl border de-surface-specular de-card-lift de-spotlight-card"
           >
             <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-medium min-h-[16px]">
               <span>{statMemoriesLabel}</span>
               <Camera className="w-4 h-4 de-text-accent shrink-0" />
             </div>
-            <div className="mt-3 text-3xl font-display font-extrabold">
+            <div className="mt-3 text-3xl font-display font-extrabold tabular-nums">
               <AnimatedCounter value={myMemories.length} />
             </div>
-            <p className="text-xs text-[var(--text-muted)] mt-1">
+            <p className="text-xs text-[var(--text-muted)] mt-1 tabular-nums">
               {memories.length} community clips
             </p>
           </button>
@@ -723,13 +727,13 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('notifications')}
-            className="text-left p-5 rounded-3xl border de-surface de-card-lift"
+            className="text-left p-5 rounded-3xl border de-surface-specular de-card-lift de-spotlight-card"
           >
             <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-medium min-h-[16px]">
               <span>{statAlertsLabel}</span>
               <Bell className="w-4 h-4 de-text-accent shrink-0" />
             </div>
-            <div className="mt-3 text-3xl font-display font-extrabold">
+            <div className="mt-3 text-3xl font-display font-extrabold tabular-nums">
               <AnimatedCounter value={unreadNotifs.length} />
             </div>
             <p className="text-xs text-[var(--text-muted)] mt-1">
@@ -828,14 +832,14 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
             </div>
           )}
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {personalizedEvents.slice(0, 3).map((evt) => {
+          <div className="de-grid-4k">
+            {personalizedEvents.slice(0, 4).map((evt) => {
               const isSaved = savedSet.has(evt.id);
               return (
-                <article
+                <SpotlightCard
                   key={`rec-${evt.id}`}
                   onClick={() => onSelectEvent(evt)}
-                  className="group cursor-pointer rounded-3xl overflow-hidden border de-surface de-card-lift flex flex-col"
+                  className="group cursor-pointer rounded-3xl border de-surface-specular de-card-lift flex flex-col"
                 >
                   <div className="aspect-[16/10] relative overflow-hidden bg-black">
                     <img
@@ -893,7 +897,7 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
                       )}
                     </div>
                   </div>
-                </article>
+                </SpotlightCard>
               );
             })}
           </div>
@@ -912,6 +916,7 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
 
       {/* Horizontal Trending Discovery Shelf */}
       {showSection('showTrending') && trendingEvents.length > 0 && (
+        <RevealBlock>
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
@@ -991,6 +996,7 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
             ))}
           </div>
         </section>
+        </RevealBlock>
       )}
 
       {/* Categories & Curated Discovery Grid */}
@@ -1032,7 +1038,7 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="de-grid-4k">
             {curatedEvents.map((evt) => {
               const left = Math.max(0, evt.totalTickets - evt.soldTickets - (evt.pendingTickets || 0));
               const isSaved = savedSet.has(evt.id);
@@ -1040,7 +1046,7 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
                 <article
                   key={evt.id}
                   onClick={() => onSelectEvent(evt)}
-                  className="group cursor-pointer rounded-3xl overflow-hidden border de-surface de-card-lift flex flex-col"
+                  className="group cursor-pointer rounded-3xl overflow-hidden border de-surface-specular de-card-lift flex flex-col"
                 >
                   <div className="aspect-[4/3] overflow-hidden bg-black relative">
                     <img
@@ -1128,6 +1134,7 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
 
       {/* Community Memories Preview */}
       {showSection('showMemories') && memories.length > 0 && (
+        <RevealBlock>
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -1188,15 +1195,17 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
             ))}
           </div>
         </section>
+        </RevealBlock>
       )}
 
       {/* Recently Published & Orders Row */}
       {showSection('showRecent') && (
+        <RevealBlock>
         <div className="grid lg:grid-cols-12 gap-6">
           {recentlyPublished.length > 0 && (
             <section className={`${orders.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-4`}>
               {recentTitle && <h2 className="font-display text-xl font-bold">{recentTitle}</h2>}
-              <div className="divide-y divide-[var(--surface-border)] rounded-3xl border de-surface overflow-hidden">
+              <div className="divide-y divide-[var(--surface-border)] rounded-3xl border de-surface de-surface-specular overflow-hidden">
                 {recentlyPublished.map((evt) => (
                   <button
                     key={evt.id}
@@ -1251,7 +1260,7 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
                     key={ord.id}
                     type="button"
                     onClick={() => onNavigateTab('tickets', { ticketsSubTab: 'orders' })}
-                    className="w-full text-left p-4 rounded-2xl border de-surface space-y-2 de-card-lift"
+                    className="w-full text-left p-4 rounded-2xl border de-surface de-surface-specular space-y-2 de-card-lift"
                   >
                     <div className="flex items-center justify-between text-xs font-mono">
                       <span className="text-[var(--text-muted)]">{ord.orderNumber}</span>
@@ -1282,6 +1291,7 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
             </section>
           )}
         </div>
+        </RevealBlock>
       )}
 
       {/* Dedicated Partner Offers & Official Ticket Sponsors Showcase */}
@@ -1295,7 +1305,8 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
       />
 
       {activeSponsors.length > 0 && (
-        <section className="rounded-3xl border de-surface p-5 space-y-4">
+        <RevealBlock>
+        <section className="rounded-3xl border de-surface de-surface-specular p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-[11px] font-mono uppercase tracking-[0.18em] de-text-accent">
@@ -1346,6 +1357,7 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
             ))}
           </div>
         </section>
+        </RevealBlock>
       )}
     </div>
   );

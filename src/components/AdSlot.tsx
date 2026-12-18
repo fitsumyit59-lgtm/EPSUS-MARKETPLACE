@@ -315,7 +315,7 @@ export const AdSlot: React.FC<AdSlotProps> = ({
     <>
       <div
         ref={containerRef}
-        className={`group relative rounded-3xl border de-surface overflow-hidden transition-colors ${className}`}
+        className={`group relative rounded-3xl border de-surface-specular overflow-hidden transition-colors de-card-lift ${className}`}
         style={{
           borderColor: `${brandTint}40`,
         }}
@@ -445,13 +445,13 @@ export const AdSlot: React.FC<AdSlotProps> = ({
       {/* Report Ad Modal */}
       {reportTarget && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 de-modal-backdrop flex items-center justify-center p-4"
           onClick={() => setReportTarget(null)}
         >
           <form
             onSubmit={submitReport}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border de-modal p-6 space-y-4"
+            className="w-full max-w-md rounded-3xl border de-modal p-6 space-y-4 animate-modal-reveal"
           >
             <div className="flex items-start justify-between gap-3">
               <div>

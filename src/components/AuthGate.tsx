@@ -251,6 +251,16 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/60 to-[#09090B]/35" />
         <div
+          className="absolute inset-0 pointer-events-none opacity-25"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)',
+            backgroundSize: '56px 56px',
+            maskImage: 'radial-gradient(ellipse 80% 70% at 30% 30%, black 20%, transparent 82%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 80% 70% at 30% 30%, black 20%, transparent 82%)',
+          }}
+        />
+        <div
           className="absolute inset-0 pointer-events-none animate-ambient-drift"
           style={{
             background:
@@ -338,7 +348,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         </div>
 
         {/* Center Form */}
-        <div className="w-full max-w-md mx-auto py-8 space-y-6">
+        <div className="relative z-10 w-full max-w-md mx-auto my-6 p-6 sm:p-8 rounded-3xl border de-surface-specular space-y-6">
           {mode !== 'login' && (
             <button
               type="button"
